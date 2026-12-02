@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 封禁 | RiskNoticeBanned-v2.dc.html（8c6270eba567） | risk.state=banned | getMe · risk（reason_category）；在途提现行取 listWithdrawals（只显示非终态单，BR-ID-31 细则） |
-| 封禁 · 申诉中 | RiskNoticeBannedAppealing-v2.dc.html（1ee8c613ca2b） | 申诉处理中（原处罚为封禁） | getMe · risk；listAppeals |
-| 封禁 · 申诉维持后 | RiskNoticeBannedUpheld-v2.dc.html（590aeb864498） | 最近一次申诉被维持 | listAppeals；维持后可马上再申诉 |
-| 冻结（有期限） | RiskNoticeFrozen.dc.html（f11e629fb6a9） | risk.state=frozen 且有 frozen_until | getMe · risk（reason_category、frozen_until） |
-| 冻结 · 申诉中 | RiskNoticeFrozenAppealing.dc.html（eaea66bca604） | 申诉处理中（原处罚为冻结） | getMe · risk；listAppeals |
-| 其他写法一览（设计证据） | RiskNoticeStates.dc.html（97b956d881d0） | ① 冻结不定期（frozen_until 为空）；② 同一处罚第 3 次申诉被维持（不再显示【提交申诉】） | getMe · risk；listAppeals |
-| 深色 | RiskNoticeDark.dc.html（fd65380f1a8a） | 系统深色 | 同冻结有期限 |
+| 封禁 | RiskNoticeBanned-v2.dc.html（dbdf5db4282d） | risk.state=banned | getMe · risk（reason_category）；在途提现行取 listWithdrawals（只显示非终态单，BR-ID-31 细则） |
+| 封禁 · 申诉中 | RiskNoticeBannedAppealing-v2.dc.html（a5abd401b117） | 申诉处理中（原处罚为封禁） | getMe · risk；listAppeals |
+| 封禁 · 申诉维持后 | RiskNoticeBannedUpheld-v2.dc.html（894546aac8d2） | 最近一次申诉被维持 | listAppeals；维持后可马上再申诉 |
+| 冻结（有期限） | RiskNoticeFrozen.dc.html（1a92241a01e6） | risk.state=frozen 且有 frozen_until | getMe · risk（reason_category、frozen_until） |
+| 冻结 · 申诉中 | RiskNoticeFrozenAppealing.dc.html（197ae3f6b509） | 申诉处理中（原处罚为冻结） | getMe · risk；listAppeals |
+| 其他写法一览（设计证据） | RiskNoticeStates.dc.html（825f729ec2c2） | ① 冻结不定期（frozen_until 为空）；② 同一处罚第 3 次申诉被维持（不再显示【提交申诉】） | getMe · risk；listAppeals |
+| 深色 | RiskNoticeDark.dc.html（b2b2ffe5a00c） | 系统深色 | 同冻结有期限 |
 
 ## 2. 组件
 

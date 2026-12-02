@@ -40,6 +40,8 @@
 
 完成一项后，把「状态」改为「已交付」，或者直接告诉 Claude。
 
+**画板哈希（2026-12-02 同步）。** 负责人 2026-11-25 选定的近中性页面底（令牌 v0.5.3，[变更记录](../docs/changes/20261125-App页面底改近中性.md)）已应用到全部定稿画板：本机运行目录 `couli-runs/design-hifi/` 用 `fix-v053-colors.py` 把页面底、次要分组底、占位与禁用底、装饰分隔线换成现值，深色画板里取深色值 `#F2EEE6` 的正文、价格与激活描边不变；画板的布局、文字与状态都没有改动。下列各节与 `specs/` 里登记的 sha256 已同步为换色后的值（547 条完整值、规格里 578 处前 12 位）；每张画板换色前后的对照在 `couli-runs/design-hifi/v053-sha-map.json`，换色前原件在 `couli-runs/design-hifi/_backup-before-v053-20261202/`。历史变更记录里引用的旧值保持原样。
+
 ## 管理后台第 1 批定稿（2026-10-18）
 
 负责人 2026-10-18 21:3x 定稿：「第 1 批定稿，全部按推荐」。第 1 批 = 管理后台每天用的 7 页：工作台 / 待办中心、顶栏一框搜、用户查询、用户详情、订单查询、订单详情、找回审核。三条按推荐的决定（工作台「未关闭告警」卡本期不做、位置保留；一框搜无命中不区分「没有」与「没权限」；找回通过后归属锁定、误判只能驳回让用户重提）的落点见 [变更记录](../docs/changes/20261018-后台第1批定稿.md)。
@@ -50,57 +52,57 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 工作台 | AdmDashboard.dc.html | `3718723d53238796be2da7871188ba1c05b28a1ac570c394cdf763b236f12d19` |
-| 工作台 | AdmDashboardFinance.dc.html | `fc9ce929aa933c0a2865137e0f06e968ed046f49aa3ed5da4d0d9f5274cfded6` |
-| 工作台 | AdmDashboardStates.dc.html | `fc31a2cac3d9947a75b33abd50dcf850bd9412aa0cdc2535e77f8667c671d7a7` |
-| 工作台 | AdmAdaptDashboard1280.dc.html | `c07d67b2541cd14cdcfcc3b5c0fe949b2cb9ddf71d9bd9cbcfb67f2d2fa82cbb` |
-| 工作台 | AdmHomeNoPerm.dc.html | `57e50047eeae5c1f22b7066e92a4328238787aa5ce88b075d0b98be9fc0ddbee` |
-| 一框搜 | AdmSearchMulti.dc.html | `39ed7d2ee07e7aa6e28b0957d1d6baddd3e57333355cfdb9b507e1f2d847e479` |
-| 一框搜 | AdmSearchNoHit.dc.html | `226c89429f99d3bbf059e4e8b439b31ec868141ef698a48bda1c812026c9caa9` |
-| 用户查询 | AdmUsers.dc.html | `d4329585aec84e0cad02ee4d4d352e7dc839fd0190680b27e2adaea758701bf1` |
-| 用户查询 | AdmUsersStates.dc.html | `480cc63b87daf36d792f0fd9ec2d12276e064a339d523fb2d93a416a4668a42b` |
-| 用户详情 | AdmUserDetail.dc.html | `617be995aeda6445268c63b65fd712aee327fb5fe76d398cac39bc65b8a7808a` |
-| 用户详情 | AdmUserDetailFunds.dc.html | `13bbcdfe35068c6d39a0c50b1c498cfe4f67c0adb4603b2b50f875fae50314ff` |
-| 用户详情 | AdmUserDetailOrders.dc.html | `99fb8d156049cb837cf5f57d57baeedb44977126b0d8d4188348285ff72d9ade` |
-| 用户详情 | AdmUserDetailClaims.dc.html | `0bfa17cdabc22478940cb0d24f5240fc6e4c9e5cad74fd8350cab748a3253556` |
-| 用户详情 | AdmUserDetailWithdrawals.dc.html | `7c60b7911225dee8c3f636258ab0df8a619e6f7856e41c6fedf587b35d9a431c` |
-| 用户详情 | AdmUserDetailWithdrawalsList.dc.html | `60717727c39fdb9c8fb52b826f93699759b3a00fafddcda7de7c0902a689e49e` |
-| 用户详情 | AdmUserDetailTabStates.dc.html | `e1b4965fdc31b5719a075519eb4bb05f53dd3918fadea1bdb52c39f6c7cd4013` |
-| 用户详情 | AdmUserDetailRisk.dc.html | `de99943fd976f50d3be2bc5304d3cf2d08890799d0b59a33de89d67d9a273703` |
-| 用户详情 | AdmUserDetailNoPerm.dc.html | `3e627744c7b5f7d3abd57bfa3995e792bf3f6e182c0069d8ad8974dd4b23a2d9` |
-| 用户详情 | AdmUserDetailDeleting.dc.html | `d6c327e0c084e3a49bfb17e938a1b4f0cda9385152fbea1b641844439b876872` |
-| 用户详情 | AdmUserDetailDeleted.dc.html | `46fe2ba3149ca5c599c14072963ed988ee10d9a20bf5f5c4799c8761fb03feae` |
-| 用户详情 | AdmUserLevelChange.dc.html | `d000af860f450c26bdc3ca52be05c723a73679df310d9c7029714e28ee911939` |
-| 用户详情 | AdmUserInviterChange.dc.html | `639f2c6e034e1059e29af6f28d4a9d1374edb35bc453cb98c52a805818955638` |
-| 用户详情 | AdmUserInviterChangeOk.dc.html | `134610f7a9ad823a19bbff7dceddf4a63af3436ccc4e5b2647add06baa43a6a4` |
-| 用户详情 | AdmUserInvitees.dc.html | `22b6d035c66683244b26591547d664ef18ea9820c8cc4c7614abd6d11efaa61e` |
-| 用户详情 | AdmUserBalanceAdjust.dc.html | `04b54121cb684c003e21333a80ab51c3386e3d8ff866b6136f1528884f14d3e1` |
-| 用户详情 | AdmUserUnionReset.dc.html | `0453f5ec337a84d935ca57f43fca38ea721385ba00e8750649b31b53fcc71d2a` |
-| 用户详情 | AdmUserUnionDisable.dc.html | `13f5bc22b7d617b2f1b322c64553cb7b7b6055007aa0130768691d47fee94f90` |
-| 用户详情 | AdmUserFreeze.dc.html | `b9037fbe7bb9893bfadb5756e4d3184ef502a4c74c3db902d6781602371fcbbe` |
-| 用户详情 | AdmUserUnfreeze.dc.html | `093f142185109ac323bac081321bba04fdda4a98fa174e03c3082ea10a788327` |
-| 用户详情（旧入口稿，2026-11-01 被 AdmUserRealname* 取代，留作历史） | AdmUserRealnameFix.dc.html | `aa337d48e22be7ea0f37d30458c84868099f79ea7546824cbfbfb4f5235df0b5` |
-| 用户详情 | AdmUserEdit.dc.html | `4fb9af006f38467ad099df1c97d4ba9b1d46f7a56746d05a6855e06bb19c9baa` |
-| 用户详情（旧入口稿，2026-11-01 被 AdmUserDataExport* 请求抽屉取代，留作历史） | AdmUserDataExport.dc.html | `a08b538fac720520288e6595ccfb71f0645d4325a481367e9be73f3126ee966c` |
-| 订单查询 | AdmOrders.dc.html | `1c3ac708e1cb7bee6f46a5cc54d0fb6d24588c79f63c9fbf9a912cf891966c0f` |
-| 订单查询 | AdmOrdersStates.dc.html | `73070371e3a0413e0b813cccb3b14b78dafb572ab1172b77ad06012f55d0aa5b` |
-| 订单查询 | AdmAdaptOrdersWideTable.dc.html | `9905d20e0535e689a3c3581f0ec6781a8e8a51f28fa640fb992451ff68727bc9` |
-| 订单查询 | AdmOrderSync.dc.html | `f9056167321eea3b767696d945b034d5601482c297d68ea054807e3906e79967` |
-| 订单查询 | AdmOrderSyncRecords.dc.html | `8b00d0ca32cdc250966dbe812547cac1a354a4f55d7adbb8af8b6969ec47aa19` |
-| 订单查询 | AdmRightsImport.dc.html | `f31ad8e7922d445c860212ed126b7bf7bb8d1cd44aead4f4ec5c2c6bb0066d9a` |
-| 订单详情 | AdmOrderDetail.dc.html | `53283883bcc3b17f5d2210a93285bb36dec60838bca712501ba99c6676685245` |
-| 订单详情 | AdmOrderActionStates.dc.html | `3632a14934398109572d9f47f9d477cd0a5542c48bbecbedff5c2ed65b146aee` |
-| 订单详情 | AdmOrderSettleHold.dc.html | `243fce26daf1619355300744929697ddbd125ae2402b9bc8d91a1c0556d5aa51` |
-| 订单详情 | AdmOrderSettleHoldDone.dc.html | `9e51e2ce7c63c297971ee847008502e7bac3c513c96a27557791d3f19975e207` |
-| 订单详情 | AdmOrderSettleResume.dc.html | `8974196755fd68481b920b0d7c06b8cca1eec0d597952202b0c93b6cf1449a0e` |
-| 订单详情 | AdmOrderAssignUnattributed.dc.html | `fa1ac7750b5557defc1bbf02698a8297b9680985a592437bb3548a453592dbe1` |
-| 订单详情 | AdmOrderAssignUnattributedConfirm.dc.html | `802e589c64caacc58a3c9823ca794be96bc344724f7e7d9dddf2d201651b2fbb` |
-| 订单详情 | AdmOrderAssignUnattributedConfirmReceived.dc.html | `60f77ba3186a5a0b892f5a4e3e63731ea544b4dbec5e327d6074424ec0a2548b` |
-| 订单详情 | AdmOrderAssignUnattributedDone.dc.html | `ed47cdb2c6b80c1d97695b732c9165bcf2abd7cadd28f268e29f540e770e13a9` |
-| 订单详情 | AdmAdaptOrderDetail1280.dc.html | `87dc95eb08015290a14272c8e2f2f2d9b80b82bb9cc64d35dba79512906b7202` |
-| 找回审核 | AdmClaims.dc.html | `1c0db82aebe6972b3886afc5adbd72e9f6b8763b425b11c838d664da0b59817f` |
-| 找回审核 | AdmClaimsStates.dc.html | `65e5cb76805900b18de866e17f88cce6ec828a3b844fdcdd466d3d228ad8248c` |
-| 找回审核 | AdmClaimReview.dc.html | `6af101e473e5c8e080013851c8c73229b3a9fe01dc6c19e56fa6fdab78ebdec2` |
+| 工作台 | AdmDashboard.dc.html | `5ac285f8fdee298239d43643958cafed569776b5ff18f616fda9ee14fcb4d140` |
+| 工作台 | AdmDashboardFinance.dc.html | `db681d49dbacf9bc268a6b0576eac799925982aadfa0ede5ea4fdac36aa4ab34` |
+| 工作台 | AdmDashboardStates.dc.html | `f305c09de6ef5d0283a53408c562cb4199c0ca32a1243ae3c4df6a789e834818` |
+| 工作台 | AdmAdaptDashboard1280.dc.html | `d29c2b1734917947ec066c7be3535f791dfdf0b804f2de7fdb827a5742726f5f` |
+| 工作台 | AdmHomeNoPerm.dc.html | `eb3074ef53e3831589ce96067e1a9cad7a060ef9ebb501e5735616e1448bc032` |
+| 一框搜 | AdmSearchMulti.dc.html | `2f964b76160241708106ceeb0ea13e5d31b847c04c9df9516af2db0e699c9330` |
+| 一框搜 | AdmSearchNoHit.dc.html | `79a4d337c8173df3b3bb20969572ae111e824fed347b606cfcb4f86b45eced2a` |
+| 用户查询 | AdmUsers.dc.html | `3bd36e599aec2d56c7c79539b2cb276855a23005a2465f8c5cbfa07d12482464` |
+| 用户查询 | AdmUsersStates.dc.html | `9451306f33d4203f2a5027832e31c085650e79e5f5dc9b046bf28542763c38b4` |
+| 用户详情 | AdmUserDetail.dc.html | `9edaafbf53de25d25b23c818b01ee00803e894b2cc46f7931941952e66632313` |
+| 用户详情 | AdmUserDetailFunds.dc.html | `a72b6fac4adf8586fd91a3e769e18ea34a29f298ed67af2891fbb6c259c0c158` |
+| 用户详情 | AdmUserDetailOrders.dc.html | `d5e89652cdc3b5e37b360e646b120421feb8bbc1e3ddcc7fe33bdc0a1500d5ad` |
+| 用户详情 | AdmUserDetailClaims.dc.html | `fde6951e207940c56f8a4068c88399d12944d23737f7049848b46191566b21ed` |
+| 用户详情 | AdmUserDetailWithdrawals.dc.html | `f70467f2556330d232e2cab47742376fc7e19019d08fe18b822ea9685429b9f9` |
+| 用户详情 | AdmUserDetailWithdrawalsList.dc.html | `5a6004982698a086776aea0a1fbbbba05697f3606a585c735138ea3d40b00e9b` |
+| 用户详情 | AdmUserDetailTabStates.dc.html | `6b5efc1bc7b54334539ed1ab24d036b31f9cab3bc632d32691bfa069251f99e1` |
+| 用户详情 | AdmUserDetailRisk.dc.html | `aceaa8f09efc51e4fbe4b2eeba51795b2dc1afc884a25f961d34bcef054fec7c` |
+| 用户详情 | AdmUserDetailNoPerm.dc.html | `a98e98ea4642b6729f4902cd73a192b395910794d5b8a390bb46377b2f1cd01e` |
+| 用户详情 | AdmUserDetailDeleting.dc.html | `40c95a087965de9d9de5b433249352adb095abf3473c1181201b12a7fd4219c6` |
+| 用户详情 | AdmUserDetailDeleted.dc.html | `44ff3d591c2ae7804f7ea2c9387df4720e4833a7818aefb8b54dd66d97836b2b` |
+| 用户详情 | AdmUserLevelChange.dc.html | `25f3d9e85add4966c3face8f2001ad0594cc67f956f8dbe0dd5305a3294f48e9` |
+| 用户详情 | AdmUserInviterChange.dc.html | `a08a8e0fc0afbd6097cec80dfe1623f11f8e32a960f3c44937e6b02877b5b486` |
+| 用户详情 | AdmUserInviterChangeOk.dc.html | `d11959658e0f860ec47b59336af01ed18f58cd7d7e80d24739b5f689d26bb3bd` |
+| 用户详情 | AdmUserInvitees.dc.html | `2b26c632123f371b9390baf064619cfc046aa781dd4afe789cba9e38a2daffd0` |
+| 用户详情 | AdmUserBalanceAdjust.dc.html | `5934367b5692d09edb856b2d2862f5c337a9578117e4798a91ca6fbd51831700` |
+| 用户详情 | AdmUserUnionReset.dc.html | `b9024d6d5d8455d7288f3b5d2320aa854dd6d997cb57eae5da2c8ca257967f6b` |
+| 用户详情 | AdmUserUnionDisable.dc.html | `df9a420a2c139da44840b623aa9cfd0ff349d0ff52710ab6382a2738a6a1adbb` |
+| 用户详情 | AdmUserFreeze.dc.html | `b6d90526c83d0e6f1c0cc4a5b25f3c1b23495fa99d62613da106ae4aae954641` |
+| 用户详情 | AdmUserUnfreeze.dc.html | `ac95f7172e1fe20df365d18536f464d548c982a417979e073ebb28cbd70c406b` |
+| 用户详情（旧入口稿，2026-11-01 被 AdmUserRealname* 取代，留作历史） | AdmUserRealnameFix.dc.html | `2ff7a14f7aeae7ba974491577a33601a086696176471d40744cf15684af049b8` |
+| 用户详情 | AdmUserEdit.dc.html | `94d6b757449993c6524acc82e93bc2c1aaa1325a1cf88eab785e9d4e3ce56e0f` |
+| 用户详情（旧入口稿，2026-11-01 被 AdmUserDataExport* 请求抽屉取代，留作历史） | AdmUserDataExport.dc.html | `3daf610040fcf72e2fb5ac1ed16a136dbda8e38fda0c277740e2e7d90eae025b` |
+| 订单查询 | AdmOrders.dc.html | `9bdc21f018eb171b9ecb06ee95b90edd477a68ff6115a104d2313f5a4ecc3d0d` |
+| 订单查询 | AdmOrdersStates.dc.html | `c5c5fb4eaea2fcc4b1cddd55e67afe1de9939aec69dbb57e60e06311df00b19d` |
+| 订单查询 | AdmAdaptOrdersWideTable.dc.html | `c7b889caa117f3297a7c7c433b934e2a2c343ee50f71e285b4b79a0204217a90` |
+| 订单查询 | AdmOrderSync.dc.html | `f41d73a9041d25f36ab29265517a575df23b713a0f8e7096cb4c4a3e05658a60` |
+| 订单查询 | AdmOrderSyncRecords.dc.html | `110a832423e0ac671f08a67921f934e6b6ef14feaa14d023c7fe79cc373f43da` |
+| 订单查询 | AdmRightsImport.dc.html | `baf46715ca096c113d84092eac2ac1ccd6efaa9ff7c8b04f04bfced6a586cf4b` |
+| 订单详情 | AdmOrderDetail.dc.html | `96ab05af89a0c5e30756f2de456e35513205ab1abe32ffdd63df4962e72861bf` |
+| 订单详情 | AdmOrderActionStates.dc.html | `ddad5586e8f882fd24d94065246220cfa37ee87da37769c08741fc4ced5bc592` |
+| 订单详情 | AdmOrderSettleHold.dc.html | `ad94dba09e41c48b81840139e74d44820511c43fac0d7ae9dce4ed91992f4d96` |
+| 订单详情 | AdmOrderSettleHoldDone.dc.html | `66119ad2b0646e45280b03cf4efd45628fb030da86cab0f77b17c33dfc99815d` |
+| 订单详情 | AdmOrderSettleResume.dc.html | `5ae823de783db78a5d529c64f17c08de9377a4a1145ef5e615f9a9cdf62dc9f3` |
+| 订单详情 | AdmOrderAssignUnattributed.dc.html | `96459f06f7d88672efaed183bd1d9c1d028b5ec6ee6ba37673ffaa7f1d87ab0e` |
+| 订单详情 | AdmOrderAssignUnattributedConfirm.dc.html | `a10ae40dbced1e9a82228dfad41619f5e07251ef6e711192b0a212e3e5314e9e` |
+| 订单详情 | AdmOrderAssignUnattributedConfirmReceived.dc.html | `6c6cf9f0583d51737544997d01c3c995c0fbd5f366708b6efc72fcf61217603d` |
+| 订单详情 | AdmOrderAssignUnattributedDone.dc.html | `327626da0bc1dac57beaf4f441551a792c0c0a959aaf64d88c67da13a28bb42a` |
+| 订单详情 | AdmAdaptOrderDetail1280.dc.html | `128088c3038ddbcc2d7b16f78d2a492df46ee7d805eef06f93b9a7323d5b941d` |
+| 找回审核 | AdmClaims.dc.html | `fad2d12b6f12571ce514456303f8a4425150c283d0f2effb4f42adba4a8dd0d0` |
+| 找回审核 | AdmClaimsStates.dc.html | `4a623149f9ea8c6a681f9235829f84cbe943a16409a91c5aa69ea260b7af307a` |
+| 找回审核 | AdmClaimReview.dc.html | `1976f20173436d2d6294cbf3ef4ca5d28f96211ffce03d94c2d8e9b103f33efa` |
 
 ## 管理后台第 2 批定稿（2026-10-18）
 
@@ -113,51 +115,51 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 提现审核 | AdmWithdrawList.dc.html | `2ac7d0122ace42bec28296bd67bac3d0bb50629bd2192ea503ec3a21de164dbd` |
-| 提现审核 | AdmWithdrawListFilterDraft.dc.html | `cfb0cfabf00f110fe969967782a25fbe829469a55dea542276d636e46d5cba59` |
-| 提现审核 | AdmWithdrawListFilterApplied.dc.html | `21ba428a5b45bdeb5ec8446808089d7aae7d68ffe5e725220c2c46ad35cfdda0` |
-| 提现审核 | AdmWithdrawBatchApprove.dc.html | `f9a4adb6ad1ffabeb6045ca87770e380f79cb824dac92e36b6580390f39b886e` |
-| 提现审核 | AdmWithdrawManualBatch.dc.html | `126414a8fdf8c0f026cb9798339b2951143449341416ea91d20f733e6bcea51f` |
-| 提现审核 | AdmWithdrawAutoSettings.dc.html | `de60f79a4925280c61ec6ebabede970b10f9d0ad55f52f450ac3c0e5b217c680` |
-| 提现审核 | AdmAdaptWithdrawList1280.dc.html | `244e9dbabce1e6f9d788014ee1fb690f41d8f8fbab5187ec118a3f4591642030` |
-| 提现审核 | AdmAdaptWithdrawList720.dc.html | `33388a9511fa2e2f078ce95c318a5bb290a0cd877f9d1ce1be465bf8b982a828` |
-| 提现单详情 | AdmWithdrawDetail.dc.html | `4e55d52a231d2fe9b2fd887510f58e474fe9d5a8f11182ec9b2914458886a7c0` |
-| 提现单详情 | AdmWithdrawReject.dc.html | `ef320b8d193ead2b82f4f3da58503b26da2aa89f1f91e3da3d2c03e4510f308f` |
-| 提现单详情 | AdmWithdrawAutoDecision.dc.html | `6053736c459a1a9bc463d3d192ed742122b0b3a782f86f6e7ff215c4956a3357` |
-| 提现单详情 | AdmWithdrawManualEntry.dc.html | `5e6a9684fec96793081bca8b2409a5441f02d46a4e46245b92263d8f4d1edce8` |
-| 提现单详情 | AdmWithdrawDetailWechat.dc.html | `7b7f39d6bb4f73b7e28791edcd9a766ab349b72a9102f55c3f234835a3feed79` |
-| 打款队列与记录 | AdmPayoutQueue.dc.html | `831870049e6eea13818ff8de48cbeccbfac82a4cf14515d58ffef44f3b4577f1` |
-| 打款队列与记录 | AdmPayoutQueuePaused.dc.html | `c75be89783f7593d3eb33818d480f3b0ba3137753105e5a7465ffdcd3b210a0c` |
-| 打款队列与记录 | AdmPayoutExecuteConfirm.dc.html | `a990b72f488667c5202d0de7a0f7b4838c3a3c4db6d765482fc88a2e4b182d6b` |
-| 打款队列与记录 | AdmPayoutExecuteDone.dc.html | `e110d8dea503f5c772ab30bfed1df55ef5af29e78667509f1f9b9e60f3c24820` |
-| 打款队列与记录 | AdmPayoutUnknown.dc.html | `df557e7d41f6e4356a36a9fdca4337df84aab9659a008f7e8204b5068aa24ecc` |
-| 打款队列与记录 | AdmPayoutAttempts.dc.html | `0ee0eadd1f3f8eeae1167ce71a6d4094898e38173fa74f0aca223f936a3728cf` |
-| 打款队列与记录 | AdmPayoutBalanceEntry.dc.html | `402d13ce3293b964a1399cbf24983576bae1f0ca74675a5f8d3a8cfa3d0fcc6e` |
-| 打款队列与记录 | AdmPayoutBalanceEntryInvalid.dc.html | `7663d65ef3575acd36b21d96d5e0c0f739d949fa23d312fe8f99b5b550c8421e` |
-| 月结账单 | AdmSettleBills.dc.html | `790b1a57eab4e282eb33f4712b154c32c613c89c51a829226325134099a214a5` |
-| 月结账单 | AdmSettleBillDetail.dc.html | `d412d70cbc763824d3249755e85b542b6143c096e34cab806449e2f833954fe3` |
-| 月结账单 | AdmSettleBillConfirm.dc.html | `e6cdc11cf92560146e690d6e6d928c3e0a6955a803a51b629e2c6433f6eedb0a` |
-| 月结账单 | AdmSettleBillRunning.dc.html | `004bf542cad98240865965a25608f3547ca91c508ead7562f7061e335426e14c` |
-| 月结账单 | AdmSettleSupplementLaunch.dc.html | `114405a5fa50e03159e353076bf954b991ea66aba4112fb793baea2383ea0999` |
-| 月结账单 | AdmSettleSupplementCreated.dc.html | `a59522351031edab635b69948f6164fe111ffc001832b7f58b3b1d8404d99fb8` |
-| 月结账单 | AdmSettleSupplementEmpty.dc.html | `a4cb3eda1808f9800ba929e779a6bf3bcd951b89a23eb87080d78b7f3be5ac8a` |
-| 月结账单 | AdmSettleStatementUpload.dc.html | `afbb1e226bbd88c5d6095e0b80b306611dbdd75c7dab343bd14d35b0299bd22f` |
-| 月结账单 | AdmSettleStatementUploadReady.dc.html | `862b8a4ed35d6f121b8ef96998066508c66ad678eab40366025b56520f0c5545` |
-| 月结账单 | AdmSettleStatementUploaded.dc.html | `09d7d44e27b471ece8d163122fd430ece0fc8100b30cad9f4c2549efbf951648` |
-| 对账与差错 | AdmRecon.dc.html | `894f7d854fa01a6c5879d68c3cd820f6862db36f25459026331f184abe845328` |
-| 对账与差错 | AdmReconDiffsList.dc.html | `4ddb589b0b6a6f8633472a9eea94f200304e009ee4a502f2a80b17089408af51` |
-| 对账与差错 | AdmReconDiffs.dc.html | `70b1104410e4d79b458a16f219229e5bc1cb91048930e60f0582a44e0950cca2` |
-| 调账与核销 | AdmAdjust.dc.html | `0fb0f5ab98e3cbc6cf17cf382ff8b2ec98dcce2664ee86e84a9104535a329e0a` |
-| 调账与核销 | AdmAdjustApprove.dc.html | `52583862069d47ff26f84a42720f19b1242cd9b9b2acb89c969a42aacfac333f` |
-| 调账与核销 | AdmAdjustReverse.dc.html | `5593542cdec1bf7826e09b55045311698ab05af70fa63642c88b1f187460de9a` |
-| 调账与核销 | AdmAdjustReversed.dc.html | `cfcb7c1cdff57ce80ea92ceeb163eef3934f6cf8ea3ee718ce1e9160f5b2f04f` |
-| 调账与核销 | AdmWriteoff.dc.html | `75bc4f7b03d5ee908d501166845ede57e2769f4f0180667a292a89b1f9f3fa23` |
-| 调账与核销 | AdmWriteoffBlocked.dc.html | `5df5525e44c5c105df2968e9ba04c59fcf462a2d00d78ffb1cfbfcf8a709af9a` |
-| 调账与核销 | AdmWriteoffDone.dc.html | `e4980fc58e348d6768b1143eb28c255a9271cbd08a3b3184a4c307025137f0f4` |
-| 余额流水与导出 | AdmLedger.dc.html | `a569ebb9f83ddbc73c09486d01a0617c349a73816eee3b3d2642add196a6b4f3` |
-| 余额流水与导出 | AdmExportTasks.dc.html | `089779a6f3b97f9b597574d731bd1bfa4382ea6d7557df6846a4d8b9073a7ad9` |
-| 资金台账与看板 | AdmFundLedger.dc.html | `f60abba6f181d0597debc249e5b22aa682e2db1fe41c062b0600ddfc20321014` |
-| 资金台账与看板 | AdmReportFunds.dc.html | `d7957c385f84bb40f7d7556d67994d00b69709bd5b709c3ece6358682bc1c4c9` |
+| 提现审核 | AdmWithdrawList.dc.html | `2b326dedc37a059b0624a1855af9f31a15e04a9986afcfb21fe8eb920fb0724e` |
+| 提现审核 | AdmWithdrawListFilterDraft.dc.html | `39a5ae2fe5934fc5ee13b1f3b0c762f6ba3182bdeac4ea3c5847ae3f584320e3` |
+| 提现审核 | AdmWithdrawListFilterApplied.dc.html | `bf239451d85b486df24a12bac671506bbf0e09802b5049da15869c68b034c22a` |
+| 提现审核 | AdmWithdrawBatchApprove.dc.html | `0449ce4d809dc3bfeac2d1e2ef247f4dd07ea204ef8bfffb7cebfcc261ab1752` |
+| 提现审核 | AdmWithdrawManualBatch.dc.html | `6ee4e6cf34a675d9cd8d2641479b618dcc247232a49cd833f9592bb321b51ecb` |
+| 提现审核 | AdmWithdrawAutoSettings.dc.html | `09074dd1194dc6a2d654e2ac93db7b3244e04ec91e71a985f1d194665a9096d4` |
+| 提现审核 | AdmAdaptWithdrawList1280.dc.html | `5adb095959141385096a5688b424e03619a55364db389104ea6e639964b16135` |
+| 提现审核 | AdmAdaptWithdrawList720.dc.html | `ffddb67afc0945576950c84610daacfe2d1d20045a4dc06c2fce456b81e1fb9b` |
+| 提现单详情 | AdmWithdrawDetail.dc.html | `0a2d69796a5917d0e662a2ad0a55dd74260a1095f386ce7625bcb14544867dc4` |
+| 提现单详情 | AdmWithdrawReject.dc.html | `85387268a71f02665bc7f5da0790bca52f77491e579e746aad13709a6556859b` |
+| 提现单详情 | AdmWithdrawAutoDecision.dc.html | `1d4ab9106fd4222fb9ab2a8a95fe6750a28a3a0b4745be178334ca8f0b9d597e` |
+| 提现单详情 | AdmWithdrawManualEntry.dc.html | `381fde2a6b708d0cb7df435ba3202b3b15ea847415d80a7cfd50899d320c177f` |
+| 提现单详情 | AdmWithdrawDetailWechat.dc.html | `160b4da3fe73fd26f35c992fefd575606f314f1e4505ce52b8de0f2e4f9f5928` |
+| 打款队列与记录 | AdmPayoutQueue.dc.html | `0c8a8ab97afc650a5cb2fea043d946fb05c2e345d02bfeeae31b4eefbb01177b` |
+| 打款队列与记录 | AdmPayoutQueuePaused.dc.html | `8c4da5bb063121eedb248289e868f477f2c821d788cbb740f2476daf5bb2f511` |
+| 打款队列与记录 | AdmPayoutExecuteConfirm.dc.html | `9e3ad851bf6df1fbe8fd27be13941fcb5c3d35860fa03d73ff225707657b94e7` |
+| 打款队列与记录 | AdmPayoutExecuteDone.dc.html | `7addd07a104b1106aca58cba4a9fd61fda0b1bf9e169e981dc7b00d4b6065910` |
+| 打款队列与记录 | AdmPayoutUnknown.dc.html | `f95069270f35bc09e2f080b558ac9e23582c6a66b182fd285d9448eb0747b8c0` |
+| 打款队列与记录 | AdmPayoutAttempts.dc.html | `1101217e2cf935a2adf81bab5c5d3587fdd60a5755164a74b2b8cd4df56c66c1` |
+| 打款队列与记录 | AdmPayoutBalanceEntry.dc.html | `f5fa1c5e41d134735d668716c240bfe2845b1932638ba8bcac9e7fa9f25c54ab` |
+| 打款队列与记录 | AdmPayoutBalanceEntryInvalid.dc.html | `4fff3f2dad4f71871cbd7db7399fb980602e1b079b5201c4f66c5c6b8c08f1a7` |
+| 月结账单 | AdmSettleBills.dc.html | `bd2dd6fa5defab300ad5bc56ec178d2b6d6b3155328f58c50ce4e4c318d5bac2` |
+| 月结账单 | AdmSettleBillDetail.dc.html | `c766301d6bf36ee6b2d8e1202dfde323cc38b73c99eced689a7eaf3ed4045a66` |
+| 月结账单 | AdmSettleBillConfirm.dc.html | `dfebec713b0d1cc3523b0634fb9828f852d87d54323708e272fea42270d6f77f` |
+| 月结账单 | AdmSettleBillRunning.dc.html | `a4d5fb91ef65bb8bb2cdef9ccdc033010e2b569a34bd97a153237d29c97fcf72` |
+| 月结账单 | AdmSettleSupplementLaunch.dc.html | `8731cb75bdeeb70747c1f8b87793d153eb2598c5b8d95a3ac66888d430b230fb` |
+| 月结账单 | AdmSettleSupplementCreated.dc.html | `7844c37629af059d5125df2dd05240dd3568123941d20798e7b24bf7aabc3f33` |
+| 月结账单 | AdmSettleSupplementEmpty.dc.html | `6d39a05b89460d4bc3f165441b6d8eb90144e3deb3e27b9c4fc6414a51d90153` |
+| 月结账单 | AdmSettleStatementUpload.dc.html | `331dd97d20d088ee8664d7f8b8690006c6e984b17793a4201918ae9e02120e4c` |
+| 月结账单 | AdmSettleStatementUploadReady.dc.html | `b53fdb9a9337a8184e9c31999c2786ae129cb8682cff786243aa9f44c3eb691b` |
+| 月结账单 | AdmSettleStatementUploaded.dc.html | `48a1982226905843fedd4ea26c381b1762413d1546aabd6a8df802f73c712339` |
+| 对账与差错 | AdmRecon.dc.html | `5fdb05b941a37dfb3dcf563725eb3139e0652b13d0c5fd2af4db2afe30b5324f` |
+| 对账与差错 | AdmReconDiffsList.dc.html | `9af5226f9dedbe7cfe0d0116309946c9ec6c17735f096db8edcf225c71e68bee` |
+| 对账与差错 | AdmReconDiffs.dc.html | `3ef0783a0a840a2bbafe78a1e851f81cbb6feae6143e31c3b0350420388929de` |
+| 调账与核销 | AdmAdjust.dc.html | `715d8f96a074d28c531c82062f27ec18a0c0e3e9fd499dd79cf9b747015739f9` |
+| 调账与核销 | AdmAdjustApprove.dc.html | `55134c66b4c2195937bf9bb3028820116752b67b67ead195a16e46d4f9491ba2` |
+| 调账与核销 | AdmAdjustReverse.dc.html | `cb32872317f7bfc83a10885cbb88c09865223f0c675111496d6c2c263a5bbc20` |
+| 调账与核销 | AdmAdjustReversed.dc.html | `57e9a4d2600914b86bcc40b1ad63273e17938666b16a9ced3be49726fc5687b1` |
+| 调账与核销 | AdmWriteoff.dc.html | `53337d432027aaec257cf6c86d46c96f6babd3eace9c9cfb06da960fd0b35e00` |
+| 调账与核销 | AdmWriteoffBlocked.dc.html | `04960ca576bbc6ef85c1b0f9847c421aed91950cd11eb233697d02b8d4275bf5` |
+| 调账与核销 | AdmWriteoffDone.dc.html | `c3135583fee0db117158815906afb4d5a8041eba3ef2f6952411efa1e2e098c3` |
+| 余额流水与导出 | AdmLedger.dc.html | `438ad0fe0a35ec66be621ab5ca490a4e8887d8a732156bc194117f40bbee3f83` |
+| 余额流水与导出 | AdmExportTasks.dc.html | `9f7f3185dd8ac6aa3b498677e8fc37731c3fa5a07d526193aa6bc27c95319bd4` |
+| 资金台账与看板 | AdmFundLedger.dc.html | `3b19bb0c9d05bed107fa1455d78cdac261a59ea26e836f6838119d57c689ae8f` |
+| 资金台账与看板 | AdmReportFunds.dc.html | `27e8a5ccb4f3f3e2dc880fae390058829eed6f27c4aca2c12de4972bf737dace` |
 
 ## App 内高保真第 1 批定稿（2026-10-21）
 
@@ -170,114 +172,114 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 首页 | Main-v3.dc.html | `2ab2d11a402a78725128c3cc3ca69e401e8c04bda822b24973d4c8a3af80383b` |
-| 首页 | MainRankEntry-v3.dc.html | `a9488b8617ae5a99704ba61acd514e1be36af2105b35831fad2b4176c2245433` |
-| 首页 | HomeGuest-v3.dc.html | `2e75bc1fbdf990cd27eabf165154998ccecd00c644383d5f2c485bb3d07e9a14` |
-| 首页 | MainPopup-v3.dc.html | `09e41d992abcbc07ba80789a67831b9b9a751e8dd9c87be0af159a2265d8e4e9` |
-| 首页 | MainPopupStatic.dc.html | `e260d467f3401ac3096d19e31503c097b562c758a6b96b4d131acd451353f350` |
-| 首页 | HomeClipboardInvite-v3.dc.html | `39453277db9cb822f4c3506568c928e2c7dd106c7f471b235979b862376306dc` |
-| 首页 | HomeClipboardConsent-v3.dc.html | `8f6ee27ab7ae8adaf3157ada746f9b8017afa8ad7d1785b3775cd9b1351a423d` |
-| 首页 | HomeClipboardCard-v3.dc.html | `87ca6a98d5390f8b148f413dbf9819d184c221098f958d50611724ab045c3a4f` |
-| 首页 | HomeClipboardResults-v3.dc.html | `8a1e3eb16be41be91f39081c915824b77744d2e10fa4172267ea94e27bd3f40b` |
-| 首页 | MainDark-v3.dc.html | `d208bbdc84a508d59659dbe198dddfa997bfc29b497c4f33e675981e857d7480` |
-| 首页 | HomeClipboardCardDark-v3.dc.html | `a6c2e00b43434705f6040bae760d4e5a0d32cedc0349e0be9ac9ca2ab0fa888c` |
-| 首页 | MainPopupDark.dc.html | `467782a4c30158847fc3bde256065b45b786e2f1924602b30a15e33509e4cb57` |
-| 搜索 | SearchTyping-v2.dc.html | `4ae3fa29b07d804ea732a7e8252b10e652a72027e2276b120ce6b94ff6530ede` |
-| 搜索 | Search-v2.dc.html | `883c38a8fdc86c4fd9c835202b420b169f328af023f49efb5a2b95285adbb878` |
-| 搜索 | SearchCategory-v2.dc.html | `022228a8cd6bedaa26908a3dfdef8c10b8eab2b81bf0ccfad3ab1c1d5ac80c73` |
-| 搜索 | SearchFilterPrice-v2.dc.html | `fd0c24eeb3e2862b23dec09f33cb0245ad769782db8e8ab4767b4b84cf8909cb` |
-| 搜索 | SearchEmpty-v2.dc.html | `b4c98000f13a671a693e8e5e774171c4b43335c1cf3f26f976a004f5d35f66fb` |
-| 搜索 | SearchDisclaimerNote-v2.dc.html | `45ba17491ab68bad96012efe9f3ad3afacf5f909dae2888c921b12332a115163` |
-| 搜索 | SearchLoading.dc.html | `aab428a63c8828fe8081b99d93f07df3041b30e3c5ce03bf659d1e54162d222d` |
-| 搜索 | SearchError.dc.html | `cd2cd5ef2f74de7683a742a6914f4073978bb336fa5dfdf2f07fde12dda34f83` |
-| 搜索 | SearchDisabled.dc.html | `67bb06995d45efeeaad6c2c545e6037473d21f88457016702d072b8799fb30f6` |
-| 搜索 | SearchTypingDark.dc.html | `5214684aae5b6da75fa98911e7b8a2f0eab55b09a3779612f1ecf2acb2134bd2` |
-| 搜索 | SearchDark.dc.html | `3f921e438b1d3b6c2f54d3d8a182ca48c64c722f1f22660476899e11ba41c0af` |
-| AI 助手（找货） | Agent-v2.dc.html | `ef0d8bd319103d805669dea502e98903c2e4987e36a407045e99023e73101d74` |
-| AI 助手（找货） | AgentConsent.dc.html | `6f38f0bb21e14dfd26cfcc01655dc2101edbc19a947109497bdc6210d11919a0` |
-| AI 助手（找货） | AgentStreaming-v2.dc.html | `fd721027e8b27fbeb1b3db7527e0dce6f7d1e78116b180067d1a86a862e7ab90` |
-| AI 助手（找货） | AgentResult-v2.dc.html | `e9731f5bb0d0d3cfc5b73f73b329ab48678f0391b93bb8a9eb28c02f36308a25` |
-| AI 助手（找货） | AgentNoResult-v2.dc.html | `9fbd0ad992626a95d76724f5692ca95aabf43226ce46db984d700de20adf605a` |
-| AI 助手（找货） | AgentDegraded-v2.dc.html | `40942d8477ec8faa8ebf16194526dbfb39edf1d3cd3a3608bb96c8f8adb0f0a9` |
-| AI 助手（找货） | AgentPartialFail-v2.dc.html | `20b3ff61be73a89c1211e43bea64af9dea7a025ce1d3bc39a6a90032426d175c` |
-| AI 助手（找货） | AgentUnavailable-v2.dc.html | `ac9cf2bb3d2ce057ebf2b6b45694d3a4a441fa9d81e127bedcc207ccec6c8e64` |
-| AI 助手（找货） | AgentDisconnected-v2.dc.html | `249b22c2109e1167670062323adef7bacb24c081542f4a47261a02413ebf5102` |
-| AI 助手（找货） | AgentQuotaGuest-v2.dc.html | `974831cedca600b9627f0dacb8a0c91a428c1c984b4a09eba58cfe1c07ba1d03` |
-| AI 助手（找货） | AgentQuotaPhone-v2.dc.html | `ec6fb6d03a859d73f9bb685b406ef895027ecf3b1d3127da2733079ebcfe9595` |
-| AI 助手（找货） | AgentReport-v2.dc.html | `da2316cd2ad5ddd61dc7790b68074d015351b7325297ac9a1741f224795540c0` |
-| AI 助手（找货） | AgentReported-v2.dc.html | `be5efdb9579fda3dc1cf0f936e7dc123f3fd3d8fd0fc835576616c28a667facf` |
-| AI 助手（找货） | AgentClipboardCard.dc.html | `4092777116fada1f40050aa965674e6ac69d8fc84df05b87bf7656fabb74ef35` |
-| AI 助手（找货） | AgentResultDark.dc.html | `6408def6c8887b66d6dce7a8ab6226fb8d33b7e18b0ad0f4979cc17f77c114c8` |
-| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | Product-v2.dc.html | `332e5a6255c482bbc54374b9b35a70d1f55d9c85be60c8944cc4ff01f207792c` |
-| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductPublic-v2.dc.html | `5910e23441e6df67e498a40af241bd4005db584a3fd1f5d01217846bdf228251` |
-| 商品详情 | ProductFavorited-v2.dc.html | `4f7de72d9e56ee37867b0db889c38821af4ca974de299f77605ef300158f6628` |
-| 商品详情 | ProductFavoriteFull.dc.html | `4bcb3a16d7707ee22c6c660925986979ab6b14f0782793065e1710cae1ff702b` |
-| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductPriceTrend-v2.dc.html | `fb121836d240005400ec5361823034453c8802566358a9f20bd8f71a300d0cdb` |
-| 商品详情 | ProductPriceTrendEmpty-v2.dc.html | `f225eca45ee25ae26f2fa1c84fa7124dbb67f80c84301851f37499f3e6149ff2` |
-| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductJd.dc.html | `772b02da48b3a90e45c3dac5640afd626f614e9f88247ec8441a5670dc0e2a89` |
-| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductDark.dc.html | `25dbc178d1bf6d94d4496ac43a830d124c7468b170f96fce5414f50d0456654e` |
-| 授权半屏 | ProductAuthSheet-v2.dc.html | `ac41612bb7ea604b1125abf23e83316956eff7a88eda0defdbeea52b40f07ef3` |
-| 授权半屏 | ProductAuthSheetDark.dc.html | `410ac1a82aea6eeba0361325ceb570f006dad23de6aa82f8cbfaacdaf10354fc` |
-| 下单须知 | ProductJumpTip-v2.dc.html | `df823e0652363dafdb491052d58b27c1ba8c7f6187db61c9817078a787909e6a` |
-| 下单须知 | ProductJumpTipDark.dc.html | `7c89fab4a8a2181b06254ca0c8ce1306aa742a82bf519d054d0b11192f572c29` |
-| 去购买 | ProductAuthConfirming.dc.html | `f5f53fc6de380c4763dcf8566fde081ec024c821c9d0e3ac575f843f92cfc982` |
-| 去购买 | ProductAuthDeclined-v2.dc.html | `c5539d265ae0fde1dae8993868458421f6ec50686c883f2d7b7d51832814b784` |
-| 去购买 | ProductAuthFailed-v2.dc.html | `14ea5ac603b619642bdac4495c04b2b01c7af20c59f3d01daf590a9e40ceeadc` |
-| 去购买 | ProductAuthUnavailable-v2.dc.html | `f775768afb21592102c91acb1eeefd8e97a636a38d39c804bd7489fd3c7d45b2` |
-| 去购买 | ProductAuthBlocked.dc.html | `dc9d0fb3bf00b6a83f1fb1b13b3029aaf3e26777fef74ae4168f0fe1c53bacfa` |
-| 去购买 | ProductBuyOpening-v2.dc.html | `903bc25c393292a0131f93eb4f54767fe623d17d8515eca7c927d479d83f0004` |
-| 去购买 | ProductBuyTimeout-v2.dc.html | `80e4e2d03ad9d213422c803e822d6a1540bb5425732f39fc4fd2aa4a98b3265f` |
-| 去购买 | ProductRequoteCached.dc.html | `090fa6e4532cc47d5146187f996dad64be564b61c4461e960f0819837cca4d43` |
-| 去购买 | ProductPriceUnconfirmed.dc.html | `ced60eef7ace4eac14b36b3cc2e4afd78afa926f0d16f05e1a48a2618e5cc276` |
-| 去购买 | ProductConvertPaused-v2.dc.html | `ff932ffd13da1ce1dacb2ff06fc5ec56fdbcff6cf42f28bb8e42c7816b66acc9` |
-| 去购买 | ProductOffShelf-v3.dc.html | `a29f3a731e967fbc101b490849d737130c6c92a4f759de43e65b7544cabd8fba` |
-| 去购买 | ProductJumpNotInstalled-v2.dc.html | `e5cadf078ccf63d608f80a7b89cd82aef4e42ae3c431ca755f00424657d9cdd0` |
-| 去购买 | ProductJumpBrowser-v2.dc.html | `afb8f78a30c73a0c66750f35ce38bfda723462fbd9de2f4bc93fd02642a363ab` |
-| 去购买 | ProductJumpHarmonyH5-v2.dc.html | `cce2969ec0db288b103e51d1a827c944878f35a47ea2aa404192a4f451d4dd6f` |
-| 去购买 | ProductJumpSdkFailed-v2.dc.html | `042eb188f2f124cb93cbb133ca3ed4dc904a84a228a2ef4230180bfc8623beba` |
-| 去购买 | ProductJumpUnsupported-v2.dc.html | `42abebb66ddcee16a2f17701e1eb261b0c7eabf444c98b0902b57dbfc1690b8d` |
-| 去购买 | ProductPendingTrack-v2.dc.html | `e90f43626a97f9132c5da8d672181895e4fa28e779d934eee17d5d946da76c78` |
-| 去购买 | ProductPendingTrackDecided-v2.dc.html | `f6c793b18da13b33b9e930b85bb4983ee69473acf038f1d51d07275f4bb7b024` |
-| 去购买 | ProductPendingTrackClaim.dc.html | `55d77235a3368400b9878bed4d99031c35e68a5b68c91f2cbcdb4676438b6897` |
-| 去购买 | ProductPriceChanged-v2.dc.html | `b4762e20bbf2151ed26406df8e2ebe77dabcd8495b801871c39c211ed34e2d05` |
-| 去购买 | ProductPriceChangedCancelled-v2.dc.html | `438bcebacef14f37120e545b8d196a84b640c7008ee577f03b0d75f4249591d2` |
-| 去购买 | ProductPriceChangedRebateGone-v2.dc.html | `8a59a8cccb84db2d9e861b2dd534dc0b6e1c658ff855d5fc41b591a23285198b` |
-| 去购买 | ProductCouponGone.dc.html | `b2f4ae6b68805726c446e16b6e76e7ee6e9ee3e104a7677e568676756332c551` |
-| 去购买 | ProductPriceChangedRebateGoneCancelled-v2.dc.html | `8e2b1229747ea35147f43fbd5eb29662e2f69b3e4ee31d3a50952cd1b8dcf3b4` |
-| 去购买 | ProductRebateGone-v2.dc.html | `fda0dc4c0c5d92a2277baa988d8a7fdff44244f104ec7edbd7887b18193f4997` |
-| 去购买 | ProductRebateGoneCancelled-v2.dc.html | `49af909f51a5372a18f9e855a284fc1e6fddb18aeffb85d5195f7857606133a6` |
-| 去购买 | ProductPriceCompareNoRebate-v2.dc.html | `a20873a07d914e8bd01a9eec904289f4f748ced761457e4b3825870883e41f81` |
-| 去购买 | ProductPriceCompareCancelled-v2.dc.html | `12ebd4f5436e6cda2ef3f51d84e3e4363f2f10a2ef0269f171687317de74a14f` |
-| 去购买 | ProductCardDegrade-v2.dc.html | `d4ffaa8f7552270a4c5ba67e3e16869dddb03970aad85734fdc9eec63f5d627a` |
-| 去购买 | ProductPriceChangedDark.dc.html | `fb48da5c716800d427b3dd5ba768a5fe93f868b8e1f9a4998b89b922a83af57f` |
-| 去购买 | ProductOffShelfDark.dc.html | `9a3bdffa1234581c516374bde093c43d14c2b6b7604c9628b042f9a0e9029fb0` |
-| 分享商品 | ProductShareConverting-v2.dc.html | `ec81dc299be180cca37d39f2f4b49d44f253a6e5a6530e58f41d26ef3879ecf9` |
-| 分享商品 | ProductShareUnavailable-v2.dc.html | `df1fc6393a4530b067bb1fbd743c988063cab9e09f179cd7f705af33a93352ed` |
-| 分享商品 | ProductShare-v2.dc.html | `3cd465ec8ad721e5c06e9ffb1d2be4f3427353affa442163e6f2f2056df9ea7a` |
-| 分享商品 | ProductShareJd-v2.dc.html | `e4717dadb85d594218c04421a3dd0204579b65e319102c073e936480e17f2558` |
-| 分享商品 | ProductShareCopied-v2.dc.html | `cbdc5651dec3be42bb71260cc6b4309d2bc02c00ab46f50428a8418a9d34567b` |
-| 分享商品 | ProductShareEdit-v2.dc.html | `80d1f7770303b7aae6f60a0272940e0f98537e120f949b917b18ddf934b7133f` |
-| 分享商品 | ProductShareEdited-v2.dc.html | `d65a1733ecab4f20394246272218dc5737feec38937351611c7278defd93846e` |
-| 分享商品 | ProductShareEditOverwriteConfirm-v2.dc.html | `49c469417313f35cd63b0807b93b7682def9182dbc0c3fefd8e1a7e7fa0d7a46` |
-| 分享商品 | ProductShareNoImage-v2.dc.html | `306d5d3d6dd253bcca2667ea9edb9787317f5ee753c4c19a5b0a0e8f4e7ca64f` |
-| 分享商品 | ProductShareNoWechat-v2.dc.html | `406fd2f861d0189316e4fd901cbe7842a3517e2d9e7ab2f2b25ffa1eafba78b3` |
-| 分享商品 | ProductSharePhotoPermission-v2.dc.html | `c4fecbe847eee74e3af42b7779abb31d32f814e3d1c888e3bef0780e00d742b3` |
-| 分享商品 | ProductShareSaved-v2.dc.html | `c34ad6e4737873ca4c4e68d07b715e4cce78c697cdc5aaddd56d87fc4f9d7b85` |
-| 分享商品 | ProductShareSaveDenied-v2.dc.html | `d35e0665bd5f947368f22252a3567528924c61d09619dd54f1dd935dcd499aa1` |
-| 分享商品 | PosterShare-v2.dc.html | `319eafa28ce7a1e5f7581a9bc7b0f7be2b8b028ed6999f6b9b112a71c10e720a` |
-| 分享商品 | ProductShareDark.dc.html | `df86a7532eada8f1bb436514ef3e98529e8d8125d8ace96341cd6280e22b4a0f` |
-| 分享赚入口 | ShareHub.dc.html | `64d12ff4362ab26f245db27a3fef228b8bea80af03a8b7e03db1c44e4ce137f0` |
-| 分享赚入口 | ShareHubConverting.dc.html | `19a79a5419c4a4e078a9b7c98aee35a4cf3a7be3b5088c58fb53de591e8a76ef` |
-| 分享赚入口 | ShareHubInvalid.dc.html | `82e58d6dae3a31170888b18643efb863fcec754f7e88707cea040f8045dbd576` |
-| 链接落地页 | LinkLanding-v2.dc.html | `b0c5fe457563b4fc96bcd24d38efb7509172c9d38d018c468f36bbfc273c8430` |
-| 链接落地页 | LinkLandingOwner-v2.dc.html | `15fcdcc7e7b8fc16269606c144b37d7a1b58f7b1abff94f9ac9b2f6c9cc098cd` |
-| 链接落地页 | LinkLandingInvalid.dc.html | `993e93c0626fa1633049c38d7dd726c6db96e735cd5e463443f113c857ad5679` |
-| 热销榜 | RankList-v2.dc.html | `0099337ee1fb84062d80b0cf1a3084f93a3fe8eace3c5abea978f3d5255c06ca` |
-| 热销榜 | RankListPlatform-v2.dc.html | `d0e0213201353b3e67c259a5b1ffd212f737ae1acc838349bdebe3e96b44e4d9` |
-| 热销榜 | RankListLoading-v2.dc.html | `bc1a1a82ada6639680d65248be90a2a51d6ca1624125a107ca55c5a3cba061ee` |
-| 热销榜 | RankListEmpty-v2.dc.html | `8fc9097faf341f9a91136abcfc3a3574e471d6ab3521be777c90158208e0a7a6` |
-| 热销榜 | RankListError.dc.html | `690aa3e84abbeab2041b9593856cc0d254ef5c455509386fa35dbb66b323ee93` |
-| 热销榜 | RankListDark.dc.html | `91793e8406116e0aa6361ef10f32ae54cdb52a77a3d11900199aff3542b03227` |
+| 首页 | Main-v3.dc.html | `300045b9886ad90d982087ea9325a21adb956035a9ee221edd27f5a0de5b9699` |
+| 首页 | MainRankEntry-v3.dc.html | `61b5214388032592fcf25a5ae4ab1be37d3d0cb232c5051d34e9a9959e634d71` |
+| 首页 | HomeGuest-v3.dc.html | `753f993d8beeaa19cda9b0945d4ac788c395ac816d2119ff5fe823d64a9d8624` |
+| 首页 | MainPopup-v3.dc.html | `1c6f429424a757576fd0c77f5563726146bb55f1abadeac8989590bcc33cec69` |
+| 首页 | MainPopupStatic.dc.html | `bbabcd3cb52aa0f5f61f11c04292b701e4e140bc5b05c53c1d6b39f7ccb970fa` |
+| 首页 | HomeClipboardInvite-v3.dc.html | `819cbdda4af194ac34609422056e908a768b06931e46a610c88ac90e637aca7e` |
+| 首页 | HomeClipboardConsent-v3.dc.html | `b043c0c43f6e1bf893eb25a3a25fa546411c0c6d6f9a428becc9617ec8d2566a` |
+| 首页 | HomeClipboardCard-v3.dc.html | `fd4d3ee5cc558f49c5041159989c1c6004cad936e58efed8fa81376be9002768` |
+| 首页 | HomeClipboardResults-v3.dc.html | `1db0d0f54c503bb727d8ebfa9928a0be50acb9883158398c2cb2fac14f0677ba` |
+| 首页 | MainDark-v3.dc.html | `1ff11ef16df4411f813b4267a201cd0c495dccfb98305030590d58be32242ff8` |
+| 首页 | HomeClipboardCardDark-v3.dc.html | `a462e2f80d2f0c5a26217b347691b563d8e4d9557719a70496ad135d888f960c` |
+| 首页 | MainPopupDark.dc.html | `87ab7733e14b9226b6ee0c912f6af4be1899b2457a84fa64ab0f13e69c7dffe8` |
+| 搜索 | SearchTyping-v2.dc.html | `29dd9635461deaba07acef1cb1bfe23b65112d461f0ce07d47d5f6d4b28f40c0` |
+| 搜索 | Search-v2.dc.html | `402796f6cb95e4e08065025c609a0c450ce912353a47b4b032d8362fd76ed911` |
+| 搜索 | SearchCategory-v2.dc.html | `9c5ad3b4447ea024d26de220a8ad32faf4154b5f1251c5cc39f9c743ac9be9ee` |
+| 搜索 | SearchFilterPrice-v2.dc.html | `9d8de89a5396deeb022ef704b5c42c59680dfccc878c01766155ba8a2867fbe2` |
+| 搜索 | SearchEmpty-v2.dc.html | `cb4c74f1708056331c1654f88d20d7d05d65a2fa30da894b8ae0cb5cc47fcd80` |
+| 搜索 | SearchDisclaimerNote-v2.dc.html | `f2d9efb27c22c3a63a70f956208675aadc5fbcaf75a9eb05f4e752a9a42716a1` |
+| 搜索 | SearchLoading.dc.html | `5f0eb0c49ac7200c458ff1b115eb711b41b847bf10c63a44ae46672b32f6f412` |
+| 搜索 | SearchError.dc.html | `055855a982f9b6558cc0c64cada04f5ad72f08fad887a4c44ce4d41d3ecd1a95` |
+| 搜索 | SearchDisabled.dc.html | `2d976b56e9540ba1ba6265eaec94e0a84ee28daca8b3b29e2aff05d48ce45a0b` |
+| 搜索 | SearchTypingDark.dc.html | `9bc5e20d791b473b2d6e0a64ff6870a4e35ae2cd32ac4355323ebe87e840742d` |
+| 搜索 | SearchDark.dc.html | `e615f24ac771977c75b306a3b29b737e85fee28de52af83f9dab55c516d82352` |
+| AI 助手（找货） | Agent-v2.dc.html | `8d92d431aa34810147f12074d273409c78c2665fb9525b776ac35d92b0c87681` |
+| AI 助手（找货） | AgentConsent.dc.html | `fc00e0420fb3588c6ad1e4fb3f4d933ae19aabe10f13a8bda40aa94663ecdab5` |
+| AI 助手（找货） | AgentStreaming-v2.dc.html | `375228b02e29c45f11471942c1279f74218a2d6164b5fe8a1a45eacbda10d841` |
+| AI 助手（找货） | AgentResult-v2.dc.html | `149c0e3b4db5c04ec2ecf5a600a1c9b3f74cd73dab34346f9291aa66ea3847fe` |
+| AI 助手（找货） | AgentNoResult-v2.dc.html | `dfe940215ec8105551cda2ee4a1e289afa915d66fdde2822f8beb3b8f6b18c17` |
+| AI 助手（找货） | AgentDegraded-v2.dc.html | `cfde6a6289dbdfa515f8e3d9ea18552834f0c62f7cd087203832bc2c32175e0f` |
+| AI 助手（找货） | AgentPartialFail-v2.dc.html | `9950595c5f23b8e6260264b78864e1b55cee1266b1685a4462ca3042ce7c1803` |
+| AI 助手（找货） | AgentUnavailable-v2.dc.html | `73665dea06a3f1ea5a56f268e280e632b163ff2d433826e81eeea7c8e5e75c6e` |
+| AI 助手（找货） | AgentDisconnected-v2.dc.html | `198969550099a692fea87dbf1a5f3e91dd95204d1680043a4525428f78f39017` |
+| AI 助手（找货） | AgentQuotaGuest-v2.dc.html | `27c0cbab09ba537f7a0dcdb20742992efe476ccd7297f7318affb70e5ef4c078` |
+| AI 助手（找货） | AgentQuotaPhone-v2.dc.html | `bd67542057845172104d9d1e40e1364c270a6865ffaea7b561126fae2704ce02` |
+| AI 助手（找货） | AgentReport-v2.dc.html | `ecbd7d4f1fb0a591469f08ac97304728166d87b8df2a1ca8ed7761ed1c7c6ddb` |
+| AI 助手（找货） | AgentReported-v2.dc.html | `d5cf7cb399871bfcafc3a911f20186357add074497aa65725448af4ce62f8607` |
+| AI 助手（找货） | AgentClipboardCard.dc.html | `a4df4d5f5d0b17e0b8dc00dd4e8102fb2d2772b74be9286328a73a999513851a` |
+| AI 助手（找货） | AgentResultDark.dc.html | `845dda39f1ed6426fd2203bdbe1168c303a63145301b994426f2f1fa9e5469a4` |
+| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | Product-v2.dc.html | `d30e2c0b8428db9af448a57b15eb0f02c01ed6c57faeec70f9e705e8bdd48a8a` |
+| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductPublic-v2.dc.html | `fc03fcc2c43b70c9c3e6e3628a3ea03a931972154b322d082fa69dee6c4fdc1a` |
+| 商品详情 | ProductFavorited-v2.dc.html | `55a6e05d2679ac2e9655d15d93cf9066bb03819aed7671d347cd21af1eafde02` |
+| 商品详情 | ProductFavoriteFull.dc.html | `d07e9cef930261a13c077ecd71d4bb09f797441e9af1a07e5e8448867cbe6757` |
+| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductPriceTrend-v2.dc.html | `a8c258c594a838cb9386d113c9bee16b9eeb4a175e93a623501d16f9e133f0a3` |
+| 商品详情 | ProductPriceTrendEmpty-v2.dc.html | `61d19fabe9e3d77bb47bf15dd03668319efa10cf40c20d756c2d6d09f8170a82` |
+| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductJd.dc.html | `956fdc7027c7d56c7268a7af5ef9ba3e771604f05dedd05e6ae8b6cf80dcd67f` |
+| 商品详情（2026-11-05 起由「商品详情 v3 定稿」取代，留作历史） | ProductDark.dc.html | `26de4528147f2c278eeb48bc46e7db495717766b0e49e362cc419fb512f622fd` |
+| 授权半屏 | ProductAuthSheet-v2.dc.html | `d7c7c4a61f32557ccf056487000a2133f42f221230dfdc03d8184afa120603a4` |
+| 授权半屏 | ProductAuthSheetDark.dc.html | `0c9226b0029f3a3a1743a034cbd60edcef578f5c6094cdc3a5eb6496b5a4ec79` |
+| 下单须知 | ProductJumpTip-v2.dc.html | `9e7c4f55ce6e811661f99a20b3bb71f29f99f4ae1eddf826bcff30c895fbbe5b` |
+| 下单须知 | ProductJumpTipDark.dc.html | `b6745d7081105cd8d762b3ae3f9b15d637d99d2024c5735e07267339b07f24a8` |
+| 去购买 | ProductAuthConfirming.dc.html | `a1020885bf52c1126c782fe14c9822324077e92482d58abaf6537d4301a78096` |
+| 去购买 | ProductAuthDeclined-v2.dc.html | `44efd3c8e9e23799afa2b1597a7821127822a12d6f2e78fd69454b28ae2b0916` |
+| 去购买 | ProductAuthFailed-v2.dc.html | `cca74066d409d928f5364cc730da52ba6e855f8f6987ea892228d2ddbeb06c29` |
+| 去购买 | ProductAuthUnavailable-v2.dc.html | `92cdc539eedfb1c4abf84e988cada9d620f088756b234f6fc1786daf12441f6a` |
+| 去购买 | ProductAuthBlocked.dc.html | `cd5ad71cbc9416120c52d39c6943e13715c6cc7d464650c8b1c379013cd78995` |
+| 去购买 | ProductBuyOpening-v2.dc.html | `64e8cf6dd500c3e8eabb9944bd1a877730b2e497ad614aa0aca95d1811281cd1` |
+| 去购买 | ProductBuyTimeout-v2.dc.html | `5c4fe5dfdca199a7085bc2a87a297c00073c2a495f43dcf05bf16602724e5dd8` |
+| 去购买 | ProductRequoteCached.dc.html | `ba308dc924b76453cd4073d1a978a48cb0b9b5b87910c8664130925eaaccf4ae` |
+| 去购买 | ProductPriceUnconfirmed.dc.html | `e27ba95f178e782e6eab6931168597ac23732fa74d8f112fc7ec8ec07be538f5` |
+| 去购买 | ProductConvertPaused-v2.dc.html | `4145480f4e269af5e5e77e6475c5ab1ce8f8d382c8a8bb87636ad1a4e7873712` |
+| 去购买 | ProductOffShelf-v3.dc.html | `c752573c3a8bd8623ed4fdd8c846d43e69b00e555742316e51963e8d52431af1` |
+| 去购买 | ProductJumpNotInstalled-v2.dc.html | `b7eea1508e00ef683b20fb01931ba83fae70e2106f593c28684c877af9528890` |
+| 去购买 | ProductJumpBrowser-v2.dc.html | `b91e4b0fde5af727cfbdf60ce71253504e170e2461d933811286f086bb4b8502` |
+| 去购买 | ProductJumpHarmonyH5-v2.dc.html | `1ce1b25d4030962d23af47ecc167dc8045d88340f9ba966f6ad29dcb6c0827d2` |
+| 去购买 | ProductJumpSdkFailed-v2.dc.html | `ddcffb6ef296a3720e78bc38b832d3245d5ef66bc9c8d1553a6383196d609591` |
+| 去购买 | ProductJumpUnsupported-v2.dc.html | `b814a5de2cce1105bfeed7151b452e4c7a63481125d9d443b44699035c0bba99` |
+| 去购买 | ProductPendingTrack-v2.dc.html | `0a2124cc412ea9406c6722f465f2ad55b2a04bd4496f1365bd7d58353e4254ea` |
+| 去购买 | ProductPendingTrackDecided-v2.dc.html | `a0c44284f7cba8ab2574a17440858e90ef92455c46230cfe289526f653fdb438` |
+| 去购买 | ProductPendingTrackClaim.dc.html | `69b3b4be5b0ebe077095fad8c3c74baa7915f693636a002950314ee9e55279e1` |
+| 去购买 | ProductPriceChanged-v2.dc.html | `f36a5de1ea82abcab79a47772df77b82e106018c67203405e92100f977a69a07` |
+| 去购买 | ProductPriceChangedCancelled-v2.dc.html | `958ad0570495f01b5c400c17a58c33c22bbb06fd5aa0b4ab6e8005c16734a71a` |
+| 去购买 | ProductPriceChangedRebateGone-v2.dc.html | `6a8d9d38addf0ac0bce19f5cc4c1865e62369f5a4c40a0648cf68a8a68c82e32` |
+| 去购买 | ProductCouponGone.dc.html | `0c456b6783a1327b592867c2c178133c59c363951a2723dd4ce438d88aaa2f1a` |
+| 去购买 | ProductPriceChangedRebateGoneCancelled-v2.dc.html | `b1b1c4a58c6085fbfb19de1f79ed572496841ccebd8bd45fa5280eb86f5870a7` |
+| 去购买 | ProductRebateGone-v2.dc.html | `1a2a60879ac00ff6fd86b75f75e980074d6375865ebb5c1e97f8aa1292bceb0c` |
+| 去购买 | ProductRebateGoneCancelled-v2.dc.html | `c96b46dae32248e14038984e12f56f728ae4fae1042b96b322d28ba26e82a458` |
+| 去购买 | ProductPriceCompareNoRebate-v2.dc.html | `090e62dae4d4ed24523eb5ead606839bb1da774e42ebf48c3a05449cc20dfa57` |
+| 去购买 | ProductPriceCompareCancelled-v2.dc.html | `244f1535a767eaa870b44d9a1aeba52ae6c321ab059a38ef13d8df505c9175c9` |
+| 去购买 | ProductCardDegrade-v2.dc.html | `1552e77d3e4f16a1dcc701081bccdb17b0a35fcdfacc5f660bfe4d4e12466743` |
+| 去购买 | ProductPriceChangedDark.dc.html | `3bc9d9a530cb6c22d6fac23501ecdd91b42a8bbe75527b2b64a4c22669299095` |
+| 去购买 | ProductOffShelfDark.dc.html | `8ceedbd9049edb66b900f914d5928c74e61cfb2f10ddb92e500074fb98e1a588` |
+| 分享商品 | ProductShareConverting-v2.dc.html | `f34ca80b9f44c357acc251bbfdbccbda17a52cff44b3ef9943a6076a51edbce3` |
+| 分享商品 | ProductShareUnavailable-v2.dc.html | `fb7b172fce11ad27a3d38f04d69887973475dfaa929353aab9830f2c4f325b7c` |
+| 分享商品 | ProductShare-v2.dc.html | `4616db86f7ac3db1c77d19d525d26e57a407fee8e88970642b4f792525551664` |
+| 分享商品 | ProductShareJd-v2.dc.html | `d917ac4034e118a1ca919aa825a1c61bccdef8eb2138ad12903849eeb023c90d` |
+| 分享商品 | ProductShareCopied-v2.dc.html | `972cc1b3947c907a2d07fc45761239712eccfec0711650119df3f0ee014cf48e` |
+| 分享商品 | ProductShareEdit-v2.dc.html | `a8e692d81d27cf889c7f94f9ede6fef149a7749e687058b9ddc77f1b5082e463` |
+| 分享商品 | ProductShareEdited-v2.dc.html | `7a7c991af1e0bac32c93e85fbffd253eb3660c2ef700239e01637ff28d7fb900` |
+| 分享商品 | ProductShareEditOverwriteConfirm-v2.dc.html | `e63f9d93d8c0e2131d939d7c94a960da39b5fde8c60dcb4126b8286278322a5a` |
+| 分享商品 | ProductShareNoImage-v2.dc.html | `99b7a821af92aad12fd84abbc11a49602a492e0969977dad8cffaa73820889fb` |
+| 分享商品 | ProductShareNoWechat-v2.dc.html | `f23b4c6d5cb173d65a1c7370dcb84b58012de25206891d8710e80f6b5f0afe26` |
+| 分享商品 | ProductSharePhotoPermission-v2.dc.html | `d0dd29ca2e5dfeb5435f9c756c9c76857b25142262b325eaad98bac464221184` |
+| 分享商品 | ProductShareSaved-v2.dc.html | `59bba9d21fb0f3790c853f7e857b68dcb3f9c346b8faebe0140318288a8fbca1` |
+| 分享商品 | ProductShareSaveDenied-v2.dc.html | `e22fcae437dd2b1fa196d6e8714463079f3fb33b0bece849be3947c3a8caee0a` |
+| 分享商品 | PosterShare-v2.dc.html | `da382db1f79083b6018c86d88827f6b57415756af7e7fb87dad5be89c4cf798c` |
+| 分享商品 | ProductShareDark.dc.html | `305565b9572ecdd37c8552f99aa01e37112301d06432580deba5b883511c40f6` |
+| 分享赚入口 | ShareHub.dc.html | `e14400817376d02de048d7807c136ac323962fb04a4bab08ecc5f82b63db5e79` |
+| 分享赚入口 | ShareHubConverting.dc.html | `d08844657e55cd7e6bd031282f6e20b34cf82f71e8548ea9776ec5681948d459` |
+| 分享赚入口 | ShareHubInvalid.dc.html | `028f872add156b70e8032dd7106ba850dc1e11b88b98d85d3ad464a2bead9f3c` |
+| 链接落地页 | LinkLanding-v2.dc.html | `76ba94ca952e58dd1c4c9af545e276dd9fbf9daa4b07e17b7337a79610b2cde4` |
+| 链接落地页 | LinkLandingOwner-v2.dc.html | `5fe7f48859df8d9dc7d4ad14be8f7eb6690bc89f0a72e2a3acf9db0820031f25` |
+| 链接落地页 | LinkLandingInvalid.dc.html | `591fd92f64d3abf176af6c4039a225dbb2e920a0cfc91bd288ceaaee9a618486` |
+| 热销榜 | RankList-v2.dc.html | `80aebaa3229988eff51ab7da0e0e3e04f5aeda3a79a6697a7d39343aadb8c559` |
+| 热销榜 | RankListPlatform-v2.dc.html | `6e4a2376a97668f2c8cff3911fe1db34db8ccd1d375b15acb32f3e4b6cdf32b7` |
+| 热销榜 | RankListLoading-v2.dc.html | `bb899de1349580fc1aa97afc408391ab081c8903ad474dbc60d1254259445d4f` |
+| 热销榜 | RankListEmpty-v2.dc.html | `0a5c7388385ceadea52a5998f3275be0a8e68b54bd297fa972b79082fcc85675` |
+| 热销榜 | RankListError.dc.html | `6a279ebdb0aec581a39c9d81cd05cce544dc23ac49c0e7b001ec99d2947b1555` |
+| 热销榜 | RankListDark.dc.html | `5ab45ee63ea926d92bb3b312f4eeaaf10f8139197c7fad8fbd761516ca2f35d1` |
 
 ## App 内高保真第 2 批定稿（2026-10-21）
 
@@ -290,138 +292,138 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 钱包 | Wallet.dc.html | `39420611de0a1c525e37bf49556640254dee380222c33e9583bf521def318d9b` |
-| 钱包 | WalletHidden.dc.html | `ae2774deea9b391e077cbb343e8e728091b72d6975c41af9aff8353a014efbcb` |
-| 钱包 | WalletFrozen.dc.html | `d683bb4b078e2525eb7a94f7df6faffce34e8b6f0dcb76be22ebde7f9d80cc4a` |
-| 钱包 | WalletNegative-v2.dc.html | `ae0f3613fd5b153080d7ed39d240e00892d474142466d398e0bacf88949fd480` |
-| 钱包 | WalletRiskFrozen-v2.dc.html | `92f868009ea9f17029326c746ac334311baf75e6dcce46dfb8a227b87ff4f73c` |
-| 钱包 | WalletRiskFrozenTap.dc.html | `7d3b9c66dda3b41d05579b4a38e0047fe00403dae64e9aa1ad31134e4ace891c` |
-| 钱包 | WalletStates.dc.html | `ca3762283157213eedab812de0bf4952ee55091c49ebd27c08ec784a3cbb6fac` |
-| 钱包 | WalletEarningsEntry.dc.html | `1e89481e8ebe8627f5e76fef149b54f7949cfc0c03ab561bbffdd1ccf8f9f2cd` |
-| 钱包 | WalletStale.dc.html | `57a01df4654bc4e8baa3a5c863bda2c751e0e7f246be7cf88174bfe221b03b55` |
-| 钱包 | WalletNoteEstimate.dc.html | `306ddd4a1455ba4b21c15ed782bafee3abdd7dbfe6c62da84c2edd493cdd9433` |
-| 钱包 | WalletNoteFrozen.dc.html | `d3cb96cbbb60588a02308b2f5db749de964ba35ca53e4086dd4464a118dd4e44` |
-| 钱包 | WalletNotePaused.dc.html | `dbda4217e9ad70cc63dc9a1199753a11353f8c71bfffbb37331111d576b663ac` |
-| 钱包 | WalletDark.dc.html | `f56890ac6f5ce95710d07b790cdba0edaf1efa6e53e53658d2bd632c6d29de2a` |
-| 余额流水 | Ledger.dc.html | `baa5d8ab954a89257a671f8b74126f1d51c4b932778b129c24f2983043ec9c8c` |
-| 余额流水 | LedgerInviteReward.dc.html | `ca59251e3f6916ac7234450949727b61a7cc201f659fe0eba362282e98f473ea` |
-| 余额流水 | LedgerStates.dc.html | `a0e19a192d84820dd2cecdff77aac1f1f8e285059553e49b83bf867d8db8e11c` |
-| 余额流水 | LedgerEmpty.dc.html | `1a58eb1390d805e237772c2b8f560dfee8279c57cc84e92b46b7b8beaec381be` |
-| 余额流水 | LedgerDark.dc.html | `58b7b8c060beaf9f75456d2f087248382ab3bf5075d325249be8285fb963b02a` |
-| 收益看板 | Earnings-v2.dc.html | `e9ba66bd9739575e102945191d0d37938cffff4181c0a93a6910778105811658` |
-| 收益看板 | EarningsPlatform-v2.dc.html | `174279b9b2c76dc3f312932e071ed8bdb691cf4e5b7cde6768590675d7287ff0` |
-| 收益看板 | EarningsEmpty-v2.dc.html | `b892253566909f483d33b37973f0c90709c1901bb1a4eb596641a9c7259d9d0b` |
-| 收益看板 | EarningsMetricNote-v2.dc.html | `5485ffd51a49872fb5e79deb95b57cc1346e9d963b6cd269c41e1f065ab58645` |
-| 收益看板 | EarningsDark.dc.html | `3d17b69efb5a0e829ae14b53df77a4d85a64b466939792adfc867cb54f365e77` |
-| 订单列表 | Orders-v2.dc.html | `7f56b9f5ffe0692199e3169b5463f1c1a4f7dc5e89760bd070df6505309d6624` |
-| 订单列表 | OrdersShare-v2.dc.html | `92b09141ab1d68348c6741895e9a0cccb2cf63ec61f7356d9787f8d15e0d12c8` |
-| 订单列表 | OrdersEmpty.dc.html | `427293e05b21a96ac33443af0c805888f7bb1f5db221c281c326be23edb47a7e` |
-| 订单列表 | OrdersShareEmpty.dc.html | `b3d648e2013f2dc0049fc7bd882a542ab504bc9ca35106eaa1f9e7c7a9e4834a` |
-| 订单列表 | OrdersFilterMonth-v2.dc.html | `33fe2f489da09fbbda1412c92f817e196c89713a9c1e01152b8d43ab527d5eff` |
-| 订单列表 | OrdersFilterPlatform-v2.dc.html | `2b34babe402c09db158ffe0071758328f88337a94f7b1e9f81252cdd64cff429` |
-| 订单列表 | OrdersSearch-v2.dc.html | `b07ddb68814ff937fba219b258a2637ca03441155792c028bf26313998af7a79` |
-| 订单列表 | OrdersSearchEmpty.dc.html | `ab5b424a11a143234a4dece363770c36d198d7df6760e722a5dd09e7ecf5c2f1` |
-| 订单列表 | OrdersStale-v2.dc.html | `c7933dc74d6e91dbf725f8ea237d1e802030f8ab68b1ccf9a46645b13d09cd66` |
-| 订单列表 | OrdersClaimPinned.dc.html | `9b1b9a1119717572c63a054da2976b95f137844286a4a39a0c493114c26d001c` |
-| 订单列表 | OrdersHidden.dc.html | `b7b4ec5fecb52b1fef068d2e4ddf41704b2b2af11732844f4ea16876ec74d83c` |
-| 订单列表 | OrdersDark.dc.html | `6be77e80f0ea5613ac2b65e2dee5e2524adaeabe1568d0cf69ab92d2fc460837` |
-| 订单详情 | OrderDetailEstimated-v2.dc.html | `a15fa064d12ccc7f4ba99667d4191bc3009461e7445947c53910f10cc4dbcc74` |
-| 订单详情 | OrderDetailSettled-v2.dc.html | `d2a89981fd3d911fbac5adb9b7bc57bf000fda8176fc384ef7b22b464c3ce55c` |
-| 订单详情 | OrderDetailNoRebate-v2.dc.html | `5e5321b5e4415e474583808e95ba7a8a9dce6d20fd694c12232483a4699b7c06` |
-| 订单详情 | OrderDetailPresale-v2.dc.html | `98880476cb0e235856b0a39e01f825b0d3a5607cbe38ddf73bbe4822040dbbb4` |
-| 订单详情 | OrderDetailRightsPending-v2.dc.html | `8f5501159c79b7f958a6d4bcf1a49f25fc9c843d57cf37c2878a1cd1e08e37dc` |
-| 订单详情 | OrderDetailReviewing-v2.dc.html | `4139226928a552fea4010e4726e8ec19cc7bf9e9252beb4b790ac8fa94c6058c` |
-| 订单详情 | OrderDetailClawedBack-v2.dc.html | `35458ec45b74cdbe8df1889bda04fa3509617dbe544111d1ecedfea64fd56d02` |
-| 订单详情 | OrderDetailPartClawed-v2.dc.html | `f430a33b1300c6e0c64a2d784f82cd735560e49cf1eee7a717adc571d5c0848f` |
-| 订单详情 | OrderDetailShare-v2.dc.html | `456e329d2c90419637bcb98646bdf8fc5209bbb2542642b4307263964045c5bb` |
-| 订单详情 | OrderDetailPriceCompareNoRebate-v2.dc.html | `b180e9a84a720ea8b0ffee8e6ead5480429c45011c603197450d37662b24d9a8` |
-| 订单详情 | OrderDetailPriceCompareRisk-v2.dc.html | `d93c597bcd6aabd9a58d3461389c0194fe634aeb3100e97abefed279db036791` |
-| 订单详情 | OrderDetailBlacklist-v2.dc.html | `b6adbd7d4fd9ae3924b4ec4d6d3e785eff63b15e64de1656fca0c2cbd0494560` |
-| 订单详情 | OrderDetailAppealPending-v2.dc.html | `3cfe115e446fb4069fa448414959ceff2507f89a788d7a7ccea4cf09efcaf532` |
-| 订单详情 | OrderDetailAppealRevoked-v2.dc.html | `bbc968b9f653c744cc28bbb348feb36ee97d8d2ac0858a603dd0ef20a91b19ce` |
-| 订单详情 | OrderDetailAppealUpheld-v2.dc.html | `97333d4fd0d661457a85c7f523ee22b9db35051837171a07d405193a657c2364` |
-| 订单详情 | OrderDetailAppealUpheldFinal.dc.html | `0ce8facfc114cd45c9dfbb3082f64588e4752b352ccac2c2d0d724cbcf8ab903` |
-| 订单详情 | OrderDetailUnknown.dc.html | `1ff2ff17b09d7b30a60d40d40a54df9a091ad0ae5a06b54239a42c68b8858dc6` |
-| 订单详情 | OrderDetailReasonStates.dc.html | `f84ac6bc70bb87264e1d665b3ff0aa7526ffd782bf7e0db92d8ac4020ad4d482` |
-| 订单详情 | OrderDetailDark.dc.html | `ad0a35f6342036541efcacbaec45702831190a3a9f3bf9a6694e567ef4c1a435` |
-| 订单申诉 | AppealOrder.dc.html | `7cca26488329fe9f19c95c78597136db53e170deea3452ea27934c54cf9de356` |
-| 订单申诉 | AppealProgressOrder-v2.dc.html | `a3f271827ce7c052f770c68ac452b12cf1adadda25fa741df4c8f6fa1c10fe5d` |
-| 订单找回 | FindOrder-v2.dc.html | `e7e3559e3f058ab4468d775e049fc4cb25152f3c2d0f4a97c0233d8a35c96e45` |
-| 订单找回 | FindOrderNotFound-v2.dc.html | `1b64c39c89940505e4972fd5508893274682545fd6446da62644e1ed0785626d` |
-| 订单找回 | FindOrderRecords-v2.dc.html | `44cbb7bf2cb2cb526f3b7ea63639719e361171094a2018b1fbc6e13c70e6f59c` |
-| 订单找回 | FindOrderRecordsEmpty.dc.html | `e62f4bacad8a258396e489adddd1d33702784fbba19c79c39088982ea384c9b0` |
-| 订单找回 | FindOrderErrors.dc.html | `926a3ea2ec59fc3b2cf9d435636da26bbac6d7989b5dedac7a706aae5dd23730` |
-| 订单找回 | FindOrderDark.dc.html | `782182a3b4bfc04bd694eb301d82212b6b949a7145fd7cfab2fe8b90a1f31dbb` |
-| 订单找回 | FindOrderRecordsDark.dc.html | `3dcf8b722120dc8aad00f2a0e6fad91ea1d5b2ffe135a111a2adc16ff1f64f40` |
-| 提现申请 | Withdraw.dc.html | `a3ec02370d99078fc615b59dda40e15ee26ab6f6c9fd892e8161e8e655defe89` |
-| 提现申请 | WithdrawCalculating.dc.html | `e9a88c0e068badfdb857f851c2936d140bc1da3aac9ed4e3ef813a8663571abe` |
-| 提现申请 | WithdrawEstimateFailed.dc.html | `140ef89d5f643028394cdeb61d8b41af92522556850a8036c356223963186428` |
-| 提现申请 | WithdrawNoteNet.dc.html | `11c0b7aa32025667b0efcd80fd80657a53a868e782c411fc08e8e53cb1a27124` |
-| 提现申请 | WithdrawRealName.dc.html | `9d9752406b6da17b172dfe0862bb7e586f286ab8c3a691160e835b96f067c953` |
-| 提现申请 | WithdrawStepUp-v2.dc.html | `a4c1a513c31311bf36e5dbed7f6e1ec5f5d53a2fc079b9da1f3a947b277d94ff` |
-| 提现申请 | WithdrawSubmitting.dc.html | `9530119ea5112172fe7c01ad247be72f21e0a456a80cc160735e82a495f89a6b` |
-| 提现申请 | WithdrawBlocked.dc.html | `fbb6c6026350d149b2e1dec4cc14e6d4946ed78f690641f1cef3735b9847c992` |
-| 提现申请 | WithdrawWechat.dc.html | `1efb6202ac5604cf81459e2b477956dc250323e6c77836abd545039d0ff7aab3` |
-| 提现申请 | WithdrawPendingConfirm.dc.html | `763bac6c8891262d5a02cf22470fc281ffea5b6907a9a8bbc2e4cbd862d9e2e4` |
-| 提现申请 | WithdrawPendingBusy.dc.html | `66b7777490f2263a4b55c257f108d912049a51bf15037a718ad2fb08c04df784` |
-| 提现申请 | WithdrawPendingStill.dc.html | `dd30ef7943f0b951739fa425a97aa4ea0100ac24e848e195883601e09a4b49f3` |
-| 提现申请 | WithdrawAbandonConfirm.dc.html | `bde016ab1cd2776a765f054cec5daa4ab944df3be483cbfb1a426a6ed7c6c9e5` |
-| 提现申请 | WithdrawAbandoned.dc.html | `920130f93ef913cdb3c7bdc0601e7ace3308e8a54921041a1b95260936e93a1a` |
-| 提现申请 | WithdrawAbandonCompleted-v2.dc.html | `0de2354c778f5dfda7e49160ef03207e3b66a8f64afa0b3a02a260c85a996a1d` |
-| 提现申请 | WithdrawPageStates.dc.html | `c0ae73615beb08f0063ee702fde0b5a5b53929cd5f0801063f65c4815263f82f` |
-| 提现申请 | WithdrawDark.dc.html | `63b4a1de0690940de3fd921f4cc0d5262697f40d698fa23cbd069faec31e73db` |
-| 提现申请 | WithdrawStepUpDark.dc.html | `adc11c54ead61d2580590d8da5a4e3839e1a53dc0f290bff8942e2c8b024367d` |
-| 核实身份（旧号加验） | WithdrawReverifyId.dc.html | `56a3ce56c3213d1a5115412e4d618bd7b6489cb25d6fa9e91cfab2fd40a1c232` |
-| 核实身份（旧号加验） | WithdrawReverifyOauth.dc.html | `550ce0c4aef1a69fc3d6c0dce591c4d18677e81c47f939a24adf09cccd40e810` |
-| 核实身份（旧号加验） | WithdrawReverifyManual.dc.html | `6b7bee12389d8a18fac0b915ddf7cbdbd9a611c9808a17dff2980a8b5f544262` |
-| 提现记录 | WithdrawRecords-v2.dc.html | `cf01250a92030211d9b421f9829931c04609d3a515e7065b6ffc87041c58869d` |
-| 提现记录 | WithdrawRecordsPending-v2.dc.html | `54c438899928c46935d2d6725c704171131a350d1f04c47923cc4b286b0adcc5` |
-| 提现记录 | WithdrawRecordsPaid-v2.dc.html | `c0b9ef897858435c99dbf4fd11fab0b6c89efdfff4943ae22773e64551df3079` |
-| 提现记录 | WithdrawRecordsFailed-v2.dc.html | `54118c4372a1e0cef9cf79fb50d2b908a64b56a83214e33a4cc288a5e2e89350` |
-| 提现记录 | WithdrawRecordsAutoDeciding-v2.dc.html | `bd02a3bebdfadfdc1811d983b37788bb163bc49ed72a63c291786edca0e042c3` |
-| 提现记录 | WithdrawRecordsAutoWaiting-v2.dc.html | `e6fdc88d7fa1c05227109b829a80a6109f6ab3027bd9463dbf1ad82f064275d0` |
-| 提现记录 | WithdrawRecordsPaying-v2.dc.html | `358b5b21a0b5e1792858bc8b7b4c895d1d0916082f96a5ecbb789181cc1d8465` |
-| 提现记录 | WithdrawRecordsDelayed-v2.dc.html | `66778438689342f8a4c203ba6a2e442cfb6ab46840428beb572f0f64c08a4557` |
-| 提现记录 | WithdrawRecordsReviewOverdue-v2.dc.html | `7f5a7afbd5fa8879e3ec26ebdcdc51970896fd93a9c3761be3b339d6bc012b6e` |
-| 提现记录 | WithdrawRecordsEmpty.dc.html | `466c0c5432b79b04059c88fa3faa61a6c41b58e243844a7d51d73af11a6c93ce` |
-| 提现记录 | WithdrawRecordsWechatConfirm-v2.dc.html | `5ce143522bb8d0c80a78dab173f5f9e0d912d4594fd4589db965e422c00eca3e` |
-| 提现记录 | WithdrawRecordsWechatTimeout-v2.dc.html | `1370a40a1c78745b1b99828e79e06d1175d0c7953ced150c990f45235c7f2fc0` |
-| 提现记录 | WithdrawRecordsStates-v2.dc.html | `772af712d7174cde0e69c48b3ea64713cc501abf4e5d91835c1db40a32574f62` |
-| 提现记录 | WithdrawRecordsMore.dc.html | `d4c9e8f21e9762a36d52a9730cd06475ef2fff6f0625608bee5daafc1c704de5` |
-| 提现记录 | WithdrawRecordsDark.dc.html | `df8977f3cae20798fdf3cc63623a58b0e5e0a67c8e129b214bd03ffc333e051b` |
-| 实名认证 | RealName.dc.html | `f3849dc0623d451af79e9689a2f97a07e1a223fb0765749f19f36a0beffa4dbb` |
-| 实名认证 | RealNameConsent-v2.dc.html | `532e3deab4476eba8fe05e54e452ec0c9cad633a04e0cc9d14402d20936df0b0` |
-| 实名认证 | RealNameErrors.dc.html | `60a7b9e9af2a661a3673e0540649af44d5a516c072c988e11a5ac3638ca3e136` |
-| 实名认证 | RealNameDark.dc.html | `678c745cf10c5bc977eed9e03296a1cf81bec9ce2f75253dbb18fce46205c99d` |
-| 收款账号 | PayoutAccount.dc.html | `7fc83faf1ae65a7a929290f374b98a034e39c04aee82d60b5012294f0d4c1cb7` |
-| 收款账号 | PayoutAccountBank-v2.dc.html | `9506fc56ee0d49bb0481e728ae67d123788dcc6ee6d4ceb19670ba2e31a01003` |
-| 收款账号 | PayoutAccountBound.dc.html | `41867ffd379d700ae13189a71eaa77e6c0474db5c208304ea5ac2b5098e86d36` |
-| 收款账号 | PayoutAccountBoundBank.dc.html | `e7a6b2cac56a0ca04ce08f1edfd6f37552c42cc96560da1b35ff0fcb4f95de21` |
-| 收款账号 | PayoutAccountBlocked.dc.html | `39392aaf7eeab9eaf162f16b875edd01cb058ad804b3beae1e3085ac08a8f92a` |
-| 收款账号 | PayoutAccountPendingConfirm.dc.html | `0344664380d10f1fbacfa56c9e0724359c550632556da37820c2258ef5b564c7` |
-| 收款账号 | PayoutAccountPendingAbandonConfirm.dc.html | `8068ad5c7642cf04be57c38997f01368442f2be0454d9dc273a97d0d7a36726e` |
-| 收款账号 | PayoutAccountPendingBusy.dc.html | `a0ffffe9b2898aa613cce9abbe87cb36cde8ae1c4dc45f079bdb489b44fa10e9` |
-| 收款账号 | PayoutAccountPendingCompleted.dc.html | `14a515de90368cca81b2e758a56b7408ed34684c5aa73c307cd82b1f335accf0` |
-| 收款账号 | PayoutAccountPendingAbandoned.dc.html | `780035f86c64ad141979ad6be43eb092f20903d97f98721f6e3fa59c66652af8` |
-| 收款账号 | PayoutAccountPendingStill.dc.html | `8fef2ccfad07eb133be7b516bc87ee201a8e8a5fd668990c688722d8b5587783` |
-| 收款账号 | PayoutAccountWechatBound.dc.html | `59579a90afc640dba37629cc947a6ca7d4a16f20a871a6d10715593a3720ec3e` |
-| 收款账号 | PayoutAccountWechat-v2.dc.html | `7632e45b64ca81af013a3711254418e0527fc821368bb67c0a6f8ad37c79009c` |
-| 收款账号 | PayoutAccountWechatAuthorizing-v2.dc.html | `f62b0c0aeb54979c3fa36243371e55403db2d658a6f5ca7dde2ece5f5d978587` |
-| 收款账号 | PayoutAccountWechatAuthFailed-v2.dc.html | `6e9cb55a018b8d8166f71a0c160e8a4fef39e0af9e1fa91c2e0f6d77ea82b285` |
-| 收款账号 | PayoutAccountErrors.dc.html | `589ccce611a36f07e9f777e5544e61f38e1bd43801515d9ffc5744447a6e9c76` |
-| 收款账号 | PayoutAccountBoundDark.dc.html | `0ab4dcdb26717152673f1396b331783f3f43a8aa13872575d55a63aa0e2003c0` |
-| 劳务协议签署 | LaborAgreement-v2.dc.html | `50ac2210482c36b4de520248a8d15c07891c5613eafbcbfbf95c6c884f1af220` |
-| 劳务协议签署 | LaborAgreementResign.dc.html | `c9170c3e9c59ef7b8adf4ac0bef55b12cc4eee6f27b5d019ecdb20d8eb40f4b7` |
-| 劳务协议签署 | LaborAgreementDark.dc.html | `8b8f12b44a56e7847a0f386380c800099b9478b8f6c897fe1ff4e2dd649a095f` |
-| AI 助手（查订单与收益） | AgentOrderAnswer-v2.dc.html | `9ded17321bfb99e01c7d0a6473fc0ad7f1285961d798492a9717e6adac0eabaf` |
-| AI 助手（查订单与收益） | AgentOrderNeedLogin.dc.html | `fa0f2c4a8d96d650796a399e4352d7790883b81b1dd8ddeb85932e93cb48ca68` |
-| AI 助手（查订单与收益） | AgentOrderNeedPhone.dc.html | `c821e4bbea7a9f5d6958efd38e83f4131a3e0d8b3856c624abb56070edb506c5` |
-| AI 助手（查订单与收益） | AgentOrderNotFound.dc.html | `9f9df0dc89e9977e87dc2b11f39bf380cbeca2959b1cde66a17e05d4fabab729` |
-| AI 助手（查订单与收益） | AgentOrderEmpty.dc.html | `66a26bead3e4484ce853278f53c139fbeca53cb02994372638db57920282fbe0` |
-| AI 助手（查订单与收益） | AgentEarningsCard.dc.html | `3e83207f3de9bb917e2272c3ae411a2adccc875ad28224b63e28abbfa46b3d66` |
-| AI 助手（查订单与收益） | AgentEarningsHistory.dc.html | `4932706c6e6e579e9ca9770d870b65300a2673b92c5b0f78dbc25b2c6d16f11b` |
-| AI 助手（查订单与收益） | AgentOrderAnswerDark.dc.html | `34438e4dc69469b61af056136814db2a50b61ea60605165cfe360b1937603561` |
-| AI 助手（查订单与收益） | AgentEarningsCardDark.dc.html | `ddfa7ca2462bb299c221703528fc94cc9e2c88a17528e2e94c865e8a2c6c3854` |
+| 钱包 | Wallet.dc.html | `eb580728ad540baa55d80f6cbb1ca0d679bb201e3c41f60e078766e16870dffe` |
+| 钱包 | WalletHidden.dc.html | `ebb36feace15908c543c710b3cc6b647d6332fe9585f90b1a4a986ad8d77cfbd` |
+| 钱包 | WalletFrozen.dc.html | `9e22c824aae647c2c890fb6f14a705102002f1bb8c10f11d8f1b298b049c639c` |
+| 钱包 | WalletNegative-v2.dc.html | `8f64409ee5c3aeb75421f4ccd6bb87ff61a7b8f9e6e54505e91cffbb4a620b3c` |
+| 钱包 | WalletRiskFrozen-v2.dc.html | `0ab7532906502069e2816b34bc5134a272947afc5dd493783460279a17236a8a` |
+| 钱包 | WalletRiskFrozenTap.dc.html | `122a94ee00874f37201149b5667e3df2035809df4dba5967c71170aa3e31fdad` |
+| 钱包 | WalletStates.dc.html | `6c3991c07ea8f0828f8ee90188e8a50f679fc5eddcda55e3d0807605457e397b` |
+| 钱包 | WalletEarningsEntry.dc.html | `a9f0f8eb5d1fcbb55dea077f19e9aa6de86efa9ce41ec3b98508f5229cb97f65` |
+| 钱包 | WalletStale.dc.html | `571c3a2243bdc080dcbbea066637c7fc87c8aab434b5918784fee05aed0c1a16` |
+| 钱包 | WalletNoteEstimate.dc.html | `6d6cca86d5b9a6f5f17119172aaac7de877de2ee3ac58957259071b59964d407` |
+| 钱包 | WalletNoteFrozen.dc.html | `890967edffbea5a5172d5470b7bd4515db8c31a1fff35fd65b74349f27536d84` |
+| 钱包 | WalletNotePaused.dc.html | `9dee501dbc2f2c051c39ecc1ad98b3404cbd24a2a71463bd2a2c30cd724f413e` |
+| 钱包 | WalletDark.dc.html | `a1ad89c383fe11109a76e6eab9ef6a9767a78127eee65672f9b5ace7b5dda74d` |
+| 余额流水 | Ledger.dc.html | `7dcfd8e3eddf50274aa16f62fc5d97ccba2d180f238e49c43a9e02b20bed8002` |
+| 余额流水 | LedgerInviteReward.dc.html | `1cd08ece921b761406fef3687904a342611c822ff6806041350f7b44b5fda448` |
+| 余额流水 | LedgerStates.dc.html | `404ee839730593b0d44b2b0de4a8214fe452bec380d4c5f461cd774cfea2975a` |
+| 余额流水 | LedgerEmpty.dc.html | `24d23f79fe7825c7737e5389d9033e80746ed3e5e259a7a975e60181bbcee340` |
+| 余额流水 | LedgerDark.dc.html | `e88168aa29d804a4a9454ef0fbc4ac4a140b7d79191a599750812e268672a0f9` |
+| 收益看板 | Earnings-v2.dc.html | `6ad3692a1b4527e4ff8c427c2209cdfc94aa7c245eeb40271ba691cbad358aad` |
+| 收益看板 | EarningsPlatform-v2.dc.html | `abc8e9275bf3bd8b87b5c61a40f1a2d3d3cf8ec6fe46e74ed6bebf7f2da3987f` |
+| 收益看板 | EarningsEmpty-v2.dc.html | `109b7d4ea30739a6d17a1c6459ae9f6d960a5b9bc6c705c9a1dd48bf6ebbb4c9` |
+| 收益看板 | EarningsMetricNote-v2.dc.html | `f94c86ecadf18d7dde60d54f418e6deaa25951eacbd21eff0bfb05c240dc1422` |
+| 收益看板 | EarningsDark.dc.html | `4c0b22e47ee5e4eee8386c7d8819b875af821f940f874de39c0f194376c9c290` |
+| 订单列表 | Orders-v2.dc.html | `13366c734e475129d04c4d0690def8bf28b85e0cd85eb0d0bafa43424c2f026f` |
+| 订单列表 | OrdersShare-v2.dc.html | `c1a153bf8de233bfd8b55fb6ac299f8d8465e888c56631aafc7e7f16926be4b9` |
+| 订单列表 | OrdersEmpty.dc.html | `f11c7997d6a07c48585c1fd078ffa3895e80ba5c6302cc26f12571ecff794093` |
+| 订单列表 | OrdersShareEmpty.dc.html | `35306c08df21d3f4d6ad20d79c4d3f13d2535410ed94d6b02766ee58bf40535f` |
+| 订单列表 | OrdersFilterMonth-v2.dc.html | `cabd73f5af419b9bcbe7d184751fcae795c54b14e8b587f08cdcf0bf42a0e5b3` |
+| 订单列表 | OrdersFilterPlatform-v2.dc.html | `6d27091935e77b2aace8a54f453253438c70876d34b0f2553c251a5d50ea7ec1` |
+| 订单列表 | OrdersSearch-v2.dc.html | `c576a41389a6c96c854c03026642dbfea8af2ffb80cf3c7d1a10ba3b113ae990` |
+| 订单列表 | OrdersSearchEmpty.dc.html | `62f0ee64fffdf1b776248df3529d7c07d9fc98d0e20d39fa4764b864afabea77` |
+| 订单列表 | OrdersStale-v2.dc.html | `291b6e7b3ec882dee1cbed04fa2e1178f8beae795ae7edfbed4a721e1a7e7a56` |
+| 订单列表 | OrdersClaimPinned.dc.html | `18ce424f07fe2e47a47cf4d99f4d9a3349e7fccbfc3d2706250e4fee132b09bf` |
+| 订单列表 | OrdersHidden.dc.html | `a13cda64410a8d5ee280ba9a484660573d841d20d221d47cbac1e1f0cc86da5d` |
+| 订单列表 | OrdersDark.dc.html | `86bc10f8cdf53d39c12aebc55df3625089d553b61e6f119be029d9198e2366aa` |
+| 订单详情 | OrderDetailEstimated-v2.dc.html | `51b7d8ead8986efd8019cd237448b4bef7314f851d00f08c6f3982220dbb3f55` |
+| 订单详情 | OrderDetailSettled-v2.dc.html | `d5e1646896d25aebbe4141ad08992ead4739e74460a30dbf5493b22c619f9905` |
+| 订单详情 | OrderDetailNoRebate-v2.dc.html | `b3b9ea7e3f33df26892ea63facd645aa0ebc7b33f3acd25b4c4ce6d626fd3b6f` |
+| 订单详情 | OrderDetailPresale-v2.dc.html | `8814fa9aa20ea5c08bb7a096756ee5c5aa004aee2083c77a6319654870070e22` |
+| 订单详情 | OrderDetailRightsPending-v2.dc.html | `f6089a5fcfe96f038be8bc6070c08c94a48cbfdbcee8f803cbbe9f1854a34730` |
+| 订单详情 | OrderDetailReviewing-v2.dc.html | `7afdec019419759cd2e85f2826e21ec2e634340c2436a980aa1a7896bffb97af` |
+| 订单详情 | OrderDetailClawedBack-v2.dc.html | `f27d498ed496341084ce167e62d0fe319f9778ec820ebe65724c083c7630f162` |
+| 订单详情 | OrderDetailPartClawed-v2.dc.html | `6b0de36a1d3c99d8c7a82bb751ff88aa3ca4d738408ca8fef91e6e29a82db669` |
+| 订单详情 | OrderDetailShare-v2.dc.html | `c8fcfaa7510371928b00dd11fee30aac7f9121b7229bfc5ae0361eb100907658` |
+| 订单详情 | OrderDetailPriceCompareNoRebate-v2.dc.html | `d3e09a07335ab83152b52f1f4f5a2d56f69362978a904e0393d880f8a4cef715` |
+| 订单详情 | OrderDetailPriceCompareRisk-v2.dc.html | `3e4c4c385bc8b8099175452dbdf0448e12c4484dfa864964ed55f91abde3ad18` |
+| 订单详情 | OrderDetailBlacklist-v2.dc.html | `c187f91607ae91b075cd2f4fee826798b0bc2f1d160efda06e7abb5634872ee0` |
+| 订单详情 | OrderDetailAppealPending-v2.dc.html | `ccfd7bee05861635eaec5d20d61004e955da6d58670c458ff7c5ea3610553dcb` |
+| 订单详情 | OrderDetailAppealRevoked-v2.dc.html | `79b3f2980c0c63a695a908c1c2884b9cf093ebd74b18e9f349b5465fe4e119c9` |
+| 订单详情 | OrderDetailAppealUpheld-v2.dc.html | `325fe7da825836d30dd7053ef87c7f7e55b34ea958cbed336c0ba13145ec8306` |
+| 订单详情 | OrderDetailAppealUpheldFinal.dc.html | `dd8f522e2da245a497df47bfd6c4a7d38bd60c8bec27de049aee3031ceb760a5` |
+| 订单详情 | OrderDetailUnknown.dc.html | `05d77f4f0a5d1aa490c4bf76130b2ed9ed975ad7be5345d17705dd5c285e883b` |
+| 订单详情 | OrderDetailReasonStates.dc.html | `682cbc32cc22cd215586472f774d073ae6dff58ff1c53a61e038d0b9ed741a50` |
+| 订单详情 | OrderDetailDark.dc.html | `e9aaec6092d2a906c18a7a97593bd705046678c708fd6c7d5098be20699cd062` |
+| 订单申诉 | AppealOrder.dc.html | `1e15882b14232e5454409224c39562df4c4870cadd1d33bd22c537f95ba6abd4` |
+| 订单申诉 | AppealProgressOrder-v2.dc.html | `5b5ab54c5f40aaaaf9173ea2744d1776cbe1f3c6c554e9b73ff99904d6f06bdd` |
+| 订单找回 | FindOrder-v2.dc.html | `0c5f3c9fc77727791a71642250d56d27de901f1541209ec1e8ceaca9fd92b806` |
+| 订单找回 | FindOrderNotFound-v2.dc.html | `79824844e904f90c124aecf45b52ea8140c8ead98222b8ea0621f0c15d1610c4` |
+| 订单找回 | FindOrderRecords-v2.dc.html | `feb86fa48d30b73bdb3e077b6f6a723ad07c0fdab1d2e7c38ba760237686af8b` |
+| 订单找回 | FindOrderRecordsEmpty.dc.html | `282da74aba21224783cc709ed32f381298debef2bb7801fae9848b8b85a75e03` |
+| 订单找回 | FindOrderErrors.dc.html | `2e4b65d41f8b415b1667addd51fb27e7a714af796a653b577a28f49acd6b0f16` |
+| 订单找回 | FindOrderDark.dc.html | `ca6cb2d82cd0fbebf79522d6ecf1da9444ba6e1bef734573ae5a39b4730850fd` |
+| 订单找回 | FindOrderRecordsDark.dc.html | `3af2588c6050141b6ec39681f196f45fcec027b056193702939bc2f2dc60db7c` |
+| 提现申请 | Withdraw.dc.html | `a7c7c04fce29a751303ac25bb265b5a508d12d73263522b100799a68fb37da18` |
+| 提现申请 | WithdrawCalculating.dc.html | `08af92b709afb149177e9d277a004138a273e1c1ca367354ccc9ecfb7d2e0439` |
+| 提现申请 | WithdrawEstimateFailed.dc.html | `4bd11f47f2e38c2d2e017f2076eeb819e1841733b094283a437b9272ac281171` |
+| 提现申请 | WithdrawNoteNet.dc.html | `329f5129c5d79f388ccbd8bc362e86866df7d147fbe373590c9e0e7cfa229875` |
+| 提现申请 | WithdrawRealName.dc.html | `b99b6a040238a058b3b199fed587fcb42de6a0f5ede0fa172f2c8213465edfc4` |
+| 提现申请 | WithdrawStepUp-v2.dc.html | `b02df3e6a052a312b11c6995513b0412c002132c36d90986dd433f0cbd7b84ed` |
+| 提现申请 | WithdrawSubmitting.dc.html | `5dbce7267e85e8ab47114beeff854bc788b56b69c328c59c2eeb14fe31b6844c` |
+| 提现申请 | WithdrawBlocked.dc.html | `c15aa9639eb0db7de3d1e5424fad03876aaacc5f0eab48009de8872a3e987fb0` |
+| 提现申请 | WithdrawWechat.dc.html | `3085b3f60b86a90050c07e714e25502ec65750a0804e191c38f7415c8d4d6810` |
+| 提现申请 | WithdrawPendingConfirm.dc.html | `673477043d4b664e28b05a78aa45c3dc0b2c3669ca7f0ef916c0a6044d99ef27` |
+| 提现申请 | WithdrawPendingBusy.dc.html | `6efcfcfad96fe38f408230a95aef54a1278c80c2bbbebcb34288ab7d4b35a2d7` |
+| 提现申请 | WithdrawPendingStill.dc.html | `0b062a0c0884c7314868d1d687e85c511924b96d0404a28a6cc01001832aebe9` |
+| 提现申请 | WithdrawAbandonConfirm.dc.html | `7b6d3c50abc5b8e8fcfcf8ff10f4b70541b12666b1b49f6b4eb6b7e5f1232bf9` |
+| 提现申请 | WithdrawAbandoned.dc.html | `19873fa79463b70e97530eae9c4620d584a9595fd21daa101385ea2ddc7ad360` |
+| 提现申请 | WithdrawAbandonCompleted-v2.dc.html | `ec2d4b5aa0ea08aeda3a5f08c51eef80868fcfbd9fb38bd1e8305c89fb40209a` |
+| 提现申请 | WithdrawPageStates.dc.html | `5457d236a8fff9e05f2d956290f0bbd4ac770abd417ec6f8a8a3b25b1c5e8a0c` |
+| 提现申请 | WithdrawDark.dc.html | `6e66734e1a2af93144a96b16210dd84f3463679d70d7d97f5efaf19f7f6f1d10` |
+| 提现申请 | WithdrawStepUpDark.dc.html | `162f27c819b28889acbecd91f98de77d181e6f74ccdad9ea6f0a4016948dc51d` |
+| 核实身份（旧号加验） | WithdrawReverifyId.dc.html | `51b1be2b792d2ec533e9bebcf5f0c4b570d04e42f76d43def5f415320704198b` |
+| 核实身份（旧号加验） | WithdrawReverifyOauth.dc.html | `bafdb11d61429c81fb00491e94805bef07a389a61f0b748b151a9c601227a538` |
+| 核实身份（旧号加验） | WithdrawReverifyManual.dc.html | `fe3e214a7f3cc590b3a838ba8744926cf797e0496ab0e7da112a71f9df1bc197` |
+| 提现记录 | WithdrawRecords-v2.dc.html | `e16c140a07a2baee9fc5291926fa31193d9c7cd68332b55de2494c3c8bba5948` |
+| 提现记录 | WithdrawRecordsPending-v2.dc.html | `7832f16a6a77293970ace111b85aec87f9a67337bbfdde625e95103bc818c0c2` |
+| 提现记录 | WithdrawRecordsPaid-v2.dc.html | `b6619ee1d6c3d5cf90ffd74bfc8992d193f3ccc137924a4d0b0d8acb446c43f8` |
+| 提现记录 | WithdrawRecordsFailed-v2.dc.html | `e1b023557549a9dd180f612a5239b262fc5851e878be5a05dd3c63c206ebab8c` |
+| 提现记录 | WithdrawRecordsAutoDeciding-v2.dc.html | `2a357f03a722372bdf98cb35226d56ef26aabb830bf6175d82321a2e82800327` |
+| 提现记录 | WithdrawRecordsAutoWaiting-v2.dc.html | `8a39196dce6891d179545972c3f3c284bb6362e78777a8d3747d1a8797e3538b` |
+| 提现记录 | WithdrawRecordsPaying-v2.dc.html | `9b7802b5ac3b37594b4523fb3c5d127cf52483b921855943f16ff1e13f6fa7db` |
+| 提现记录 | WithdrawRecordsDelayed-v2.dc.html | `b7f1f176a6eb1d66dd35c0170bf63972af997749068d5cb9e2cce928ee7782d6` |
+| 提现记录 | WithdrawRecordsReviewOverdue-v2.dc.html | `54e1d88b414e5654eef73e63b29b10bb3537dfd14db15e01594df529cb811a1b` |
+| 提现记录 | WithdrawRecordsEmpty.dc.html | `861393e0c7208b39975f8666fcd01b0f999d7ba53682ff315ee804381d38ed37` |
+| 提现记录 | WithdrawRecordsWechatConfirm-v2.dc.html | `e68c6d541f2c49b1df4dea77b4d1f961e70f80f396a62d4044e75b8f159049e6` |
+| 提现记录 | WithdrawRecordsWechatTimeout-v2.dc.html | `f3e9ac2d802db05dfad8e2fe84cc2e923487a2791ccd6bbd474523d9e1d5394d` |
+| 提现记录 | WithdrawRecordsStates-v2.dc.html | `6d9f8c2aa74ffc62d4dab4402e267c06bec88a9cefb01283e381a32a18bebb5b` |
+| 提现记录 | WithdrawRecordsMore.dc.html | `d6bc37f63ba5c6e8269f678ac1ddfbb92f44d2df8af6ba9a4907e0e637932ab1` |
+| 提现记录 | WithdrawRecordsDark.dc.html | `c366325421358e519f6356717e7c6967c9d4d9e21567dc543e49da1e67fb695d` |
+| 实名认证 | RealName.dc.html | `ec29736a99eac811b754138db5c618d2ed11dfbd9bc7effa0eb6179a681bc523` |
+| 实名认证 | RealNameConsent-v2.dc.html | `67667494b3f0d1f7e4f6c8250c07556c9d50df0ab1ed680bdadae98cb5bbb82b` |
+| 实名认证 | RealNameErrors.dc.html | `90678b92b858bc05f2b78eed98f7d7156886c8448ff8081410b42567d09d25eb` |
+| 实名认证 | RealNameDark.dc.html | `965184c78df2e640dbff29766aa2f0307607b014db4406a087cb7d0647add269` |
+| 收款账号 | PayoutAccount.dc.html | `9bac3d27fd39ef5814f0b17cb617c64decadca8aa384ec36ff4cf527154a2b04` |
+| 收款账号 | PayoutAccountBank-v2.dc.html | `e15575d7088bd1381efcabd90e670c350981af57c3f7f958b5dcdfddf392c907` |
+| 收款账号 | PayoutAccountBound.dc.html | `b00cb513c5b281145b2a7a9093aa337ae0e7889205ebefc02488f137112b9e23` |
+| 收款账号 | PayoutAccountBoundBank.dc.html | `553d0310df1bc307fbe2958708ed2e7bbea6c82a9925311768a2b6ad8ad11686` |
+| 收款账号 | PayoutAccountBlocked.dc.html | `85055669b972388e79592d12fa91fd96eeb020f638d01572572a1773ced8d4a3` |
+| 收款账号 | PayoutAccountPendingConfirm.dc.html | `ad410b7b918bf66786a5b70cd30931c2c0a4ad92fe4b9bfaad223b44af51f87c` |
+| 收款账号 | PayoutAccountPendingAbandonConfirm.dc.html | `e2777294e8147faee4a3558ef78ccb9f7c965a6f811d88bc389760b4fa2be5e5` |
+| 收款账号 | PayoutAccountPendingBusy.dc.html | `1c14982add95969ad90e20d0ef2b10a68ae7ef3e91026b1cd4746d217bb53f7f` |
+| 收款账号 | PayoutAccountPendingCompleted.dc.html | `5722df7795b007019ee5f06b07ce4b22680519f6ec29f2f3cfc6012658b8aa89` |
+| 收款账号 | PayoutAccountPendingAbandoned.dc.html | `2142fa7cb92cbe743865ba91420e75243ea9c82912b2ef3b255476d5ea77f281` |
+| 收款账号 | PayoutAccountPendingStill.dc.html | `2fc8577e063c94046312491324160cf7f18cc2a14132be1f6c8dee87db3652a8` |
+| 收款账号 | PayoutAccountWechatBound.dc.html | `a3593d804862ba656928d8b19b4e87052d3ffa641669531be6b399b310957aa4` |
+| 收款账号 | PayoutAccountWechat-v2.dc.html | `18cb3803dc522c07e4607cfc4f46819a3e33b2e3667f892fb757c15e9367709c` |
+| 收款账号 | PayoutAccountWechatAuthorizing-v2.dc.html | `61712f0cc592805364687fabc9c9c1b1c4fb71e1fc1eec2d58403c9809d06971` |
+| 收款账号 | PayoutAccountWechatAuthFailed-v2.dc.html | `379a12e8b4567f1a20aeef569ca827112fe3be2447143333667f377346ca9b60` |
+| 收款账号 | PayoutAccountErrors.dc.html | `e70d4d275e5fd43041e769ba76f7ec66d717174abcdc2f7eccfe7a86f031cd50` |
+| 收款账号 | PayoutAccountBoundDark.dc.html | `de5bee5a79d1466afd83a36ee8cdf679b41b3bef07c533a3e36b345183c420a3` |
+| 劳务协议签署 | LaborAgreement-v2.dc.html | `7401ccf7233d91e0d47ef3c87831baa20b30ae1d99da03ff25ab8c7408a4d9b6` |
+| 劳务协议签署 | LaborAgreementResign.dc.html | `b17bd9a2b4d050bb08b8abec94e9dddd7acbb59c5a27632fd0375aceca0ed729` |
+| 劳务协议签署 | LaborAgreementDark.dc.html | `bf72c943032cf14d7eba43764b735d7960de849dacff90a67163bb49748c07f3` |
+| AI 助手（查订单与收益） | AgentOrderAnswer-v2.dc.html | `bd810dbeb7229d411f52500e67d7b86d2a8bed312d34ce2c8b0ab272c14d9867` |
+| AI 助手（查订单与收益） | AgentOrderNeedLogin.dc.html | `c06b5312ec04d86b6dcd2f10fe399aaad475e0e00552f8cf8a83183ccc114219` |
+| AI 助手（查订单与收益） | AgentOrderNeedPhone.dc.html | `7826f157b066eae56269ae3cef1c87c4227ea9e1ccf86dc3c5f1dea8c9b6c604` |
+| AI 助手（查订单与收益） | AgentOrderNotFound.dc.html | `9f67c39b74ac8cef76cc7279192a9803ff9398f1b11cd5d07fa556a6e2212f4f` |
+| AI 助手（查订单与收益） | AgentOrderEmpty.dc.html | `af9efa2508f2199bbcbb7ea735f04034259009b522fea9178635e0dc3f6d39be` |
+| AI 助手（查订单与收益） | AgentEarningsCard.dc.html | `d1eb7e58b93578ca10d677cd3f031f012c588fd4700ac0e3df910ff02a7587b2` |
+| AI 助手（查订单与收益） | AgentEarningsHistory.dc.html | `62c3a95bf92efe794df9bf01a6b6cb47920f604e485eeca57226bcae8df0365a` |
+| AI 助手（查订单与收益） | AgentOrderAnswerDark.dc.html | `61fcc233a51a1a48146fea4019e5a6b0a3be262f578d04cdb5a1ad833488ea91` |
+| AI 助手（查订单与收益） | AgentEarningsCardDark.dc.html | `4676fcb1474d9e08235642699792786966d6b0bcfb8a6bedc66b179f7cdaa9f2` |
 
 ## App 内高保真第 3 批定稿（2026-10-21）
 
@@ -436,174 +438,174 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 我的 | Me.dc.html | `63524bac6c77965b80d4f027515f42055f246773376d647530cd06cab80f94a4` |
-| 我的 | MeEarningsEntry.dc.html | `8ebac9f53fe2d2ee59c4f62974328924ef80aba125d7d4572ef6f4870b1d6d94` |
-| 我的 | MeGuest.dc.html | `5d2e6b070643130eec182854d53642d9427ffe367edb4e42d4e77f5e5a4d0a3f` |
-| 我的 | MeHidden.dc.html | `689a0823ec0083c74c0ee204fda5ba64f102fa826373e6b22b365744db290f82` |
-| 我的 | MeInviteBackfill-v2.dc.html | `b3f9a0369ed8359c381ad5273beb3bba19a5f02ec48709f0344c36049522fd89` |
-| 我的 | MeInviteBound.dc.html | `d87097d0aaa96a8321bf3a7fd492d50094ba8e7e9dd39afc4bead28989ef2a76` |
-| 我的 | MeMinor.dc.html | `2f8c3f44b8b64f39030c1d31177c79e4d53a2d16d84c6caf3e2caed2484f2dd9` |
-| 我的 | MeStates.dc.html | `9d15fd5093b81930239f32c1a4cd247124f9e3e5c1cdebcda49b10e35306d4a2` |
-| 我的 | MeDark.dc.html | `77cd55030482a394a670cb71b51844a43f6d4a1135a8c2a1e34e60c59c9f6659` |
-| 邀请好友 | InviteShare-v2.dc.html | `8bcd1fbfb42f168e4a72e08ebe33daef5acb46661e179980c7e44493ca3d4ae3` |
-| 邀请好友 | InviteShareReward.dc.html | `859b68194f91302fdcbdf1f1c9550490cc28977db944bf75c9bdb9fd490f82b9` |
-| 邀请好友 | InviteShareUnavailable-v2.dc.html | `388fc83a1a313dd07dda2e752b381e44ec92005c6fc01ca4018f3b087711227f` |
-| 邀请好友 | PosterInvite-v2.dc.html | `887f00a3eefb5f15f996a448d873071acadda9976765bf3f4ab33fac308bd759` |
-| 邀请好友 | InviteShareDark.dc.html | `8648a72219aa3df0b7849d1db22375efb816dcc42e760ff65f2ca34b88701b68` |
-| 填写邀请码 | InviteBackfill-v2.dc.html | `4974164c60d13cb2a2ca63906a906b0549c5ff84d7a61ae048b652e5ca9c0394` |
-| 填写邀请码 | InviteBackfillError-v2.dc.html | `fb0d4d4362180824c0d16e0d8786a5cb6034d12e68d4d3ad56bb8cb42ada73b7` |
-| 填写邀请码 | InviteBackfillErrorStates.dc.html | `16b7a693347c4b236575fd6af6bf858faea5f993bc383761f9274757978f029b` |
-| 填写邀请码 | InviteBackfillDark.dc.html | `3f320d44244976443ab2b2d7be6c0834a501f41cdd7d7486c049d4f88114c218` |
-| 收藏夹 | Favorites-v2.dc.html | `b45d3fa5a8df53fff192001afb1ae68c105bea84c537e8f09fd653308a942c84` |
-| 收藏夹 | FavoritesEmpty-v2.dc.html | `c623d5a9f2abca78677219bb8892708881d56cc3ce0a1f9524b14be77302f7be` |
-| 收藏夹 | FavoritesManage-v2.dc.html | `e6d7c799bd764dcbd39a1424bed021dbe4f595dc7de269cd17355873d54b219b` |
-| 收藏夹 | FavoritesPickShare.dc.html | `ecf1c8d7d03e784a09b8233730f982e013cfadebefa8742b66a0c62b74a1b632` |
-| 收藏夹 | FavoritesDark.dc.html | `2e22407b8b3de28d2c16cf9ea8ab70e4c31cd8d88d76ff2556fc039a7dbca2ba` |
-| 消息中心 | Messages-v2.dc.html | `bb6b6607c6fc6c54f2ca18a38352016b3b88da3a9f454d85ef79f913c892d9ad` |
-| 消息中心 | MessagesEmpty.dc.html | `94d15c9ab971d9e770da5dfda026e0c33aa6e48f66a113e07f546a182c4a8573` |
-| 消息中心 | MessagesDeletion-v2.dc.html | `93ba88f2b3b49c0254366455010f9e9804e58808797baf88629a6f25eeecf650` |
-| 消息中心 | MessagesDeletionNegative.dc.html | `af24fdc4dd84417877b4bef956c7a262f3d8a6b61a19e4b30a4a0110c44a49f4` |
-| 消息中心 | MessagesOrderAppeal-v2.dc.html | `086f4e43a14708aa56480dfcd09d89be3a0028aa0656663531890614c90399a0` |
-| 消息中心 | MessagesRiskFrozen-v2.dc.html | `857c88b5655fd172341b94eec59b77bbd08808f2f6b4d554f3cf4c4085bb7033` |
-| 消息中心 | MessagesUnbanned-v2.dc.html | `c22ee9eb6ca59dcacde53ca573605c59c05b67903f5ad5aeb8fbb4029a659782` |
-| 消息中心 | MessagesCatalog.dc.html | `4c923c97f4e28495a83d5d601831065af16204fc55bf078b185a93ab04a5886b` |
-| 消息中心 | MessagesDark.dc.html | `a20422604b8127fd8f6ec85d74126dc49531317223519ebc83561ce1a90662ed` |
-| 公告 | Notice-v2.dc.html | `0f412404d73e8465dc2c01bd2b1702f5866423f3b0b31005442a41b98ad07401` |
-| 公告 | NoticeDetail-v2.dc.html | `b71bf593f92d311c5134d7054b152989a9b9f2c8ae2dc2d89f47465eb5e8d085` |
-| 公告 | NoticeDark.dc.html | `7af3d53ff1e26f5294ac8955a4ed5bcaab52a760f090bc0b804ccd629d6f728e` |
-| 通知设置 | NotifySettings.dc.html | `078b68c7a982da44d52773c1d2ac580c28666296717b7afcd856edf0d3927951` |
-| 通知设置 | NotifySettingsOn.dc.html | `8fac5337de42c1b18b784c090fdf60095adc6027dd043a773bdcbe8da49fd55b` |
-| 通知设置 | NotifySettingsNotAsked.dc.html | `03b8c6b8eea16af6372b8b34c3319c6b9354c31e1db20b666eabd5742db878d9` |
-| 通知设置 | NotifySettingsDark.dc.html | `0a70a74ac8f1b97cc86f682b63c214dc00bc2b96d37d08a8a35a0e837f48386c` |
-| 设置 | Settings-v2.dc.html | `d076d94490d7eb7d11f0db2c1fb9c49c1b4a42a7719417f1e3450076af1b7f79` |
-| 设置 | SettingsGuest-v2.dc.html | `7663f3b8db53d7afb68b1a86eef06b36f3ee5cba47898b2584c0833fd12b6816` |
-| 设置 | SettingsBasic.dc.html | `dca586aae4d5ab3dce28a4211547be77dd7076aa3fdaca95a183fe3208c4b30c` |
-| 设置 | SettingsClipboardConsent.dc.html | `668e9c73da58a50878913f6ad7c83652e69fabb64e244dbaa38c783f2dc99ae3` |
-| 设置 | SettingsAgreementSheet-v2.dc.html | `7a2f9deca0568cded6f1f79bf6bd594953ba5904791846016e87dcd3239f389e` |
-| 设置 | SettingsClearCache-v2.dc.html | `2aff1c58b7b3ac79afe2444d897da557a867b5b6103d90cca438edf6c214baf6` |
-| 设置 | SettingsCacheCleared-v2.dc.html | `b8697ade455532645bcf5f57741d7d93c16bd88f9b29b3f6a0e29bf89e9d6053` |
-| 设置 | SettingsLogoutConfirm-v2.dc.html | `fbdb33920e199db8928b68bd584a1a74c5bc196bb5a77844bf298790f2e5f278` |
-| 设置 | SettingsDeletionWithdrawn-v2.dc.html | `e1997e11d790ba17d0f84c32a0769647ddc7b81e9833627d0aab5610aa435236` |
-| 设置 | SettingsNickname.dc.html | `18c611dc0ba74e98360292cdcb364f21147736c16a76545f70dfd2a571150e99` |
-| 设置 | SettingsNicknameSaved-v2.dc.html | `0703e0b867ee310a895e4475c8263f923d1104eca469acdcbe117a56c8a006a7` |
-| 设置 | SettingsNicknameLimit.dc.html | `75c51720903e5cc4e73c9905896530042388d9f27ceb2c322b53d7af217343c4` |
-| 设置 | SettingsNicknameSensitive.dc.html | `12cbff8376266e330ee3eb2b34f5d05668eaf1d40a54e4cb2f49203bcf75dc4e` |
-| 设置 | SettingsDark.dc.html | `a7f7f53b5d4a9fce4cdb2863f0db2ef0048c7d6dfce4bda9fdc79fb722ec9cf1` |
-| 授权管理 | AuthManage-v2.dc.html | `6ec2c5069bcaffe6773e7734aea8702524ccdea3df29945b90dff210ef57e2c1` |
-| 授权管理 | AuthManageBlocked-v2.dc.html | `574ac747fe2d858c1b18d8020c1af9ad1778d3504a51fb71baf91222c0fb7492` |
-| 授权管理 | AuthManageStates.dc.html | `15de53bd2b70f3952bb1eafa49ee40ad4069e14aa9e8c5eaaa15e85551624227` |
-| 授权管理 | AuthManageDark.dc.html | `6d723fa682b2d6923d09ccec98dad3197da878dd6b39530ff4bdea26865f37bf` |
-| 绑定手机号 | BindPhone-v2.dc.html | `4fdff9d70e97a223804b8f531d0b72a8b963ecce48cd384795fa8b84605f6662` |
-| 绑定手机号 | BindPhoneMerge-v2.dc.html | `d89ad26e1582b1098e99b72378f21d24a3406765ff3efc6f9b52eb672dfa4479` |
-| 绑定手机号 | BindPhoneDark.dc.html | `80a6aaaf5641da91ee47298d11150697cf453675b5fcfd1ae744a2390e8d17a7` |
-| 更换手机号 | PhoneChange-v2.dc.html | `1d1bd865a3e34b37e50bb3f252168a37eb7dfad0eac7d594378a6ce2937e321c` |
-| 更换手机号 | PhoneChangeCode.dc.html | `6a3cbdf3dd344a13e9342a0db98a7f0b066375340dd85963cf95640b9ec7ea19` |
-| 更换手机号 | PhoneChangeCodeError.dc.html | `bdd15e1d00e3d6245316ad22c7e9f49b7227ca267addf7da6abf2f7784045a1a` |
-| 更换手机号 | PhoneChangeNew-v2.dc.html | `0c98cf15078366aa6dbcf73a92d34e62d18b38afdeac2f868cc57a040ddc44c3` |
-| 更换手机号 | PhoneChangeNewCode.dc.html | `1987f56addb8efc0fc7a364da0b3ed7e000a1dcd28aad930bc12e5b2e629cadb` |
-| 更换手机号 | PhoneChangeStepUp.dc.html | `fc17181ebdcf8062f3d9b4bad3cedab4b993f81632ff81bb2cb51752ec02e78e` |
-| 更换手机号 | PhoneChangeDisabled.dc.html | `5197b3edcb8ca226466dc487d25a7d76f1724b5d9671861c96453c12cbeeaedf` |
-| 更换手机号 | PhoneChangeNewBlocked-v2.dc.html | `e60305593c1559cffdd6928c594bb0e39c876b616a2248d375cdc29ecbac07e0` |
-| 更换手机号 | PhoneChangeDone.dc.html | `3f47cfe39eabdc8affc71ab0db55d624d339ccedb93e8de21af945069f7c6474` |
-| 更换手机号 | PhoneChangePendingCompleted.dc.html | `691ff322070028b3a49376b6364f59a8796f2494f225132f4caecd7ec701e063` |
-| 更换手机号 | PhoneChangePendingConfirm-v2.dc.html | `c1e7e6c0956ecc6da728f48f1843c58614354ced766f8420b1e0076cb34e0daa` |
-| 更换手机号 | PhoneChangePendingBusy-v2.dc.html | `d44b0aefe59668ca8601c5ba0c0d8884bbfc57fbca66eb22425f91cecd6b9d83` |
-| 更换手机号 | PhoneChangePendingStill-v2.dc.html | `3e10aa31db8442b4793d180b245919e5b5172a3b3f5689e4dbc629e3b216b6f9` |
-| 更换手机号 | PhoneChangePendingAbandonConfirm-v2.dc.html | `50458ccf981483b8c4e57ad05486382c5c1faf7d1091c77f408e238820ec8413` |
-| 更换手机号 | PhoneChangePendingAbandoned-v2.dc.html | `ae968e41937fade84cb6c6ce0099b7ecdc0f6fa0aa972b9f1daecde085104da6` |
-| 更换手机号 | PhoneChangePendingStates.dc.html | `49c4ff4380563d4238e00a6ee99da1b4cc1009bbe92c389b3f8d1436921e9ba6` |
-| 更换手机号 | PhoneChangeCodeDark.dc.html | `a84b40775de95d259cfde3d2da162604a7c0abd04908237824d36d758dbe3e6b` |
-| 账号注销 | DeleteAccount-v2.dc.html | `9b74b389e07dbb69ac88005ecb330b8f1c44a5c1aa989d64f59f649e32ea6d84` |
-| 账号注销 | DeleteAccountNegative-v2.dc.html | `ab5422686c0e0db3d907b567127b14e08606271f758e19b90e0c7f71b962519d` |
-| 账号注销 | DeleteAccountStepUp.dc.html | `8445746f2573896054757d5d7fa0da0b525a2ea7846aeafa9d489c7ab6943de5` |
-| 账号注销 | DeleteAccountStepUpOauth.dc.html | `b624fff7b3b882f320daa9b8cae05ccc3a0eb16f866f8a3af14005cf2a47e0af` |
-| 账号注销 | DeleteAccountCooling-v2.dc.html | `1151e001443d5d6d68d7e5f9aa8d083f8935263f19729bb92a4c70245d7bafd2` |
-| 账号注销 | DeleteAccountStates.dc.html | `ccdf48577918d6e531029ee8c5fe154a453c43b6dc9af533c3090bb6cd4cb97f` |
-| 账号注销 | DeleteAccountPendingConfirm-v2.dc.html | `d7f4be15ebc37e02f12c06f1a985c94ee9b254f58b594085dfc626c774c99991` |
-| 账号注销 | DeleteAccountPendingAbandonConfirm-v2.dc.html | `d875086763c99e23be3fca07caa8deeb21fd7c8af546ee55d0f069b57056d670` |
-| 账号注销 | DeleteAccountPendingBusy-v2.dc.html | `8f9aaf7a52ed6de0fc87c0f9b36c6210eded8b5e4d720143c25ef7b6d89e63bd` |
-| 账号注销 | DeleteAccountPendingStill-v2.dc.html | `978a75afdafe0947395af5e1b1ee264ce5dbc90959955cf10849c0a288a6c64c` |
-| 账号注销 | DeleteAccountPendingAbandoned-v2.dc.html | `8c9782a8958908441e1dec25478dc3e7076c3b0c0a253a318b38a0bcd3437f74` |
-| 账号注销 | DeleteAccountPendingCompleted-v2.dc.html | `bc9bfc74adf3cda289de7aef3fd5b149a2e1cac524027f66c92dccd210051393` |
-| 账号注销 | DeleteAccountPendingStates.dc.html | `817fda267b005aa36f6e883efd61fc8dea519dc3efcd2bb01923626fa2e5b7a0` |
-| 账号注销 | DeleteAccountDark.dc.html | `46c626b04b230f2a628ec8901a58f4719ba4dc9a2f47f2713bade9a5d2a47e20` |
-| 账号注销 | DeleteAccountCoolingDark.dc.html | `cf1601c78a36123747f53a1e208c693538961b4a504f127fe7175955af91563b` |
-| 账号状态 | RiskNoticeBanned-v2.dc.html | `8c6270eba567c667aad56e69403e67e2ab565236c5674646ce15080f1558d68b` |
-| 账号状态 | RiskNoticeBannedAppealing-v2.dc.html | `1ee8c613ca2bdfef76c8f44cd1ec6cb5e6cd498aa10afead6875be971faa7518` |
-| 账号状态 | RiskNoticeBannedUpheld-v2.dc.html | `590aeb864498a75b02ab6fd56a4f4458e01d1428790071e2473562d56a992804` |
-| 账号状态 | RiskNoticeFrozen.dc.html | `f11e629fb6a93d84c8c890688a541a5bc9a28467d5932c0a1f08f412471bb35d` |
-| 账号状态 | RiskNoticeFrozenAppealing.dc.html | `eaea66bca60421cee6ed375f71879de28061ae40a53e17628072bf8d1de4c17b` |
-| 账号状态 | RiskNoticeStates.dc.html | `97b956d881d07542377df187572f9b8d305923a54c222b64a441a52cc96a81af` |
-| 账号状态 | RiskNoticeDark.dc.html | `fd65380f1a8a1130ffe339db64f8d1e8a64d1ed2e402d4a28e1d309433d43923` |
-| 申诉 | Appeal.dc.html | `867e969a8ca2e90ef2874841fa851dc73f3ec4aeff45650efb8675bb85b766e2` |
-| 申诉 | AppealFrozen.dc.html | `c16f5816f4c9739bc10e71adeca51e2aba3b416586631e4b21d1d2dd6b3df340` |
-| 申诉 | AppealProgress-v2.dc.html | `4ad2437f61abc7195b01a1790d6609883b94e095209e2dc0a23e9e19eb8a9881` |
-| 申诉 | AppealProgressFrozen-v2.dc.html | `9e94939c1429d52ea45334df3da8f7d1262c5f6632ff6739dae02c5f0bdbe0bf` |
-| 申诉 | AppealResultLifted-v2.dc.html | `251aa4ccf1d428679742224d8a1183971b32258659eb654ca31aa7415b675fe6` |
-| 申诉 | AppealResultLiftedFrozen-v2.dc.html | `9cb0634a9e66d3d985e2b99073fe07b2a8f8aa663e33ea4d760d08d3db1f156c` |
-| 申诉 | AppealResultUpheld-v2.dc.html | `e083d8b577bab1bb634daab681d2a29b5818fa3a685b530097ca71c9d297d119` |
-| 申诉 | AppealResultUpheldFrozen-v2.dc.html | `367dba9c465f225bc9c881cf9cde86d6323b6a15d183f6f52c59a4edf5944f49` |
-| 申诉 | AppealDark.dc.html | `62a4eda4ba263c2ffea2dac54a8c0709a44342993a72811faa477a9c2a235ad5` |
-| 申诉 | AppealProgressDark.dc.html | `89b821ca3740de1fe28ea3737e7ba64c2dc85b7947d4e6b56a005482c28896ab` |
-| 启动 | LaunchPrivacy-v2.dc.html | `a9508e0b1833b621523f4f2d8ae31eb7532e7d749ac6dafb3120dea887262e74` |
-| 启动 | LaunchSecondNotice-v2.dc.html | `5e9c8122542974e6472b48835cb3c9d171f6c1aad190e5f39e1498a598276571` |
-| 启动 | LaunchPrivacyDark.dc.html | `601ee4066aaf3421a5fc0d9a8f80c1ea134d653c39e151ec3c11e91a611d56af` |
-| 隐私中心 | PrivacyCenter.dc.html | `4d60cd5f4c7c0b7191b128f1a236b0fa5e93cd31e480b6e6388f5ef0a824d686` |
-| 隐私中心 | PrivacyCenterBasic-v2.dc.html | `a7745af326cc13869eec7c1492e80836536f89a34d37013370070e1ccad7952d` |
-| 隐私中心 | PrivacyCenterWithdraw.dc.html | `903bc26faeb6293b70a79f37567cee3cdfba3e51797a6772a341670c7d7a986e` |
-| 隐私中心 | PrivacyCenterForceUpdate.dc.html | `2def87c570a3b1f66b781bde10b5870d72778fec61028e77cc9485cd6808790d` |
-| 隐私中心 | PrivacyCollectList-v2.dc.html | `01468077a062c072acb79a00c52288a06ca7b29e203a37b97a10c6fe4d7617dc` |
-| 隐私中心 | PrivacyShareList-v2.dc.html | `6a1059851bade8eebb1dc500c6cbe0af409f6cfe6b9a13415ddfc2f5374314e6` |
-| 隐私中心 | PrivacyCenterDark.dc.html | `64049c0d2da354dd7986c87b32c2ff2a41288363b04964f48a0f75936d88d558` |
-| 协议 | Agreement-v2.dc.html | `c0dfe5894c4f78c46f502c195e17cafe6f5cc92c5fb4c7a1659978a9c9dc477c` |
-| 协议 | AgreementDark.dc.html | `ae7bf8c3496f46d0c9798594d8c037282f7c6007137bcca3a242f89e716286dc` |
-| 关于 | About-v2.dc.html | `93b849722a71f28e586a8d5bdf6d60ee4d138a1f43cbe2c700f666c9463f600b` |
-| 关于 | AboutBeforeFiling.dc.html | `976dc087f1baff93014da987f6878504ad47ae181f51621ea4cf33d54f7656d2` |
-| 关于 | AboutDark.dc.html | `f24efdd79bfb53ac2a0ad4f72075af0344c5c5df164e5a7c2c48c71326873d9a` |
-| 帮助中心 | Help-v2.dc.html | `4a5546b509d63aa7595058b2a33cd07ad278313da7b7e965a297b90c6b1d35d8` |
-| 帮助中心 | HelpCategory.dc.html | `d3026b2d8821eb5d403e1174293ab93cdaca5e045f1473e352c6f102ec827ffe` |
-| 帮助中心 | HelpArticle-v2.dc.html | `3685fd8ae05529c1294d6e14048e6d34185b03f7133ef9de75a5eb593d5b9c5d` |
-| 帮助中心 | HelpArticleJd-v2.dc.html | `68ffc6ec62d937823a29074cf6151fb6ced96cdbafcb35baabb8a5da91b2f691` |
-| 帮助中心 | HelpArticlePdd-v2.dc.html | `2ce123f4201a45d81643f099a37f6a2e5ead8b129c9def78aeaf85dd6dad2213` |
-| 帮助中心 | HelpArticleAppeal.dc.html | `9d92c381992dc6e87438ebc09f6fc7fcc0dd6ab2fab14062d55a65c7e7943a18` |
-| 帮助中心 | HelpArticleAppealPending.dc.html | `351214e3823aa4900ac8033d34cfd1f94521d63d9b9e885b0ee6658321718a27` |
-| 帮助中心 | HelpArticleAppealNormal.dc.html | `b2f6a28bb79c417e7095ff1cb6f688d95e5a480ec2cd104301a49c9f6c32e94c` |
-| 帮助中心 | HelpArticleInviteRules-v2.dc.html | `d762d2754cab788cb22e81fbfc5715c6f05fc8363bb1c7fe74400ea17eadcf35` |
-| 帮助中心 | HelpArticleInviteReward.dc.html | `484f4baa796f27e5c2f379c5ce6e689d6a34b5bccdec4b1242297f0e52977df8` |
-| 帮助中心 | HelpArticleLogin.dc.html | `ba58d58acf95a152d6c9c104c8d929861a0bb07cfc93b93f15c05a7c35be76e1` |
-| 帮助中心 | HelpArticleNewbie.dc.html | `6cdbdfa639010e0f7228ccf46c64aaddd730846157e75b7fc45feb88396aed87` |
-| 帮助中心 | HelpArticleShareRules.dc.html | `935601e3992c0a43553e8cbb5815e278b4381bfa81a934765f8925d10f6115d5` |
-| 帮助中心 | HelpArticleWithdrawRules-v2.dc.html | `489237b392f0bada3fa4683ca2bec1c9c6fffd9afee0ac2f4125029307702971` |
-| 帮助中心 | HelpArticlePriceCompare-v2.dc.html | `76cdad420e624ff6695d35cd4e0ac91c5d0d60a1d8e1fa2a8e377d6a7ad854a5` |
-| 帮助中心 | HelpDark.dc.html | `fb8a31afc715656ed2a081430f84d244eb723c7a61e039f5d4b16ff1fc9c631c` |
-| 帮助中心 | HelpArticleDark.dc.html | `625f39bb22111e61b478d0460c879590f126ad4f148b212f6b6950b539859256` |
-| 返利规则 | Rules-v2.dc.html | `d2e113e9883b2f4fb8ee1d8fb3175580e0644630562732f36a4f45d5e7b57a95` |
-| 返利规则 | RulesDark.dc.html | `3e73723b35e46ad767558cf759378786e7f72f88af5a4edd45be35eaf372cf9e` |
-| 联系客服 | CsOpenFailed-v2.dc.html | `2beaf0e8a7718481ef397ce464c2a5bd81758bc20d7212187c765fe4357c8dc6` |
-| 联系客服 | CsWechatMissing-v2.dc.html | `10b1ba303b9ac1dfc84c8c2f7b87fa5d820d0f7ffdcddf88991cc4b79bc41e0a` |
-| 联系客服 | CsWechatMissingDark.dc.html | `52572584780a984dd01aaa284ee0009e0e1a08f14008c803c075e9a5b51d3249` |
-| 基本模式 | BasicMode-v2.dc.html | `df31418fe202d3877bb631a43d81eaac7a02bdb08150af4c3529aa938a7bb61e` |
-| 基本模式 | BasicModeDark.dc.html | `d7770416eca3cebbafc37ba41f9dd3c705b659a2a0dea55186ec9dd783f7c151` |
-| 版本更新 | MainUpdatePrompt-v2.dc.html | `b4780f118e85a65107d6408d410573144e88ad1c5de9d1631c553122fe913676` |
-| 版本更新 | ForceUpdate-v2.dc.html | `b78478684ed48819148af0c03e48a98814452c78b2a086fc5b3a5de706309277` |
-| 版本更新 | ForceUpdateUnavailable-v2.dc.html | `726b568b3a09cf65df1746db8fd77e07b59e2565c0751975feda5fe8643edb45` |
-| 版本更新 | ForceUpdateDark.dc.html | `95aa44fd09a7ed224efd43cfaf73eebd3a82f9e795613d224789aca67bde0d0a` |
-| 版本更新 | MainUpdatePromptDark.dc.html | `296ecb16144747ae8b6d66ae41e1b5f9b2cb8870e3e01b1cd1046bf3d652ce4f` |
-| 可信容器 | WebPage.dc.html | `8462e7f48f77a67e3e20c10c9f5ea1ec2ddbd5f97357cf266ce0f13ddc60f4bf` |
-| 可信容器 | WebPageLoading.dc.html | `1be4a2650b6784ef413197f09d5a0473172195f2fdd885c0bb2125a80a85fa0f` |
-| 可信容器 | WebPageError.dc.html | `d9be49c55f09007c42a48513f85cad32f0268b73b5fdb60e22a272d43c56b6de` |
-| 可信容器 | WebPageMaintenance.dc.html | `d093e9ad2b39f615129ea139ecbf60e020b4a330cac61a478b5258fec4abc3fc` |
-| 通用状态 | StateLoadFailed.dc.html | `aea7c5d30a2483fa9c9a18da8bf5ad0a3ae081e0373e29c9edba0fad4b54ae25` |
-| 通用状态 | StateNetworkError.dc.html | `022db8798446a37f3d49f83810c7755567a59e6fe69615b5f33cdc4c06a0b89b` |
-| 第三方页容器 | ExternalPage.dc.html | `62659243f951344c3b2a9633beb28aef1f58576c8e8f4e33e0ada90b0ebca216` |
-| 第三方页容器 | ExternalPageBlocked.dc.html | `49d847862a25b71c34ab2fab19699586a2e005c2d4979045002d7ae8f9365776` |
-| 第三方页容器 | ExternalPageDownloadBlocked.dc.html | `1f9899f2b9b1f15dd1bb101da0f7898a2f31c375405e53efd0bafec4cd031977` |
-| 第三方页容器 | ExternalPageError.dc.html | `ed710d9cdf8bc0b9a13725f19774e25b75b9fb9d1c828ec37dcc9104bf0dee66` |
-| 第三方页容器 | ExternalPageProductUnresolved.dc.html | `349dec8df20a07edc03d49f34af222d5634000b251815ffc9b0938d6438c93ec` |
-| 第三方页容器 | ExternalPageDark.dc.html | `a3eb6e6553adf584c0127ec539b94402804080dbe7f047d91f55696873301efe` |
-| AI 页面引导 | AgentPageGuide.dc.html | `c994bf2413d3d47d670b960625af7e8038d26e16f3225eba3f850ccfb9974118` |
-| AI 页面引导 | AgentPageGuideStates.dc.html | `0b931745ab4744dba20d9fe71f3ac3dddc4bfab7b880d4306b77269f99cf7cf2` |
-| AI 页面引导 | AgentPageGuideDark.dc.html | `93a3a98c2464cfb1b9be7a9fc9bf5372ca961a6be1787a62f65a35f344e9bf3f` |
+| 我的 | Me.dc.html | `cb1e37f3d2e899f7207958746f22889f7304c08b29846fcbaf5888a7d063d7a6` |
+| 我的 | MeEarningsEntry.dc.html | `662059c61e1a860f9ec0e4da4282e82412fe9108ae3d486275f4123c517a1e8a` |
+| 我的 | MeGuest.dc.html | `38d4c976259ae210f84b3f9622eb5e8c4b81422276111aea33117dc9452d1afc` |
+| 我的 | MeHidden.dc.html | `e4edf3eb12d7e1186d04a66e01b1a0c5414e56063d54968ff57c614d0bad2fd2` |
+| 我的 | MeInviteBackfill-v2.dc.html | `962f44f4e25cdf8879bd481726a814cb022e1ed5bc5fb6ac1b919d2f9018f28e` |
+| 我的 | MeInviteBound.dc.html | `33a5399ae91399a7c421e51641dd1aeb87e86e9d6e07c621b19ca086bb117bef` |
+| 我的 | MeMinor.dc.html | `6da6a98be93037941f281cee727b780ad83dcf5232ac8a4edf2d6569f1c89dc3` |
+| 我的 | MeStates.dc.html | `0fe70670157deaae3bb174082d3c9d02cadef8b328e27362750c9fef6be6ff93` |
+| 我的 | MeDark.dc.html | `4f4f1c1064b16d15d6010cb4e8c789c4a5e14b3bb086c35333c54a199bf61f35` |
+| 邀请好友 | InviteShare-v2.dc.html | `7ae914f590d53e0b80fb2f7529de1133461ef1f0ded4685a25b7bdec75b9d540` |
+| 邀请好友 | InviteShareReward.dc.html | `832fb8e74acf13906a5b5c8d1806374fb5302bd264f7dbe5f2cc79cf2f981e36` |
+| 邀请好友 | InviteShareUnavailable-v2.dc.html | `f2e5d6a104c81db38a66d26df7b0e137a5b4760d0cbc6c874ffb9204caf6cbc5` |
+| 邀请好友 | PosterInvite-v2.dc.html | `169957f8d1747dc10791d8a43a552c83af3d8a54e0eba275a0aa2a5f9a3ab5e2` |
+| 邀请好友 | InviteShareDark.dc.html | `471e5285c90a39334033040d3ba00cf83683a05c6b426631a51c65924940a443` |
+| 填写邀请码 | InviteBackfill-v2.dc.html | `8bc0c4a6bd35223a3958d97b5a87dc2e85a1901ff69f65053c5bea6c315f929c` |
+| 填写邀请码 | InviteBackfillError-v2.dc.html | `a658d5bf8632a829fd9f1562f3fa33a076a690edae12e80d0344f8cded80b697` |
+| 填写邀请码 | InviteBackfillErrorStates.dc.html | `8ea25bc0873458b9082eea6c90c1355eb5157be4c8c685aca505735e23db17a5` |
+| 填写邀请码 | InviteBackfillDark.dc.html | `7d1d104977579e63d4615c531a30682beef41fdc7684bb61abcb3f8cb9344a61` |
+| 收藏夹 | Favorites-v2.dc.html | `1c380c7ab949774ef346d2ba6d6d744d9ee10088ff27854cae23398faf9d9e00` |
+| 收藏夹 | FavoritesEmpty-v2.dc.html | `9efc99b793fb94cd627d81524c7bf1bf7d9a7a5e7f2115b3de351bda4c709c42` |
+| 收藏夹 | FavoritesManage-v2.dc.html | `abf4f36d34f747ed2378b50f2fc7a924701cc753340adf78a32077c3cc090ad2` |
+| 收藏夹 | FavoritesPickShare.dc.html | `54bf7378ee6972338418b71a399739b6a545ea4ed32b8e4f56408b3486d7e046` |
+| 收藏夹 | FavoritesDark.dc.html | `df8ee64ca94d29ef305d7b567543116a17be4bef871de2d03191b8a4336bd251` |
+| 消息中心 | Messages-v2.dc.html | `9d63e3afeb2152a6f22d5c3f12e0505ed1493cca815236f5b5d61c865c48a22f` |
+| 消息中心 | MessagesEmpty.dc.html | `a4663176531946c6d5b71c46800408f12cf670d4c7a1168fa60f703e0f1283d0` |
+| 消息中心 | MessagesDeletion-v2.dc.html | `bcb50dbde4f2a492458dd8bcd8af41e648ecddf6e82c7d6c1ecd86ad47581636` |
+| 消息中心 | MessagesDeletionNegative.dc.html | `ff02dd421775008003580f3cfb1240066aab932a6a657a5bd030301fc4805ea1` |
+| 消息中心 | MessagesOrderAppeal-v2.dc.html | `10adb50f4826693fe10bf225268ac664fc5383b5f2ae56662e4359bed18832a6` |
+| 消息中心 | MessagesRiskFrozen-v2.dc.html | `660023e78ce5e33ffb717f05a60e93c1f3ee8bf92e5ae6a669dcc7c63ff4ac03` |
+| 消息中心 | MessagesUnbanned-v2.dc.html | `ebd1c71a509e4d2ed004b59d0df1178575427f5496e9bdf8f030b485cbaa382c` |
+| 消息中心 | MessagesCatalog.dc.html | `153dfe997ea846edf602e297203a4683c2198c69d79c1ce6f81ec1aa7cd5d375` |
+| 消息中心 | MessagesDark.dc.html | `51f8ca538177f38c48bb770dc49e5bd0b312cdf1d21fde6ce9abc5dba76b837e` |
+| 公告 | Notice-v2.dc.html | `b2b1c9c5faca110ed8ccbdf762275c387087ec6b7adcd4074895a44ee42a775c` |
+| 公告 | NoticeDetail-v2.dc.html | `600a914b3cb60bce61d255faa9a33c9ff5e10f9e056cadce7cb04422f37e173f` |
+| 公告 | NoticeDark.dc.html | `b6ae6bcef2ac8d805686b3108e5e6b7fd5d60ab389bebe0ccd9710c6c4b5b0ee` |
+| 通知设置 | NotifySettings.dc.html | `de0f3525c84d798e23ef01f306754682abc49a9dc8a08a456f94168439d5deff` |
+| 通知设置 | NotifySettingsOn.dc.html | `87f1cd86aac4a74cd5988b76f328ac48e8a590fbd4be3866801c7b73c4d37fc2` |
+| 通知设置 | NotifySettingsNotAsked.dc.html | `75f9d2d832f9bb14620d8614673e5a836168dc030936ac84d4457190da62f626` |
+| 通知设置 | NotifySettingsDark.dc.html | `3007df59a80efff297a4e64162d4d3ccd822808c70e2534619e7dfb0eaf3860c` |
+| 设置 | Settings-v2.dc.html | `3414fc34309d50caabbb7040873a834595a052c6c926677af757cb9757bea7eb` |
+| 设置 | SettingsGuest-v2.dc.html | `c182796240e3ae009134c92346e37f1c7cfc1648ed6540909d63e508ef959082` |
+| 设置 | SettingsBasic.dc.html | `9dfb9edf390a4a4ef28129f2e3003c8f8361d29a9d9f10c596672601fb356ece` |
+| 设置 | SettingsClipboardConsent.dc.html | `3d1088d72a5d1063d8d65760a47f1002189d8acf36d3ead2ca0323e6f5056d9b` |
+| 设置 | SettingsAgreementSheet-v2.dc.html | `1f723eec79ab2351fc48a17795f4a351ced83d3f8133307527c6254209966d20` |
+| 设置 | SettingsClearCache-v2.dc.html | `e90fc681a8d27430da742fcf12c58a20eff06ad5aba87ba60d9b57c8df1bb119` |
+| 设置 | SettingsCacheCleared-v2.dc.html | `19ddb4f46def8b144d76220ef5753bed57fe74514859e18129c1833ac94b3969` |
+| 设置 | SettingsLogoutConfirm-v2.dc.html | `67c6fd673cc586eac023a8298ea10e294b1aefd3fe6051ee602360b759b33ef8` |
+| 设置 | SettingsDeletionWithdrawn-v2.dc.html | `c66561c6177a7f8882fd960097537c1cb79d30596d1f52e4c88a59ccd6892fb6` |
+| 设置 | SettingsNickname.dc.html | `0637983af36e4ac3ac6101ed959e2c62ed79ff8e6d4859230b27548615485442` |
+| 设置 | SettingsNicknameSaved-v2.dc.html | `ac9bb6e01bde2515df7d33a772245787736441dc9d190e9bc49b8fce3a88f17d` |
+| 设置 | SettingsNicknameLimit.dc.html | `509a20a4ed6e7ac53f85e6952d9cbeee783a38d6a4e63bf598857cfdc95d420d` |
+| 设置 | SettingsNicknameSensitive.dc.html | `1972c4b9d7a4b46615af90be7eab8d4cd70cdc0e8077291294e1eb71aaa2b76d` |
+| 设置 | SettingsDark.dc.html | `9f3e98579cd3c2d85d173f595e0ebe1ccf5abc3bd9ee08e09550edcc39766616` |
+| 授权管理 | AuthManage-v2.dc.html | `27895b9a387e194806f7b9c8d23d8d25a21e61195bafd4b57bb2380b3524371d` |
+| 授权管理 | AuthManageBlocked-v2.dc.html | `b02f974f1acf0946659e1cbe0c53477edc9097091a887e13de180904796ee650` |
+| 授权管理 | AuthManageStates.dc.html | `cf4f7c368755f1335f614f3e9d9c1447ece5ecbe14ac4b702843f737507441d6` |
+| 授权管理 | AuthManageDark.dc.html | `11247c64a9e41596a9fd75482bee8824b8dc779e4ac223c21b51b31a65cdfc16` |
+| 绑定手机号 | BindPhone-v2.dc.html | `1d5c7cfd9801989b4699fedea07a828099f9d17776cac4047e71c4fc717f695e` |
+| 绑定手机号 | BindPhoneMerge-v2.dc.html | `fed2d0634b9e5ff82144247fe169e8d53e3dbddf45f27bfeeae0ecf7be084b02` |
+| 绑定手机号 | BindPhoneDark.dc.html | `6fea214bbe578e6aef3ecc36c5da38e3496538c016153b270c83ab6e7e4cef0e` |
+| 更换手机号 | PhoneChange-v2.dc.html | `06689b1b2e6a3414d24d51bf61b08c5990183a9060b11fcafd76f409de8343ce` |
+| 更换手机号 | PhoneChangeCode.dc.html | `bf63d29641fb685aaf932d961c8ceba635ad993ec8476368139693c6be5e61cd` |
+| 更换手机号 | PhoneChangeCodeError.dc.html | `dc353f9bc7b4dd3544b2e671b44499bd501db68f9a4f8ad82944a03436e508af` |
+| 更换手机号 | PhoneChangeNew-v2.dc.html | `958c4eb18418d7be2655daebfbc58da2d7e2b957736758ddf39fa47fc78960a8` |
+| 更换手机号 | PhoneChangeNewCode.dc.html | `95be8b1f7110d363b2189d74bb918df3c7caf058d1c37b2eeb8a0b337dbd6e40` |
+| 更换手机号 | PhoneChangeStepUp.dc.html | `031a6f737df698c5bd3f9fff7551f2b2a3f6d7a8318abbc0adb33c2c5a347d75` |
+| 更换手机号 | PhoneChangeDisabled.dc.html | `7c479c1ac3fd0fff84c44ae1ae04cfe4920d75122d2d17611d81c6b1754b823d` |
+| 更换手机号 | PhoneChangeNewBlocked-v2.dc.html | `068487a6e280bae89f5a7ba1422534d9b6b7f22c97922b8fc45033bc98d564f5` |
+| 更换手机号 | PhoneChangeDone.dc.html | `d429b1bd346a63a2d612508261bbccb4abc54e3876c161f444c2ef901b29a272` |
+| 更换手机号 | PhoneChangePendingCompleted.dc.html | `935e6671687a69ddce96dfb25b8094d3e9fe6cdd0d696d01b7dd41664f0f518b` |
+| 更换手机号 | PhoneChangePendingConfirm-v2.dc.html | `76178da9c4c088b05dabd9e85e6c8cdfd1e7bf49a515d94ba3e09402abeb2a9b` |
+| 更换手机号 | PhoneChangePendingBusy-v2.dc.html | `c5d9da8ff7740a52102d725e49fedc7345ab8701621e7384508bad823e81b6a2` |
+| 更换手机号 | PhoneChangePendingStill-v2.dc.html | `b31394852826058020cd57bc6f3a9070553b31dc320764ae90baf1cc23391b98` |
+| 更换手机号 | PhoneChangePendingAbandonConfirm-v2.dc.html | `ffc09ec43ebc63bbfb685eb3aac838a084ea5c0f34e5a1d27e84a6e5e7ff7983` |
+| 更换手机号 | PhoneChangePendingAbandoned-v2.dc.html | `ba5405f73f07dfa396c96494f23dc73235692909a57e6afed8f0444a229f514c` |
+| 更换手机号 | PhoneChangePendingStates.dc.html | `926237f1c1071b372cf51df797550b1a7d55aecc774d6d8a489456040df788bf` |
+| 更换手机号 | PhoneChangeCodeDark.dc.html | `ed623ffa34a16942322461bcbb9aa4f7fb355b85c833ca743a48c34054927cf0` |
+| 账号注销 | DeleteAccount-v2.dc.html | `371ecc47572b16022dd10a506a71f60b6c532270438c96932e3661ad377cc95b` |
+| 账号注销 | DeleteAccountNegative-v2.dc.html | `1ca649a456cbe88958ba08e9c291d17ce8f2ca9f2e090ac6f21c8c97e463feea` |
+| 账号注销 | DeleteAccountStepUp.dc.html | `63bf596b958f60f98bae85ce0131794132988aa08cefd19ccaee5b494f860894` |
+| 账号注销 | DeleteAccountStepUpOauth.dc.html | `ce074581758c31d75bd7a7b5158a206588aede18e4244c25dcac73133185a4e4` |
+| 账号注销 | DeleteAccountCooling-v2.dc.html | `3c3156102d4f6b5309644271e8c9ab1b397156c1b29f0e8666243034a5e0d107` |
+| 账号注销 | DeleteAccountStates.dc.html | `0ed5176bb8ab521840319e87928ca5e58f77ec86bcf1b255768558d66f271fde` |
+| 账号注销 | DeleteAccountPendingConfirm-v2.dc.html | `9c3174aed2f97cc77cb60e133dea8cee9c895e37e3e45e2d02baedcbdf1f900e` |
+| 账号注销 | DeleteAccountPendingAbandonConfirm-v2.dc.html | `85fe5468cbb2f8566507c17dacad34e8ba56d75f2a63db2db12b4edc0310ec02` |
+| 账号注销 | DeleteAccountPendingBusy-v2.dc.html | `49afc2baf819b876386aa4500bfe49a7ce11842ab79a94a0a3847c09ee180ba3` |
+| 账号注销 | DeleteAccountPendingStill-v2.dc.html | `ed50b3a0d6fc3783ff361936daa584cf5f0de7713c0200a3b04936f560f215ef` |
+| 账号注销 | DeleteAccountPendingAbandoned-v2.dc.html | `e8bdc555f5f04fc07d8e5fbcbfa4f1d8e0a76b914efb236ff424c96827086b32` |
+| 账号注销 | DeleteAccountPendingCompleted-v2.dc.html | `2a30895156faa1422c8eb889fad7a25160117b05c38cbb443a9c228b7a9202a0` |
+| 账号注销 | DeleteAccountPendingStates.dc.html | `06e9e6f551af5f871c1da4fd4edf5e01a1b283ba33c2e8fd2b36a434f1d5d040` |
+| 账号注销 | DeleteAccountDark.dc.html | `c06a134335b21cc9c02ed06c950d6f98d74c020dd421ca3c2ad3aecdc86fb2eb` |
+| 账号注销 | DeleteAccountCoolingDark.dc.html | `7c0857aaf2867454c54da5556a0f0a9834a73696496012ebaa5f023ead32c7ad` |
+| 账号状态 | RiskNoticeBanned-v2.dc.html | `dbdf5db4282dcf256463a9b8af2bb57eacc08d0602b6ab974ccaad994892f772` |
+| 账号状态 | RiskNoticeBannedAppealing-v2.dc.html | `a5abd401b11738261a28a7da2003c826eeea9e5a65f349f0554b1c1052a14138` |
+| 账号状态 | RiskNoticeBannedUpheld-v2.dc.html | `894546aac8d2c813679211542759516a48a31d46a0c2dcd3d663ecac28a1649b` |
+| 账号状态 | RiskNoticeFrozen.dc.html | `1a92241a01e6e8ae93a91e358fa5b03e211c64517ed2ed75a5115379720e08e5` |
+| 账号状态 | RiskNoticeFrozenAppealing.dc.html | `197ae3f6b509e4b4880725d6e464fdcbb32282fdadf6724d4f979ac06338b6a6` |
+| 账号状态 | RiskNoticeStates.dc.html | `825f729ec2c24b0068599e8e8fb53fec9858f88981b37d15fd917d0e6ab34501` |
+| 账号状态 | RiskNoticeDark.dc.html | `b2b2ffe5a00cc2fb6950c71a07c48c25d894cb432c4838878475069273b78bff` |
+| 申诉 | Appeal.dc.html | `195a7ea33bb2a5e1a537ef4c7bcb5bed9f23e4c53f5182122a76d71420dece90` |
+| 申诉 | AppealFrozen.dc.html | `d0b59234090ac3cedb23a9500a111ecb96587282ce7e384a5ecc3d0d8872d5c6` |
+| 申诉 | AppealProgress-v2.dc.html | `5500dc6c061e0b0f5b6110c6caaffcc0d91e4f1fa55bd392a2ded5a68815b9f5` |
+| 申诉 | AppealProgressFrozen-v2.dc.html | `1ecdd1c318de96ac6032ff22cec132f4562a6ce0278e80dd23e8b09bcabed0f2` |
+| 申诉 | AppealResultLifted-v2.dc.html | `6cffb9baf4a09835728bd3dff48d7cd6be9859b24af328e121bdf4cd7b1f1263` |
+| 申诉 | AppealResultLiftedFrozen-v2.dc.html | `919869423b3745bbec19299f8d4e8fa8e055919c59f6d90f2e2cb82e48443fd2` |
+| 申诉 | AppealResultUpheld-v2.dc.html | `e27802d9aeeba92a6208026a36048de15ddad399718d6632c45962aa4a4694ab` |
+| 申诉 | AppealResultUpheldFrozen-v2.dc.html | `66b5dded3e679ceedef770d1c7e6accb0ce1930a75e2903e51871b203d78a4ca` |
+| 申诉 | AppealDark.dc.html | `6cd5509c25b161961c184f38c98e5c33c99022407947d4aecf7246be4254db5d` |
+| 申诉 | AppealProgressDark.dc.html | `95c0cbb24bdbee23117e0068e6fff7e13a2789e8d211120401653bcfe46e79ed` |
+| 启动 | LaunchPrivacy-v2.dc.html | `8799a64cc527dd37ec75b7efdb4f82f2292dfe18b0441e0fe1e29f16bed6fa38` |
+| 启动 | LaunchSecondNotice-v2.dc.html | `55dce6f5fc349043671a35de9019a3894e1a41041c3a293692bb1c3daa025ffd` |
+| 启动 | LaunchPrivacyDark.dc.html | `37371c31bf9ff2ddfe788ff003fdc4d8fd181e0dea6cfd84881164aed23b904e` |
+| 隐私中心 | PrivacyCenter.dc.html | `b9c1800686f664df36f9b95399c80fe327b8937400f29b2edf25940868cd0953` |
+| 隐私中心 | PrivacyCenterBasic-v2.dc.html | `57f28d9134b0b44a0afe1eb624a583c3c135969c554b9c9994961441d586a024` |
+| 隐私中心 | PrivacyCenterWithdraw.dc.html | `c581987ee11e284f7c1b751f8196dcf0b35a84a5260a44a4f94d8fbe04151723` |
+| 隐私中心 | PrivacyCenterForceUpdate.dc.html | `aa6413cd59240896c9af7ca1e5115ae01b9119ba3fc62fccbc9bf424a128a45c` |
+| 隐私中心 | PrivacyCollectList-v2.dc.html | `7e5ca9b1d68f3a27c60cd64c5c8122d4c49197143b18c20d43a5335bb332fcc3` |
+| 隐私中心 | PrivacyShareList-v2.dc.html | `421aaaed57f1cee75703e9cd73ff78bd5db426e5c3a25f9fb409c556b1cf3b73` |
+| 隐私中心 | PrivacyCenterDark.dc.html | `c1a41ee0f346e0111af81036998c054d4677cc9fa5c936de5957333d10e88813` |
+| 协议 | Agreement-v2.dc.html | `c92e846afcf1fd06af8b52e14b01a4c701ad589eb1b002bc00eade504ac81ba3` |
+| 协议 | AgreementDark.dc.html | `0c3db43f27f0f65d3e9e1e3b2713bace4194310292f772eae18bbf32b33aa267` |
+| 关于 | About-v2.dc.html | `a1d615fe0dd0eed35581426cd1a01c84d3b11343bd470db91a3f0de957574b82` |
+| 关于 | AboutBeforeFiling.dc.html | `0ddcc31773e4dfbb61afb9699bb7031937cde7e5fa15806afc4107628a1e1d6b` |
+| 关于 | AboutDark.dc.html | `49aa7bae2ee61b0a59372e36b3d9f745d7510e29d066901e27a57ea8fffd0fbc` |
+| 帮助中心 | Help-v2.dc.html | `d7d6d4e8bc177e56f4d27df992fdee1b931740f916bae23fa5b6e01a34b0310a` |
+| 帮助中心 | HelpCategory.dc.html | `a452ee94e3a67b17b099a154f6f99fbe62362d8e202b2271ea7b31df641ce31e` |
+| 帮助中心 | HelpArticle-v2.dc.html | `ee1e57c227b56b19afb7edb0a1643af0e3087b7c6a0b94d2bb10e344658f36cb` |
+| 帮助中心 | HelpArticleJd-v2.dc.html | `e4bb6543348189fde8e2129df7512deac7372367b8bd29e24b7f609209b43cfd` |
+| 帮助中心 | HelpArticlePdd-v2.dc.html | `9f31d6076cb9e62f242f7d59b07fdd0c21ae4e1f50210d9c8e98ccdc2631bf98` |
+| 帮助中心 | HelpArticleAppeal.dc.html | `fa43d4de3a7f18374b53d182239f7be5373293a50d48631e56926464e58c183f` |
+| 帮助中心 | HelpArticleAppealPending.dc.html | `01bb539bd2f2fec4870d84a97c0f3d28fd118f69f67a57e936e4a631244ba3ed` |
+| 帮助中心 | HelpArticleAppealNormal.dc.html | `df584f56d1467afe8491d8d22a18a7c815d1497e3e3f95eeb01dc906b03db0e7` |
+| 帮助中心 | HelpArticleInviteRules-v2.dc.html | `4b4cff8d0dc7baf40bfda035b6764e89a9130ba8e29a7f9d7c6c37673b9872d0` |
+| 帮助中心 | HelpArticleInviteReward.dc.html | `c6617a3d1fd18b7035b5764bedea09183213df320c7a9a0293b54d28a929fd3b` |
+| 帮助中心 | HelpArticleLogin.dc.html | `3e6bf4e5f6276eb5d4d38df444a89aeea6a6f0ea56f4b2bd060e708c1722dafd` |
+| 帮助中心 | HelpArticleNewbie.dc.html | `2c29e71057675de402e1585417180ce90126b469ec81c15105fb56ef80310e37` |
+| 帮助中心 | HelpArticleShareRules.dc.html | `da26d2afea183cb6bb144c9a87ac2ad018650f8eb3a52c1af79fe7ade94c529a` |
+| 帮助中心 | HelpArticleWithdrawRules-v2.dc.html | `a003d149fd6fade6644a85d1af27a51469452b38913a95c8694fec8bde250143` |
+| 帮助中心 | HelpArticlePriceCompare-v2.dc.html | `02eb5bf81fdefec8f57ce52892e953eb80a13b6707002ba459c1d64a8babf196` |
+| 帮助中心 | HelpDark.dc.html | `a341505f6e71a64d1e296824089aadc6c827462a70ee113bacdb86cda80ec76a` |
+| 帮助中心 | HelpArticleDark.dc.html | `6fd9cc2ecaedb64d99dd705883edeaef4bce0f9f805e71c3e0d309aaf0dba224` |
+| 返利规则 | Rules-v2.dc.html | `e876944ad3558a2194842534d69e1169e7c8e820e56082eec346582da25067fa` |
+| 返利规则 | RulesDark.dc.html | `e00a91d4a8b97441c4b7195a2baca9c951551e6451ecbd5959119c460e28f357` |
+| 联系客服 | CsOpenFailed-v2.dc.html | `5950e9599fd2b8a675da4f1625c4563f00f1bda65b24a8cee0ad7ea71236bd9a` |
+| 联系客服 | CsWechatMissing-v2.dc.html | `b6c6f54eac7ed110d4d5b56b7e92560c12aefff3cbf4fed8277e460dda5c0dba` |
+| 联系客服 | CsWechatMissingDark.dc.html | `6b8302b828073fe20943f5e8908f535185a135b24fa28dcf4ec19939071933d8` |
+| 基本模式 | BasicMode-v2.dc.html | `efe4f136e68b228c9effd25b65ba7ed532b622095ec0aa535ed056979fb895e7` |
+| 基本模式 | BasicModeDark.dc.html | `7d66efc5909b7e00ae258c2aa2f562411fbce09e47844b79c8fc54d5fc992ea7` |
+| 版本更新 | MainUpdatePrompt-v2.dc.html | `36ce9cf766d5ea83a46967df2dac56b6fa76cba64c67d2eccdc5b589a1f10508` |
+| 版本更新 | ForceUpdate-v2.dc.html | `3088f77f2abef7fdb3710c1b80b753f7511140a710e309aa44c09750a4b8c9ad` |
+| 版本更新 | ForceUpdateUnavailable-v2.dc.html | `af64cf04d51d100a68d6f4f832fea3664acba631b4284c939eb9b102821b1c54` |
+| 版本更新 | ForceUpdateDark.dc.html | `b3f285fcc3a64552859bc76877d460fe8a786484c0263ac7b74d1ec8018ef193` |
+| 版本更新 | MainUpdatePromptDark.dc.html | `52ea40e3c138c42079a33a992955e91465a1410f5d2c8e48c18d74322857fc78` |
+| 可信容器 | WebPage.dc.html | `374ef56042d42d6e866a303740aaa18b2579c9c98a00911e44c8660a4bb5b63f` |
+| 可信容器 | WebPageLoading.dc.html | `dd4637bda0acecd3ba70ff8739851aa4def532a3b3bd90f022ecf08d2b2336b2` |
+| 可信容器 | WebPageError.dc.html | `2acf0a6c141af721b6504830053cc6619d90e732e1536144cc44cdad5290ba93` |
+| 可信容器 | WebPageMaintenance.dc.html | `ff02111037b38ec33fc16c8952b14190c637558cb8da4d37938b0c6c86823054` |
+| 通用状态 | StateLoadFailed.dc.html | `51a3fe3f7729f64621086480170b6a719db6be9dd669f78391704574ea4fd502` |
+| 通用状态 | StateNetworkError.dc.html | `e8acc440f144abf075d96fcbf6e01d95c7f97e3a9116d532cd429c785a3320c9` |
+| 第三方页容器 | ExternalPage.dc.html | `41c35a31d47cb2862e7e7f400a19c71d5ea6dd60d603c30a1975b9b1ae9b1c3e` |
+| 第三方页容器 | ExternalPageBlocked.dc.html | `80e3c5ad7d6bc4ab3e2db228c158934a9acb6a562727858f2b5bd685ef60fca1` |
+| 第三方页容器 | ExternalPageDownloadBlocked.dc.html | `b92c2703802cee324705a30a454d1cefa66cb2a76efe1cfd2feaca2d146ef5b8` |
+| 第三方页容器 | ExternalPageError.dc.html | `5d4201fef2188ac19ec6d459cca11c74e7f2378ca67ff48a9eaa59ea86e196c0` |
+| 第三方页容器 | ExternalPageProductUnresolved.dc.html | `469f937067390126bce4eacbe2968cc4a9000d5016c61bbc05ca96c1e928e2a5` |
+| 第三方页容器 | ExternalPageDark.dc.html | `039fb3e8b5edbfc60342c508a72ebfdb5ba523a96304770d376f9bf9fb57f814` |
+| AI 页面引导 | AgentPageGuide.dc.html | `ec361e4003b6e2251aabe842f23f058ef7b746dda50b758be96e03fe065a48a2` |
+| AI 页面引导 | AgentPageGuideStates.dc.html | `a1e812d4559a166aee1062b5531f06f1188cb30044046026fc78c1cd52da4a5e` |
+| AI 页面引导 | AgentPageGuideDark.dc.html | `2485a10eb7c2472d89d51233e5fc94eca2e4c9015beaf94c5e536fd25f7f4756` |
 
 ## 后台消息模板页定稿（2026-10-24）
 
@@ -616,15 +618,15 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 模板列表 · 渠道开关 | AdmNotifyTemplatesChannels.dc.html | `78f79d4aa1eef35093842c376c62de39d96f898f8f0dc1a7643c53753ce5457b` |
-| 「短信」页签 | AdmNotifyTemplatesSms.dc.html | `06484e11e70f7eeebc3fefe558197e194c19335da2c22ef643873b496b6b9a56` |
-| 编辑短信 · 变量不一致 | AdmNotifySmsEdit.dc.html | `c8049d09635ddefab86547d0fc4f28599594f96683c913a81fa6245a8c76ac43` |
-| 编辑短信 · 有效期不一致 | AdmNotifySmsEditCodeMismatch.dc.html | `87422f345305ba7ff199fcf030821c915ea96248b30d40973b5245e7dd264ff6` |
-| 测试发送 | AdmNotifySmsTestSend.dc.html | `e36dd416c24f0ffacdf79a45ec2ed8e1d6c352449be2eba015dc4e3d0b19a81a` |
-| 测试发送 · 未登记验证手机号 | AdmNotifySmsTestSendNoPhone.dc.html | `a48954132e55a1f888a5459924d6ab2cb5ac2cd10186b526fa0724004f81f089` |
-| 测试发送 · 已受理 | AdmNotifySmsTestSendOk.dc.html | `ac513bb37c1aec42fa99141c064eab4504c8c3d7f04a1f6ac28b6a640f3acc21` |
-| 测试发送 · 未受理 | AdmNotifySmsTestSendFailed.dc.html | `96182b847afdaf7d1e51d2270d4c8a113460602761b33f3ead9cb26a1ca166e2` |
-| 打开短信 · 二次确认 | AdmNotifySmsEnableConfirm.dc.html | `7804fabafdf034ea77a0afbfd1244b4987428bf5ad11c81154294a572a7fc6d5` |
+| 模板列表 · 渠道开关 | AdmNotifyTemplatesChannels.dc.html | `461879814bba93c3e92a5e5e69eee641fa4d66578b80ee31b97ca5e91dd163da` |
+| 「短信」页签 | AdmNotifyTemplatesSms.dc.html | `9c565342ced7bc80c3efc5e8bd05a8e30a68297c252463e588d680775df3a83f` |
+| 编辑短信 · 变量不一致 | AdmNotifySmsEdit.dc.html | `06ce37801ce507990d69f1e3c0a870936e8f561f57b50a65a973eea9808c25a0` |
+| 编辑短信 · 有效期不一致 | AdmNotifySmsEditCodeMismatch.dc.html | `59a7a7fb34feeaa915510f885c68b3a7175924c0e02acc9e5beff8595ef8b56a` |
+| 测试发送 | AdmNotifySmsTestSend.dc.html | `db6409e235b36c1ad39852794ba24215c40207fbecd145233537f0d6ce352b66` |
+| 测试发送 · 未登记验证手机号 | AdmNotifySmsTestSendNoPhone.dc.html | `28efa58e976e723dae6a2711e7334b77d2040a95294c20f4bf3ebf1cc6adf160` |
+| 测试发送 · 已受理 | AdmNotifySmsTestSendOk.dc.html | `59d341c5b884e7a8c89ae74e3eef8709223f7a86fd8b925f3c1244414510901f` |
+| 测试发送 · 未受理 | AdmNotifySmsTestSendFailed.dc.html | `cf7a60e4fa3434f7eca30c42dc43f9e2e9006e0ee095894eadf035762bca8c1a` |
+| 打开短信 · 二次确认 | AdmNotifySmsEnableConfirm.dc.html | `86a6aa91d8014b6bc0e4d13d26a48489c4a6a5d278a9a3f56c22977a45613fb4` |
 
 ## 后台客服代办三对话框定稿（2026-11-01）
 
@@ -637,34 +639,34 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 实名更正 · 填写 | AdmUserRealnameForm.dc.html | `778e7e8bcbdd53e8fc1427763fe7a2431a32f65f031633ceb21a2cf54e8f6b8b` |
-| 实名更正 · 动态码 | AdmUserRealnameStepUp.dc.html | `ea500ef657de704c95df5292d2e80e04d1f5c7ccdbb10de0f4aeefa4400e168f` |
-| 实名更正 · 核验中 | AdmUserRealnameSubmitting.dc.html | `e6c2d439fd6b251a7fc5fa23949187913cf750b5f3f369cd88f097790b0fec06` |
-| 实名更正 · 成功 | AdmUserRealnameDone.dc.html | `fe04146e450a6b6de2138864e7cf0e070887de1cb486a5edcac8efc4f1d022aa` |
-| 实名更正 · 身份证号不对 | AdmUserRealnameInvalid.dc.html | `9bdd7098ab2451b720ee62de6e84fdebc917558fb546edc841b128207eda5751` |
-| 实名更正 · 不受理 | AdmUserRealnameRefused.dc.html | `68983906659816a1421eebbf53ff6fc01284381b876f472550038af86ad79b2f` |
-| 实名更正 · 核验不一致 | AdmUserRealnameMismatch.dc.html | `129619bacd348d6948757a2563f0c6482c858e68e5626953fcaa06b9e4834e71` |
-| 实名更正 · 其余返回码对照表 | AdmUserRealnameErrors.dc.html | `0a7b76e79fd263adb26f10f8c249c6b6e3c8173fb4c228c3b547d5cb2c460d1a` |
-| 编辑会员信息 · 保存确认 | AdmUserEditConfirm.dc.html | `6ee05f4cf4bc82fc69e2a6e610c2851cde40efb14842fbbbe9cdac8f4a592930` |
-| 编辑会员信息 · 确认里查看完整新号 | AdmUserEditConfirmReveal.dc.html | `4487ed34b17b50c8431c4ecc40207fb4e0a6e1650bcf469c1140af70d77cd960` |
-| 编辑会员信息 · 保存中 | AdmUserEditSubmitting.dc.html | `9363ecb4293fa3e73f0ebd1a111ea7f72634a760f298c10c94463f15286c1554` |
-| 编辑会员信息 · 保存成功 | AdmUserEditDone.dc.html | `f420e8f34ffc52aa1e301214ed34e3b86acd152f1ebc527db4a1254c89935976` |
-| 编辑会员信息 · 手机号已被占用 | AdmUserEditPhoneTaken.dc.html | `46e632d416f3884cf73d7d94fe9e52661c7fd7efcf27960a8496b5435635751d` |
-| 编辑会员信息 · 昵称未过审 | AdmUserEditNicknameInvalid.dc.html | `ed1c335ba5eabc8b84709ab71766816c71082c293c170ec8341ca76d5a72110f` |
-| 编辑会员信息 · 其余返回码对照表 | AdmUserEditErrors.dc.html | `1a1d02a57266bbd0668e7c41461da2c4330e816879ca3b6cb3fb11cf3d1dd655` |
-| 个人信息副本 · 列表为空 | AdmUserDataExportListEmpty.dc.html | `129210940f1fff26dd5f279aa56b6b1db07dff9573ce75101b97bc44a5eb4016` |
-| 个人信息副本 · 请求列表 | AdmUserDataExportList.dc.html | `1f28fbde55455bc5ef494d043c43620fe2f2ca03bbaff4b66dca6b04a7bb6c37` |
-| 个人信息副本 · 登记请求 | AdmUserDataExportForm.dc.html | `b9471c4db3abc5d296130e74371e3e061a4175e6dbdc7b7d924a16fd272b35a8` |
-| 个人信息副本 · 登记成功（企业微信） | AdmUserDataExportCreated.dc.html | `a3f6db76be7cea00ad80dc1e50debb38fa03c95c81bdd6be0e5a559a54d06bac` |
-| 个人信息副本 · 登记成功（站内信 + 短信提取码） | AdmUserDataExportCreatedInApp.dc.html | `dff7123b405fbcd32d6855e2b4d78153bcd715fedaa7eeba24070ab43c06ca77` |
-| 个人信息副本 · 他人登记只读 | AdmUserDataExportListOther.dc.html | `b3def48cce769f47d1740b359d6a68c8b2fa284acdeb259d4b87a045ebf6ac8f` |
-| 个人信息副本 · 返回原请求 | AdmUserDataExportReused.dc.html | `d181c382989865afa16c06347a26ef69434adacb4c490bbdb56a44d668fa98db` |
-| 个人信息副本 · 暂不受理 | AdmUserDataExportUndecided.dc.html | `9d4bc54feac78e5b9dca30eeaf9eeb72cb0eacb683073b4d7f7015fa0c086e2a` |
-| 个人信息副本 · 下载前动态码 | AdmUserDataExportDownloadStepUp.dc.html | `849085da53090178ed037666f46575afe2e2c5a27bee76664f3fb3d76198f8ef` |
-| 个人信息副本 · 首次下载 | AdmUserDataExportDownload.dc.html | `63f6df7e1625499be6f69b01e1ad092c7e55c16be9b58120c9257e7acb136b9e` |
-| 个人信息副本 · 重新生成 | AdmUserDataExportRegenerate.dc.html | `455aedcf431f757049d23ac7634a475aeb5ac72fa76f9842eb6a693bdc123183` |
-| 个人信息副本 · 不能下载 | AdmUserDataExportNotDownloadable.dc.html | `4c13530aab8ccc2e97117f61c0754a4be456c785a5cf7f8314468aed5466ba53` |
-| 个人信息副本 · 其余返回码对照表 | AdmUserDataExportErrors.dc.html | `1658b5510ee3e91008abddebfb119c9de0428f1400be3fba1712c18436759fc8` |
+| 实名更正 · 填写 | AdmUserRealnameForm.dc.html | `8da59c8a8be0a6f8b6aa03a77c86eccdebd48b3737812a5b38e8192fea22f479` |
+| 实名更正 · 动态码 | AdmUserRealnameStepUp.dc.html | `22ffaa16934c551af1223d3c61f4b6d700abc8ae335dbdece9726d5c4a64b469` |
+| 实名更正 · 核验中 | AdmUserRealnameSubmitting.dc.html | `9d6a36375e90ec9aa7635e161737bce975785fa284f33c4da380bbe878c27977` |
+| 实名更正 · 成功 | AdmUserRealnameDone.dc.html | `4877142f1cf8c08adc2bab775ad41538fbcc1483a6246266bca429755b418a0a` |
+| 实名更正 · 身份证号不对 | AdmUserRealnameInvalid.dc.html | `be03a93cd16ce2e19912b494ac6423612107cf4bd44f0403bf17f259c89519dd` |
+| 实名更正 · 不受理 | AdmUserRealnameRefused.dc.html | `98f3b61d971bbf091b03a2268df3f236957cd72d6d9da5fa3518aa3b94477081` |
+| 实名更正 · 核验不一致 | AdmUserRealnameMismatch.dc.html | `f7494c235b2b3a4f58af776fa4f651bc451c894fba4ad640c4d8ed58add3c2c9` |
+| 实名更正 · 其余返回码对照表 | AdmUserRealnameErrors.dc.html | `f9c8bd01fb7e42ff5145056483e43e6e2283c8086628eaf41db78b514d8a8ae7` |
+| 编辑会员信息 · 保存确认 | AdmUserEditConfirm.dc.html | `13361834ad51eb73b28fae8ce83387aceb60affb182807c202645aec4f0f3a07` |
+| 编辑会员信息 · 确认里查看完整新号 | AdmUserEditConfirmReveal.dc.html | `323b772e97bfe58c724c8c05ccdfe42b66a1d7f37b3e233d338e385e89076707` |
+| 编辑会员信息 · 保存中 | AdmUserEditSubmitting.dc.html | `d9fdd8cae121db6eb6db4c173354e56c6486c265c1b6b7c60db0f49779e3de86` |
+| 编辑会员信息 · 保存成功 | AdmUserEditDone.dc.html | `89a23938b99adfafb1a44e16081bfc8767cb261fff68e0413851237288e161c3` |
+| 编辑会员信息 · 手机号已被占用 | AdmUserEditPhoneTaken.dc.html | `7a1d9ea73f2c60fc9c1f87dcd55536440a1a7934b6e45a55d7d28409e1295383` |
+| 编辑会员信息 · 昵称未过审 | AdmUserEditNicknameInvalid.dc.html | `d6d858e8467a50a6d7b8db8e72120ec82e94a630ba421cfc361cd72a22e35746` |
+| 编辑会员信息 · 其余返回码对照表 | AdmUserEditErrors.dc.html | `11d90d65556a9e91a1c8782362e23b0b9a963227a0f32723bd0e4e6097b7ac59` |
+| 个人信息副本 · 列表为空 | AdmUserDataExportListEmpty.dc.html | `882dc1eb52b9fafdbd0a9efa83c0dbad569c2cea0505f93ddfba6214a0cb50e0` |
+| 个人信息副本 · 请求列表 | AdmUserDataExportList.dc.html | `f4a4f0e0b6fd0d451753af7927009c563c57ca2b204339ea18642262366de0a4` |
+| 个人信息副本 · 登记请求 | AdmUserDataExportForm.dc.html | `cda8bce58a64481b7aceefd971af08982d31c153696a9d1b578d2028b3e0499f` |
+| 个人信息副本 · 登记成功（企业微信） | AdmUserDataExportCreated.dc.html | `6929a7d72b9234e799102db89d3bc3d19e422bb68fdb6b7a5901a855ae7269f8` |
+| 个人信息副本 · 登记成功（站内信 + 短信提取码） | AdmUserDataExportCreatedInApp.dc.html | `265140166d5f5f707ba071ec46c4274a3c26c3f5e070ed3bcccd89fdb6baa8f7` |
+| 个人信息副本 · 他人登记只读 | AdmUserDataExportListOther.dc.html | `8ea3fedeaf5ffa27148b26deae5ab36a4dec5d74553d978488b6722b88c98675` |
+| 个人信息副本 · 返回原请求 | AdmUserDataExportReused.dc.html | `2dd409036b5fae5da8ad235a9da8fd63a5f95fb8c3f1a0e154950859207a4bf7` |
+| 个人信息副本 · 暂不受理 | AdmUserDataExportUndecided.dc.html | `f40276364ed4c24266a2ca5085356defff2d612cd76a878dbdc4167e847408f2` |
+| 个人信息副本 · 下载前动态码 | AdmUserDataExportDownloadStepUp.dc.html | `ef983594b859bcdfe2c3fc9688b886fb758df00c1febceec0bca6163a278e7fb` |
+| 个人信息副本 · 首次下载 | AdmUserDataExportDownload.dc.html | `c20f8e764f62ac66f3b33fbe510d4733496b44b85abfb7cef4b1132b5047c9d6` |
+| 个人信息副本 · 重新生成 | AdmUserDataExportRegenerate.dc.html | `39ddfff85d722c2d82810eeb0e99d37b0aa8df50b86fbf869cc6a97f36380273` |
+| 个人信息副本 · 不能下载 | AdmUserDataExportNotDownloadable.dc.html | `53cd96884ca677c8cc706a57ac4a719db32b7d042d56b168b4966dbebdec9852` |
+| 个人信息副本 · 其余返回码对照表 | AdmUserDataExportErrors.dc.html | `f65b702acdec98d61129f4ecce8feb830580ff8c18e76aec81a3f46c09813e55` |
 
 ## 商品详情 v3 定稿（2026-11-05）
 
@@ -677,12 +679,12 @@
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
-| 商品详情 · 淘宝有券（多图） | Product-v3.dc.html | `5d06d0a1480e79bf3b7c478de002dd6a42857873bd4227606549a262249a3642` |
-| 商品详情 · 拼多多有券（销量、店铺评分） | ProductPdd.dc.html | `333b6a50e63b34a2ac724b754cfd03464e454e1ac732e523a5429ea447519761` |
-| 商品详情 · 京东无券（单张图） | ProductJd-v2.dc.html | `3e7ad1c09aec1fa53dedb4a26a675ba82cd88085191afb5e4c6bbbc299ea2c7f` |
-| 商品详情 · 深色 | ProductDark-v2.dc.html | `cec93f3000a64eb3a8273e6b581eaa6d687e5625d9fc3034cb177bfbf1067a2c` |
-| 商品详情 · 价格走势展开（最常见价） | ProductPriceTrend-v3.dc.html | `9f4f94dbe44cc557c3d5daebfd90c7c013adadfd068e4494651ae434bc29879c` |
-| 商品详情 · 反馈半屏 | ProductFeedbackSheet.dc.html | `81d27e7c10e51305ad2635c3373128d1571ad7831450bb146373e9d0f4df3576` |
+| 商品详情 · 淘宝有券（多图） | Product-v3.dc.html | `4b85b00f807ccbdea90f7b2475eda74ea40e0519576fc79a5de7b2e3629431e0` |
+| 商品详情 · 拼多多有券（销量、店铺评分） | ProductPdd.dc.html | `dc42309ca578f882ec75ee7fb8c53200b644eab687a39e6f1f7e8bd2754633ec` |
+| 商品详情 · 京东无券（单张图） | ProductJd-v2.dc.html | `2fba462d62ce2de942a2a64387ac21967acb5f238d7f2a6516d3beee4c3496db` |
+| 商品详情 · 深色 | ProductDark-v2.dc.html | `40425246ea807edfdc2d5493c5243aeb8bdc84ef618db0ff185c8ae71e49001a` |
+| 商品详情 · 价格走势展开（最常见价） | ProductPriceTrend-v3.dc.html | `494eadcda58e28493aa20c8ceba534cac9e2960e3a9cfae9eff400bb931e8e83` |
+| 商品详情 · 反馈半屏 | ProductFeedbackSheet.dc.html | `f71fb46cdf5249eaec7ca05fb5dcc37a6591c420595dd213287f5f31a5fe2ead` |
 
 ## 管理后台 · 协议版本（规格先行，2026-11-27）
 

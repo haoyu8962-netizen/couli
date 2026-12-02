@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 淘宝 | RankList-v2.dc.html（0099337ee1fb） | 默认 | `GET /v1/rank/hot`（04 §6.3；契约未落，见 §7） |
-| 切到京东 | RankListPlatform-v2.dc.html（d0e021320135） | 切平台 | 同上，`platform` |
-| 加载中 | RankListLoading-v2.dc.html（bc1a1a82ada6） | 请求在途 | 本地：骨架 |
-| 类目暂无数据 | RankListEmpty-v2.dc.html（8fc9097faf34） | items 为空 | 同上，items 置空 |
-| 榜单暂不可用 | RankListError.dc.html（690aa3e84abb） | 取榜失败 | 50304（`50304.rank_unavailable`） |
-| 深色 | RankListDark.dc.html（91793e840611） | 系统深色（00 D35） | 同浅色 |
+| 淘宝 | RankList-v2.dc.html（80aebaa32299） | 默认 | `GET /v1/rank/hot`（04 §6.3；契约未落，见 §7） |
+| 切到京东 | RankListPlatform-v2.dc.html（6e4a2376a976） | 切平台 | 同上，`platform` |
+| 加载中 | RankListLoading-v2.dc.html（bb899de13495） | 请求在途 | 本地：骨架 |
+| 类目暂无数据 | RankListEmpty-v2.dc.html（0a5c7388385c） | items 为空 | 同上，items 置空 |
+| 榜单暂不可用 | RankListError.dc.html（6a279ebdb0ae） | 取榜失败 | 50304（`50304.rank_unavailable`） |
+| 深色 | RankListDark.dc.html（5ab45ee63ea9） | 系统深色（00 D35） | 同浅色 |
 
 画板上的商品、销量、价格、返利均为样例数据。
 

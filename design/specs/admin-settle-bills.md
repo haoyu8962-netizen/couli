@@ -11,16 +11,16 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表 | AdmSettleBills.dc.html（790b1a57eab4） | 持 `settle.bill` 或 `fund.view` | adminListSettleBills · 200 · example |
-| 详情（已出账） | AdmSettleBillDetail.dc.html（d412d70cbc76） | 存在待确认批次 | adminGetSettleBill · 200 |
-| 确认结算对话框 | AdmSettleBillConfirm.dc.html（e6cdc11cf925） | 点【确认立即执行】【定时执行】 | adminConfirmSettleBatches |
-| 详情（结算中 / 部分完成）+ 批次明细 | AdmSettleBillRunning.dc.html（004bf542cad9） | 批次 EXECUTING / PARTIAL（结算总开关关闭时） | adminGetSettleBill + adminListSettleBatchItems |
-| 发起补充批次 | AdmSettleSupplementLaunch.dc.html（114405a5fa50） | 点【发起补充批次】 | adminPreviewSupplementBatch（预校验）→ adminCreateSupplementBatch |
-| 补充批次已生成 | AdmSettleSupplementCreated.dc.html（a59522351031） | 生成成功 | 成功 Alert + 刷新详情 |
-| 补充批次无可纳入数据 | AdmSettleSupplementEmpty.dc.html（a4cb3eda1808） | 预校验结果为空 | 预校验返回空；不生成空批次 |
-| 上传结算明细（校验未通过） | AdmSettleStatementUpload.dc.html（afbb1e226bbd） | 「上传」来源平台点【上传结算明细】 | 本地逐行校验 + adminValidateSettleStatement |
-| 上传结算明细（可导入） | AdmSettleStatementUploadReady.dc.html（862b8a4ed35d） | 全部行通过 | adminImportSettleStatement |
-| 结算明细已导入 | AdmSettleStatementUploaded.dc.html（09d7d44e27b4） | 导入成功 | 成功 Alert；来源表状态「已上传」 |
+| 列表 | AdmSettleBills.dc.html（bd2dd6fa5def） | 持 `settle.bill` 或 `fund.view` | adminListSettleBills · 200 · example |
+| 详情（已出账） | AdmSettleBillDetail.dc.html（c766301d6bf3） | 存在待确认批次 | adminGetSettleBill · 200 |
+| 确认结算对话框 | AdmSettleBillConfirm.dc.html（dfebec713b0d） | 点【确认立即执行】【定时执行】 | adminConfirmSettleBatches |
+| 详情（结算中 / 部分完成）+ 批次明细 | AdmSettleBillRunning.dc.html（a4d5fb91ef65） | 批次 EXECUTING / PARTIAL（结算总开关关闭时） | adminGetSettleBill + adminListSettleBatchItems |
+| 发起补充批次 | AdmSettleSupplementLaunch.dc.html（8731cb75bdee） | 点【发起补充批次】 | adminPreviewSupplementBatch（预校验）→ adminCreateSupplementBatch |
+| 补充批次已生成 | AdmSettleSupplementCreated.dc.html（7844c37629af） | 生成成功 | 成功 Alert + 刷新详情 |
+| 补充批次无可纳入数据 | AdmSettleSupplementEmpty.dc.html（6d39a05b8946） | 预校验结果为空 | 预校验返回空；不生成空批次 |
+| 上传结算明细（校验未通过） | AdmSettleStatementUpload.dc.html（331dd97d20d0） | 「上传」来源平台点【上传结算明细】 | 本地逐行校验 + adminValidateSettleStatement |
+| 上传结算明细（可导入） | AdmSettleStatementUploadReady.dc.html（b53fdb9a9337） | 全部行通过 | adminImportSettleStatement |
+| 结算明细已导入 | AdmSettleStatementUploaded.dc.html（48a198222690） | 导入成功 | 成功 Alert；来源表状态「已上传」 |
 | 空 / 加载中 / 出错 | 不适用（无画板；按三态写法） | — | 本地 |
 | 无权限 | 不适用 | 无 `settle.bill` 且无 `fund.view` | 菜单隐藏；10403 |
 

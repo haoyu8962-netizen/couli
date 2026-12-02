@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常（超管，全部卡） | AdmDashboard.dc.html（3718723d5323） | 持 `dashboard.view` 的账号登录后 | adminGetDashboard · 200 · example |
-| 正常（按权限裁剪） | AdmDashboardFinance.dc.html（fc9ce929aa93） | 账号缺某些操作权限点 | 同上，响应里没有对应 `todo[]` 项 / `status` 字段 |
-| 待办全为 0 | AdmDashboardStates.dc.html（fc31a2cac3d9）第三段 | 各 `count` 为 0 | 同上，count=0（卡仍显示） |
+| 正常（超管，全部卡） | AdmDashboard.dc.html（5ac285f8fdee） | 持 `dashboard.view` 的账号登录后 | adminGetDashboard · 200 · example |
+| 正常（按权限裁剪） | AdmDashboardFinance.dc.html（db681d49dbac） | 账号缺某些操作权限点 | 同上，响应里没有对应 `todo[]` 项 / `status` 字段 |
+| 待办全为 0 | AdmDashboardStates.dc.html（f305c09de6ef）第三段 | 各 `count` 为 0 | 同上，count=0（卡仍显示） |
 | 加载中 | 同上第一段 | 请求在途 | 本地：Card 骨架 + `role=status` |
 | 出错 | 同上第二段 | 网络 / 5xx / 解析失败 | 本地：Result + 【重试】；不显示旧数据 |
-| 无权限 | 不适用（无画板；零权限落 AdmHomeNoPerm.dc.html（57e50047eeae）） | 无 `dashboard.view` | 10403 admin_permission_denied；前端改落第一个有权限的菜单 |
-| 1280 窄窗 | AdmAdaptDashboard1280.dc.html（c07d67b2541c） | 视口 ≤ 1280 | 本地 |
+| 无权限 | 不适用（无画板；零权限落 AdmHomeNoPerm.dc.html（eb3074ef53e3）） | 无 `dashboard.view` | 10403 admin_permission_denied；前端改落第一个有权限的菜单 |
+| 1280 窄窗 | AdmAdaptDashboard1280.dc.html（d29c2b173491） | 视口 ≤ 1280 | 本地 |
 
 画板上的待办数、昨日概览数字、UID 与账号名均为样例数据，不对应真实用户。
 

@@ -11,10 +11,10 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 填写手机号 | BindPhone-v2.dc.html（4fdff9d70e97） | 从需要手机号的功能进入 | 本地；空输入时【获取验证码】置灰；点后 sendSmsCode（purpose=bind） |
+| 填写手机号 | BindPhone-v2.dc.html（1d5c7cfd9801） | 从需要手机号的功能进入 | 本地；空输入时【获取验证码】置灰；点后 sendSmsCode（purpose=bind） |
 | 6 格验证码 | 不适用（同登录 v2 `LoginBindPhoneCode`） | 发码成功 | 输满自动调 bindPhone |
-| 手机号属老账号、引导并入 | BindPhoneMerge-v2.dc.html（d89ad26e1582） | bindPhone · 30411 reason=mergeable（服务端按 BR-ID-06 判定） | 【并入】凭 `merge_ticket` 调 mergeAccount；【取消】回验证码页并清空格子 |
-| 深色 | BindPhoneDark.dc.html（80a6aaaf5641） | 系统深色 | 同填写手机号 |
+| 手机号属老账号、引导并入 | BindPhoneMerge-v2.dc.html（fed2d0634b9e） | bindPhone · 30411 reason=mergeable（服务端按 BR-ID-06 判定） | 【并入】凭 `merge_ticket` 调 mergeAccount；【取消】回验证码页并清空格子 |
+| 深色 | BindPhoneDark.dc.html（6fea214bbe57） | 系统深色 | 同填写手机号 |
 | 验证码错误 / 过期 | 不适用（同登录 v2 `LoginCodeError`） | 20002 / 20003 | 格子清空标红 |
 | 号码被拦 | 不适用（无画板，44001 弹窗同 `login.risk_blocked.desc_send` 结构） | 44001 | 见 §7 |
 

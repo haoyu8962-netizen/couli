@@ -11,10 +11,10 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 隐私政策正文页 | Agreement-v2.dc.html（c0dfe5894c4f） | 打开任一协议类型（样例为隐私政策） | getAgreements / getAgreementVersion · 200（version、url、text_sha256）；正文待法务提供 |
-| 深色 | AgreementDark.dc.html（ae7bf8c3496f） | 系统深色 | 同上 |
+| 隐私政策正文页 | Agreement-v2.dc.html（c92e846afcf1） | 打开任一协议类型（样例为隐私政策） | getAgreements / getAgreementVersion · 200（version、url、text_sha256）；正文待法务提供 |
+| 深色 | AgreementDark.dc.html（0c3db43f27f0） | 系统深色 | 同上 |
 | 断网 | 不适用（无画板） | 无网络 | 显示安装包内的副本（画板设计说明，BR-ID-11） |
-| 不存在的版本 | 不适用（无画板，用通用失败态） | 30701 | StateLoadFailed.dc.html（aea7c5d30a24） |
+| 不存在的版本 | 不适用（无画板，用通用失败态） | 30701 | StateLoadFailed.dc.html（51a3fe3f7729） |
 
 ## 2. 组件
 

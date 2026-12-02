@@ -11,20 +11,20 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 第 1 步：当前手机号 | PhoneChange-v2.dc.html（1d1bd865a3e3） | 进页 | getMe（脱敏号码）；【获取验证码】调 sendSmsCode（purpose=step_up，action=phone_change） |
-| 第 1 步：验证码 / 验证码错误 | PhoneChangeCode.dc.html（6a3cbdf3dd34）、PhoneChangeCodeError.dc.html（bdd15e1d00e3） | 发码成功 / 20002 | 输满调 stepUp → step_up_token；20002 时格子清空标红 |
-| 第 2 步：新手机号 | PhoneChangeNew-v2.dc.html（0c98cf150783） | step_up_token 取得 | 本地；空输入时按钮置灰；sendSmsCode（purpose=bind） |
-| 第 2 步：验证码 | PhoneChangeNewCode.dc.html（1987f56addb8） | 发码成功 | 输满调 bindPhone（X-Step-Up-Token、Idempotency-Key） |
-| 提交时二次验证 | PhoneChangeStepUp.dc.html（fc17181ebdcf） | bindPhone · 10003（token 过期） | `StepUpSheet` 后沿用原键重发（03 §4.2） |
-| 暂不支持自助更换 | PhoneChangeDisabled.dc.html（5197b3edcb8c） | 30414：第 1 步 sendSmsCode（step_up / phone_change）、stepUp（phone_change）或第 2 步 bindPhone 返回（见 §7） | 30414 |
-| 新号被安全校验拦下 | PhoneChangeNewBlocked-v2.dc.html（e60305593c15） | 44001 | 【知道了】为主、【联系客服申诉】为次 |
-| 更换成功 / 放弃时上一次已完成 | PhoneChangeDone.dc.html（3f47cfe39eab）、PhoneChangePendingCompleted.dc.html（691ff3220700） | bindPhone · 200 / 放弃时得知原请求已成功 | 重取 getMe；后者先轻提示 `pending_confirm.already_done` |
-| 上一次提交结果未知 | PhoneChangePendingConfirm-v2.dc.html（c1e7e6c0956e） | 未决键存在（BR-ID-10 细则） | 本地未决键；【确认】用原键重发 bindPhone |
-| 放弃请求在途 | PhoneChangePendingBusy-v2.dc.html（d44b0aefe596） | abandonIdempotencyKey 在途 | 两个动作都置灰 |
-| 确认不了（保持待确认） | PhoneChangePendingStill-v2.dc.html（3e10aa31db84） | 重发仍无终结结果 | 保持待确认 |
-| 放弃（二次确认）/ 已放弃 | PhoneChangePendingAbandonConfirm-v2.dc.html（50458ccf9814）、PhoneChangePendingAbandoned-v2.dc.html（ae968e41937f） | 点「放弃」/ abandonIdempotencyKey 得到已作废 | 本地确认框；已作废后回第 1 步并轻提示 |
-| 待确认其他结果一览 | PhoneChangePendingStates.dc.html（49c4ff438056） | ① 放弃得到 40901；② 确认得到 20903 | abandonIdempotencyKey · 40901；bindPhone · 20903 |
-| 深色 | PhoneChangeCodeDark.dc.html（a84b40775de9） | 系统深色 | 同第 1 步验证码 |
+| 第 1 步：当前手机号 | PhoneChange-v2.dc.html（06689b1b2e6a） | 进页 | getMe（脱敏号码）；【获取验证码】调 sendSmsCode（purpose=step_up，action=phone_change） |
+| 第 1 步：验证码 / 验证码错误 | PhoneChangeCode.dc.html（bf63d29641fb）、PhoneChangeCodeError.dc.html（dc353f9bc7b4） | 发码成功 / 20002 | 输满调 stepUp → step_up_token；20002 时格子清空标红 |
+| 第 2 步：新手机号 | PhoneChangeNew-v2.dc.html（958c4eb18418） | step_up_token 取得 | 本地；空输入时按钮置灰；sendSmsCode（purpose=bind） |
+| 第 2 步：验证码 | PhoneChangeNewCode.dc.html（95be8b1f7110） | 发码成功 | 输满调 bindPhone（X-Step-Up-Token、Idempotency-Key） |
+| 提交时二次验证 | PhoneChangeStepUp.dc.html（031a6f737df6） | bindPhone · 10003（token 过期） | `StepUpSheet` 后沿用原键重发（03 §4.2） |
+| 暂不支持自助更换 | PhoneChangeDisabled.dc.html（7c479c1ac3fd） | 30414：第 1 步 sendSmsCode（step_up / phone_change）、stepUp（phone_change）或第 2 步 bindPhone 返回（见 §7） | 30414 |
+| 新号被安全校验拦下 | PhoneChangeNewBlocked-v2.dc.html（068487a6e280） | 44001 | 【知道了】为主、【联系客服申诉】为次 |
+| 更换成功 / 放弃时上一次已完成 | PhoneChangeDone.dc.html（d429b1bd346a）、PhoneChangePendingCompleted.dc.html（935e6671687a） | bindPhone · 200 / 放弃时得知原请求已成功 | 重取 getMe；后者先轻提示 `pending_confirm.already_done` |
+| 上一次提交结果未知 | PhoneChangePendingConfirm-v2.dc.html（76178da9c4c0） | 未决键存在（BR-ID-10 细则） | 本地未决键；【确认】用原键重发 bindPhone |
+| 放弃请求在途 | PhoneChangePendingBusy-v2.dc.html（c5d9da8ff774） | abandonIdempotencyKey 在途 | 两个动作都置灰 |
+| 确认不了（保持待确认） | PhoneChangePendingStill-v2.dc.html（b31394852826） | 重发仍无终结结果 | 保持待确认 |
+| 放弃（二次确认）/ 已放弃 | PhoneChangePendingAbandonConfirm-v2.dc.html（ffc09ec43ebc）、PhoneChangePendingAbandoned-v2.dc.html（ba5405f73f07） | 点「放弃」/ abandonIdempotencyKey 得到已作废 | 本地确认框；已作废后回第 1 步并轻提示 |
+| 待确认其他结果一览 | PhoneChangePendingStates.dc.html（926237f1c107） | ① 放弃得到 40901；② 确认得到 20903 | abandonIdempotencyKey · 40901；bindPhone · 20903 |
+| 深色 | PhoneChangeCodeDark.dc.html（ed623ffa34a1） | 系统深色 | 同第 1 步验证码 |
 
 ## 2. 组件
 

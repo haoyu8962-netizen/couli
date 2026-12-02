@@ -11,19 +11,19 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 概览 | AdmUserDetail.dc.html（617be995aeda） | 打开详情 | adminGetUser · 200 · example |
-| 余额与流水 / 订单 / 找回 / 提现 页签 | AdmUserDetailFunds（13bbcdfe3506）/ Orders（99fb8d156049）/ Claims（0bfa17cdabc2）/ Withdrawals（7c60b7911225，空态）/ WithdrawalsList（60717727c39f，有数据） | 切页签 | adminListLedger / adminListOrders / adminListClaims / adminListWithdrawals（带 user_id）· 200 |
-| 页签加载中 / 出错 | AdmUserDetailTabStates.dc.html（e1b4965fdc31） | 请求在途 / 失败 | 本地 |
-| 风控命中 | AdmUserDetailRisk.dc.html（de99943fd976） | 切页签 | adminListRiskHits（user_id）；画板上的规则编号（R-REG-01、R-ORD-01 / 03、R-WDR-02、R-CLM-01）、处置与阈值均为样例，不是 08 BR-RISK 的取值 |
-| 无操作权限 | AdmUserDetailNoPerm.dc.html（3e627744c7b5） | 只有 user.lookup / order.view | 按权限点隐藏六类按钮 |
-| 注销处理中 / 已注销 | AdmUserDetailDeleting（d6c327e0c084）/ Deleted（46fe2ba3149c） | `deletion_status ∈ processing / done` | adminGetUser（状态字段） |
-| 调等级 | AdmUserLevelChange.dc.html（d000af860f45） | 点【调等级】 | adminChangeUserLevel（step-up 动态码） |
-| 改上级（不可改 / 可改） | AdmUserInviterChange（639f2c6e034e）/ ChangeOk（134610f7a9ad） | 点【改上级】；30409 时只显示原因 | adminChangeInviter（30409 / 30401 / 30403） |
-| 直推名单 | AdmUserInvitees.dc.html（22b6d035c666） | 点【查看直推名单】 | adminListInvitees · 分页 |
-| 调整余额 | AdmUserBalanceAdjust.dc.html（04b54121cb68） | 点【调整余额】 | 同调账单 adminCreateAdjustment（短信档） |
-| 联盟授权重置 / 停用 | AdmUserUnionReset（0453f5ec337a）/ AdmUserUnionDisable（13f5bc22b7d6） | 淘宝行【重置授权】；各行【停用返利】 | union-bindings reset / disable / enable |
-| 冻结 / 解冻 | AdmUserFreeze（b9037fbe7bb9）/ AdmUserUnfreeze（093f14218510） | 标题行【冻结】【解冻】 | 风控接口（`risk.freeze`） |
-| 客服代办入口（实名更正 / 编辑会员信息 / 个人信息副本） | AdmUserRealnameForm（778e7e8bcbdd）/ AdmUserEdit（4fb9af006f38）/ AdmUserDataExportList（1f28fbde5545）；旧稿 AdmUserRealnameFix（aa337d48e22b）、AdmUserDataExport（a08b538fac72）留作历史，被取代 | 点对应卡 | 对话框规格见 [admin-user-assist.md](admin-user-assist.md)（2026-11-01 定稿；入口改指与旧稿取代见其 §7 第 1–3 项），本页只登记入口 |
+| 概览 | AdmUserDetail.dc.html（9edaafbf53de） | 打开详情 | adminGetUser · 200 · example |
+| 余额与流水 / 订单 / 找回 / 提现 页签 | AdmUserDetailFunds（a72b6fac4adf）/ Orders（d5e89652cdc3）/ Claims（fde6951e2079）/ Withdrawals（f70467f25563，空态）/ WithdrawalsList（5a6004982698，有数据） | 切页签 | adminListLedger / adminListOrders / adminListClaims / adminListWithdrawals（带 user_id）· 200 |
+| 页签加载中 / 出错 | AdmUserDetailTabStates.dc.html（6b5efc1bc7b5） | 请求在途 / 失败 | 本地 |
+| 风控命中 | AdmUserDetailRisk.dc.html（aceaa8f09efc） | 切页签 | adminListRiskHits（user_id）；画板上的规则编号（R-REG-01、R-ORD-01 / 03、R-WDR-02、R-CLM-01）、处置与阈值均为样例，不是 08 BR-RISK 的取值 |
+| 无操作权限 | AdmUserDetailNoPerm.dc.html（a98e98ea4642） | 只有 user.lookup / order.view | 按权限点隐藏六类按钮 |
+| 注销处理中 / 已注销 | AdmUserDetailDeleting（40c95a087965）/ Deleted（44ff3d591c2a） | `deletion_status ∈ processing / done` | adminGetUser（状态字段） |
+| 调等级 | AdmUserLevelChange.dc.html（25f3d9e85add） | 点【调等级】 | adminChangeUserLevel（step-up 动态码） |
+| 改上级（不可改 / 可改） | AdmUserInviterChange（a08a8e0fc0af）/ ChangeOk（d11959658e0f） | 点【改上级】；30409 时只显示原因 | adminChangeInviter（30409 / 30401 / 30403） |
+| 直推名单 | AdmUserInvitees.dc.html（2b26c632123f） | 点【查看直推名单】 | adminListInvitees · 分页 |
+| 调整余额 | AdmUserBalanceAdjust.dc.html（5934367b5692） | 点【调整余额】 | 同调账单 adminCreateAdjustment（短信档） |
+| 联盟授权重置 / 停用 | AdmUserUnionReset（b9024d6d5d84）/ AdmUserUnionDisable（df9a420a2c13） | 淘宝行【重置授权】；各行【停用返利】 | union-bindings reset / disable / enable |
+| 冻结 / 解冻 | AdmUserFreeze（b6d90526c83d）/ AdmUserUnfreeze（ac95f7172e1f） | 标题行【冻结】【解冻】 | 风控接口（`risk.freeze`） |
+| 客服代办入口（实名更正 / 编辑会员信息 / 个人信息副本） | AdmUserRealnameForm（8da59c8a8be0）/ AdmUserEdit（94d6b7574499）/ AdmUserDataExportList（f4a4f0e0b6fd）；旧稿 AdmUserRealnameFix（2ff7a14f7aea）、AdmUserDataExport（3daf610040fc）留作历史，被取代 | 点对应卡 | 对话框规格见 [admin-user-assist.md](admin-user-assist.md)（2026-11-01 定稿；入口改指与旧稿取代见其 §7 第 1–3 项），本页只登记入口 |
 
 画板上的 UID、昵称、脱敏手机号 / 身份证、收款账号、余额、上级与直推数均为样例数据，不对应真实用户；平台名只以文字出现，无平台商标图形。
 

@@ -12,20 +12,20 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常可提 | Withdraw.dc.html（a3ec02370d99） | can_withdraw=true | getWithdrawRules · 200 · example；getPayoutAccount · 200 · alipay |
-| 改金额后计算中、估算未返回 | WithdrawCalculating.dc.html（e9a88c0e068b）、WithdrawEstimateFailed.dc.html（140ef89d5f64） | 金额变化后等新估算；估算失败或迟到被丢弃时隐藏估算行 | getWithdrawRules（amount_fen）；BR-WDR-04 细则「估算响应的归属」 |
-| 预计到账说明 | WithdrawNoteNet.dc.html（11c0b7aa3202） | 点「预计到账」说明 | 本地 |
-| 未实名引导 | WithdrawRealName.dc.html（9d9752406b6d） | block_code 30304 | getWithdrawRules |
-| 时效说明与页内拦截一览（证据稿） | WithdrawPageStates.dc.html（c0ae73615beb） | 自动到账开关两态、微信零钱时效；30301～30309、10004、30303 各 reason | getWithdrawRules；createWithdrawal 对应码 |
-| 二次验证（2026-11-14 起本页不用） | WithdrawStepUp-v2.dc.html（a4c1a513c313） | 不再出现：提现不要二次验证（BR-WDR-01）；原为「点【提交】，无有效 step_up_token」 | —（原为 sendSmsCode（step_up）→ stepUp（action=withdraw），step_up_action 已去掉 withdraw） |
-| 提交中 | WithdrawSubmitting.dc.html（9530119ea511） | createWithdrawal 在途 | 本地 |
-| 被安全校验拦下 | WithdrawBlocked.dc.html（fbb6c6026350） | 44001 | createWithdrawal · 44001（见第 7 节） |
-| 微信零钱 | WithdrawWechat.dc.html（1efb6202ac56） | 当前收款方式为微信零钱（通道开启后） | getPayoutAccount |
-| 上一笔结果未知（待确认） | WithdrawPendingConfirm.dc.html（763bac6c8891） | 提交结果未知，本机保留原幂等键 | 本地未决记录 |
-| 放弃二次确认、放弃请求在途 | WithdrawAbandonConfirm.dc.html（bde016ab1cd2）、WithdrawPendingBusy.dc.html（66b7777490f2） | 点放弃；abandon 请求在途 | 本地 |
-| 放弃后仍未决 | WithdrawPendingStill.dc.html（dd30ef7943f0） | abandon 返回 40901 | abandonIdempotencyKey · 40901 |
-| 已放弃、放弃时上一笔已受理 | WithdrawAbandoned.dc.html（920130f93ef9）、WithdrawAbandonCompleted-v2.dc.html（0de2354c778f） | outcome=abandoned；outcome=completed（进该单详情） | abandonIdempotencyKey · 200 · abandoned / completed |
-| 深色 | WithdrawDark.dc.html（63b4a1de0690）；WithdrawStepUpDark.dc.html（adc11c54ead6）2026-11-14 起本页不用 | 系统深色（00 D35） | 同正常 |
+| 正常可提 | Withdraw.dc.html（a7c7c04fce29） | can_withdraw=true | getWithdrawRules · 200 · example；getPayoutAccount · 200 · alipay |
+| 改金额后计算中、估算未返回 | WithdrawCalculating.dc.html（08af92b709af）、WithdrawEstimateFailed.dc.html（4bd11f47f2e3） | 金额变化后等新估算；估算失败或迟到被丢弃时隐藏估算行 | getWithdrawRules（amount_fen）；BR-WDR-04 细则「估算响应的归属」 |
+| 预计到账说明 | WithdrawNoteNet.dc.html（329f5129c5d7） | 点「预计到账」说明 | 本地 |
+| 未实名引导 | WithdrawRealName.dc.html（b99b6a040238） | block_code 30304 | getWithdrawRules |
+| 时效说明与页内拦截一览（证据稿） | WithdrawPageStates.dc.html（5457d236a8ff） | 自动到账开关两态、微信零钱时效；30301～30309、10004、30303 各 reason | getWithdrawRules；createWithdrawal 对应码 |
+| 二次验证（2026-11-14 起本页不用） | WithdrawStepUp-v2.dc.html（b02df3e6a052） | 不再出现：提现不要二次验证（BR-WDR-01）；原为「点【提交】，无有效 step_up_token」 | —（原为 sendSmsCode（step_up）→ stepUp（action=withdraw），step_up_action 已去掉 withdraw） |
+| 提交中 | WithdrawSubmitting.dc.html（5dbce7267e85） | createWithdrawal 在途 | 本地 |
+| 被安全校验拦下 | WithdrawBlocked.dc.html（c15aa9639eb0） | 44001 | createWithdrawal · 44001（见第 7 节） |
+| 微信零钱 | WithdrawWechat.dc.html（3085b3f60b86） | 当前收款方式为微信零钱（通道开启后） | getPayoutAccount |
+| 上一笔结果未知（待确认） | WithdrawPendingConfirm.dc.html（673477043d4b） | 提交结果未知，本机保留原幂等键 | 本地未决记录 |
+| 放弃二次确认、放弃请求在途 | WithdrawAbandonConfirm.dc.html（7b6d3c50abc5）、WithdrawPendingBusy.dc.html（6efcfcfad96f） | 点放弃；abandon 请求在途 | 本地 |
+| 放弃后仍未决 | WithdrawPendingStill.dc.html（0b062a0c0884） | abandon 返回 40901 | abandonIdempotencyKey · 40901 |
+| 已放弃、放弃时上一笔已受理 | WithdrawAbandoned.dc.html（19873fa79463）、WithdrawAbandonCompleted-v2.dc.html（ec2d4b5aa0ea） | outcome=abandoned；outcome=completed（进该单详情） | abandonIdempotencyKey · 200 · abandoned / completed |
+| 深色 | WithdrawDark.dc.html（6e66734e1a2a）；WithdrawStepUpDark.dc.html（162f27c819b2）2026-11-14 起本页不用 | 系统深色（00 D35） | 同正常 |
 
 画板上的金额、次数、收款账号（只用脱敏写法）均为样例。
 

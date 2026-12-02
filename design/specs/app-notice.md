@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表 | Notice-v2.dc.html（0f412404d73e） | 打开公告 | listArticles（category=notice）· 200；按发布时间倒序（published_at DESC, id DESC） |
-| 详情 | NoticeDetail-v2.dc.html（b71bf593f92d） | 点一条或带 `article_id` 打开 | getArticle · 200；配图可选，样例公告没有配图 |
-| 深色 | NoticeDark.dc.html（7af3d53ff1e2） | 系统深色 | 同列表 |
+| 列表 | Notice-v2.dc.html（b2b1c9c5faca） | 打开公告 | listArticles（category=notice）· 200；按发布时间倒序（published_at DESC, id DESC） |
+| 详情 | NoticeDetail-v2.dc.html（600a914b3cb6） | 点一条或带 `article_id` 打开 | getArticle · 200；配图可选，样例公告没有配图 |
+| 深色 | NoticeDark.dc.html（b6ae6bcef2ac） | 系统深色 | 同列表 |
 | 不存在 / 已下线 | 不适用（无画板，用通用失败态） | getArticle 30701 | 30701 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 画板上的公告标题、日期与正文均为样例。
 

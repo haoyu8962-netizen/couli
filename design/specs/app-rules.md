@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 文章（示例） | Rules-v2.dc.html（d2e113e9883b） | 打开返利规则 | listArticles（category=rule）/ getArticle · 200；正文待负责人提供 |
-| 深色 | RulesDark.dc.html（3e73723b35e4） | 系统深色 | 同上 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 文章（示例） | Rules-v2.dc.html（e876944ad355） | 打开返利规则 | listArticles（category=rule）/ getArticle · 200；正文待负责人提供 |
+| 深色 | RulesDark.dc.html（e00a91d4a8b9） | 系统深色 | 同上 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 画板正文为示例版式，不是定稿规则。
 

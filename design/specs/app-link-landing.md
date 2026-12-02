@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 好友分享的商品 | LinkLanding-v2.dc.html（b0c5fe457563） | 打开者不是分享者 | getLink · 200（不显示返利金额） |
-| 本人分享的商品 | LinkLandingOwner-v2.dc.html（15fcdcc7e7b8） | 打开者是分享者 | 同上；提示 `link_landing.owner_hint` |
-| 链接已失效 | LinkLandingInvalid.dc.html（993e93c0626f） | link 取不到 | 30144 |
+| 好友分享的商品 | LinkLanding-v2.dc.html（76ba94ca952e） | 打开者不是分享者 | getLink · 200（不显示返利金额） |
+| 本人分享的商品 | LinkLandingOwner-v2.dc.html（5fe7f48859df） | 打开者是分享者 | 同上；提示 `link_landing.owner_hint` |
+| 链接已失效 | LinkLandingInvalid.dc.html（591fd92f64d3） | link 取不到 | 30144 |
 
 LinkLandingInvalid 为原稿直接沿用。本批没有深色稿，深色按令牌推导。画板上的商品与价格为样例数据。
 

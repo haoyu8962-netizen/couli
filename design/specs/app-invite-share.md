@@ -11,14 +11,14 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 可邀请（奖励活动无效） | InviteShare-v2.dc.html（8bcd1fbfb42f） | `can_invite` 为真，`invite.reward_enabled` 为假（含默认） | getMyInvite · 200（invite_code、landing_url、poster_url、direct_count）；getConfig · invite |
-| 可邀请（奖励活动有效） | InviteShareReward.dc.html（859b68194f91） | `invite.reward_enabled` 为真 | 同上 + getConfig · invite.reward_amount_fen、eligibility_days |
-| 暂不可邀请 | InviteShareUnavailable-v2.dc.html（388fc83a1a31） | `can_invite` 为假 | getMyInvite · 200；不显示奖励活动卡（§7） |
-| 邀请海报 | PosterInvite-v2.dc.html（887f00a3eefb） | 点【保存海报】预览 / 保存 | getMyInvite · poster_url（服务端按固定模板出图，TECH-13） |
-| 深色 | InviteShareDark.dc.html（8648a72219aa） | 系统深色 | 同可邀请；海报按图片处理不换色 |
+| 可邀请（奖励活动无效） | InviteShare-v2.dc.html（7ae914f590d5） | `can_invite` 为真，`invite.reward_enabled` 为假（含默认） | getMyInvite · 200（invite_code、landing_url、poster_url、direct_count）；getConfig · invite |
+| 可邀请（奖励活动有效） | InviteShareReward.dc.html（832fb8e74acf） | `invite.reward_enabled` 为真 | 同上 + getConfig · invite.reward_amount_fen、eligibility_days |
+| 暂不可邀请 | InviteShareUnavailable-v2.dc.html（f2e5d6a104c8） | `can_invite` 为假 | getMyInvite · 200；不显示奖励活动卡（§7） |
+| 邀请海报 | PosterInvite-v2.dc.html（169957f8d174） | 点【保存海报】预览 / 保存 | getMyInvite · poster_url（服务端按固定模板出图，TECH-13） |
+| 深色 | InviteShareDark.dc.html（471e5285c90a） | 系统深色 | 同可邀请；海报按图片处理不换色 |
 | 未成年 | 不适用（无画板；入口在「我的」已隐藏） | 30413 | getMyInvite · 30413 |
 | 未绑手机 | 不适用（路由 auth phone 先走 `BindPhone`） | 10005 | getMyInvite · 10005 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 ## 2. 组件
 

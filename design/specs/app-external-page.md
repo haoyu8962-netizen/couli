@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | ExternalPage.dc.html（62659243f951） | 非联盟平台页面加载完成 | 路由参数 url / title；`/v1/config.external_hosts` |
-| 拦下平台页面 | ExternalPageBlocked.dc.html（49d847862a25） | 页内导航去往联盟平台网页（规则表含包内快照） | 本地导航判定（APP-04）；只给【去搜索】 |
-| 不处理下载 | ExternalPageDownloadBlocked.dc.html（1f9899f2b9b1） | 页内发起下载 | 本地；取消下载后提示一次 |
-| 连不上 | ExternalPageError.dc.html（ed710d9cdf8b） | 主框架连不上、解析失败、超时或证书错误 | 本地；隐藏【在浏览器打开】 |
-| 平台商品无法识别 | ExternalPageProductUnresolved.dc.html（349dec8df20a） | 页内平台商品页转原生时识别不了 | 本地：按 `link_patterns` 识别不出商品；留在当前页 |
-| 深色 | ExternalPageDark.dc.html（a3eb6e6553ad） | 系统深色 | 原生标题栏随令牌；第三方页面原样显示 |
+| 正常 | ExternalPage.dc.html（41c35a31d47c） | 非联盟平台页面加载完成 | 路由参数 url / title；`/v1/config.external_hosts` |
+| 拦下平台页面 | ExternalPageBlocked.dc.html（80e3c5ad7d6b） | 页内导航去往联盟平台网页（规则表含包内快照） | 本地导航判定（APP-04）；只给【去搜索】 |
+| 不处理下载 | ExternalPageDownloadBlocked.dc.html（b92c2703802c） | 页内发起下载 | 本地；取消下载后提示一次 |
+| 连不上 | ExternalPageError.dc.html（5d4201fef218） | 主框架连不上、解析失败、超时或证书错误 | 本地；隐藏【在浏览器打开】 |
+| 平台商品无法识别 | ExternalPageProductUnresolved.dc.html（469f93706739） | 页内平台商品页转原生时识别不了 | 本地：按 `link_patterns` 识别不出商品；留在当前页 |
+| 深色 | ExternalPageDark.dc.html（039fb3e8b5ed） | 系统深色 | 原生标题栏随令牌；第三方页面原样显示 |
 
 画板上的 `brand.example.com` 与页面内容为占位。
 

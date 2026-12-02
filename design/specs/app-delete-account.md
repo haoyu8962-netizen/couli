@@ -11,21 +11,21 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 说明与条件确认 | DeleteAccount-v2.dc.html（9b74b389e07d） | 未申请 | getDeletion · 200；getMe · balance（available_fen、estimated_total_fen）；勾选后【申请注销】 |
-| 有待扣回金额 | DeleteAccountNegative-v2.dc.html（ab5422686c0e） | 进页时余额为负（BR-ID-27 细则） | getMe · balance；【申请注销】置灰；点申请时服务端仍返回 30416 |
-| 申请时二次验证 | DeleteAccountStepUp.dc.html（8445746f2573） | 点【申请注销】（已绑手机） | sendSmsCode（purpose=step_up，action=account_deletion）→ stepUp → requestDeletion |
-| 未绑手机号的二次验证 | DeleteAccountStepUpOauth.dc.html（b624fff7b3b8） | 账号未绑手机（BR-ID-08） | createOauthAttempt（purpose=step_up）→ 本端支持的第三方重新授权 → stepUp |
-| 冷静期中 | DeleteAccountCooling-v2.dc.html（1151e001443d） | getDeletion · status 为冷静期 | apply_at、cooling_until、can_cancel；【撤回注销】调 cancelDeletion |
-| 其他结果一览（设计证据） | DeleteAccountStates.dc.html（ccdf48577918） | ① 30412；② 从账号受限页进入（不显示去提现）；③ 冷静期已过撤回得到 10007；④ 20004 identity_mismatch；⑤ 20004；⑥ 本端不支持账号的登录方式 | requestDeletion · 30412；cancelDeletion · 10007；stepUp · 20004 |
-| 上一次申请结果未知 | DeleteAccountPendingConfirm-v2.dc.html（d7f4be15ebc3） | 未决键存在 | 本地未决键；【确认】用原键重发 requestDeletion |
-| 放弃（二次确认） | DeleteAccountPendingAbandonConfirm-v2.dc.html（d875086763c9） | 点「放弃」 | 本地确认框 |
-| 确认请求在途 | DeleteAccountPendingBusy-v2.dc.html（8f9aaf7a52ed） | 请求在途 | 两个动作都置灰 |
-| 确认没有结果 | DeleteAccountPendingStill-v2.dc.html（978a75afdafe） | 重发仍无终结结果 | 保持待确认 |
-| 已放弃 | DeleteAccountPendingAbandoned-v2.dc.html（8c9782a89589） | abandonIdempotencyKey 得到已作废 | 恢复申请入口，勾选重置 |
-| 放弃时已受理 | DeleteAccountPendingCompleted-v2.dc.html（bc9bfc74adf3） | 放弃时得知原申请已成功 | 进冷静期页 |
-| 待确认其他结果一览 | DeleteAccountPendingStates.dc.html（817fda267b00） | ① 放弃得到 40901；② 确认得到 20903 | abandonIdempotencyKey · 40901；requestDeletion · 20903 |
-| 深色（说明 / 冷静期） | DeleteAccountDark.dc.html（46c626b04b23）、DeleteAccountCoolingDark.dc.html（cf1601c78a36） | 系统深色 | 同上 |
-| 被系统撤销 | MessagesDeletionNegative.dc.html（af24fdc4dd84，登记在 [app-messages.md](app-messages.md)） | 冷静期满时余额为负 | 站内信 |
+| 说明与条件确认 | DeleteAccount-v2.dc.html（371ecc47572b） | 未申请 | getDeletion · 200；getMe · balance（available_fen、estimated_total_fen）；勾选后【申请注销】 |
+| 有待扣回金额 | DeleteAccountNegative-v2.dc.html（1ca649a456cb） | 进页时余额为负（BR-ID-27 细则） | getMe · balance；【申请注销】置灰；点申请时服务端仍返回 30416 |
+| 申请时二次验证 | DeleteAccountStepUp.dc.html（63bf596b958f） | 点【申请注销】（已绑手机） | sendSmsCode（purpose=step_up，action=account_deletion）→ stepUp → requestDeletion |
+| 未绑手机号的二次验证 | DeleteAccountStepUpOauth.dc.html（ce074581758c） | 账号未绑手机（BR-ID-08） | createOauthAttempt（purpose=step_up）→ 本端支持的第三方重新授权 → stepUp |
+| 冷静期中 | DeleteAccountCooling-v2.dc.html（3c3156102d4f） | getDeletion · status 为冷静期 | apply_at、cooling_until、can_cancel；【撤回注销】调 cancelDeletion |
+| 其他结果一览（设计证据） | DeleteAccountStates.dc.html（0ed5176bb8ab） | ① 30412；② 从账号受限页进入（不显示去提现）；③ 冷静期已过撤回得到 10007；④ 20004 identity_mismatch；⑤ 20004；⑥ 本端不支持账号的登录方式 | requestDeletion · 30412；cancelDeletion · 10007；stepUp · 20004 |
+| 上一次申请结果未知 | DeleteAccountPendingConfirm-v2.dc.html（9c3174aed2f9） | 未决键存在 | 本地未决键；【确认】用原键重发 requestDeletion |
+| 放弃（二次确认） | DeleteAccountPendingAbandonConfirm-v2.dc.html（85fe5468cbb2） | 点「放弃」 | 本地确认框 |
+| 确认请求在途 | DeleteAccountPendingBusy-v2.dc.html（49afc2baf819） | 请求在途 | 两个动作都置灰 |
+| 确认没有结果 | DeleteAccountPendingStill-v2.dc.html（ed50b3a0d6fc） | 重发仍无终结结果 | 保持待确认 |
+| 已放弃 | DeleteAccountPendingAbandoned-v2.dc.html（e8bdc555f5f0） | abandonIdempotencyKey 得到已作废 | 恢复申请入口，勾选重置 |
+| 放弃时已受理 | DeleteAccountPendingCompleted-v2.dc.html（2a30895156fa） | 放弃时得知原申请已成功 | 进冷静期页 |
+| 待确认其他结果一览 | DeleteAccountPendingStates.dc.html（06e9e6f551af） | ① 放弃得到 40901；② 确认得到 20903 | abandonIdempotencyKey · 40901；requestDeletion · 20903 |
+| 深色（说明 / 冷静期） | DeleteAccountDark.dc.html（c06a134335b2）、DeleteAccountCoolingDark.dc.html（7c0857aaf286） | 系统深色 | 同上 |
+| 被系统撤销 | MessagesDeletionNegative.dc.html（ff02dd421775，登记在 [app-messages.md](app-messages.md)） | 冷静期满时余额为负 | 站内信 |
 
 ## 2. 组件
 

@@ -12,10 +12,10 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 首页 · 可选更新提示 | MainUpdatePrompt-v2.dc.html（b4780f118e85） | 本机低于 recommended_version、不低于 min_supported_version | checkAppVersion · 200（update_title、update_notes；稿上为示例）；【暂不更新】的记录方式见 03 §4.1 |
-| 强制更新 · 去更新 | ForceUpdate-v2.dc.html（b78478684ed4） | 本机低于 min_supported_version，或 10405 | checkAppVersion（store_url、default_store、stores）；按 BR-ID-01 细则选商店 |
-| 强制更新 · 暂时无法更新 | ForceUpdateUnavailable-v2.dc.html（726b568b3a09） | 候选商店的已上架版本都低于目标或都打不开 | 同上；不打开商店、不给下载地址；稿为冷静期内（次要入口「撤销注销」） |
-| 深色 | ForceUpdateDark.dc.html（95aa44fd09a7）、MainUpdatePromptDark.dc.html（296ecb161447） | 系统深色 | 同上；可选更新底稿为第 1 批 `MainDark` |
+| 首页 · 可选更新提示 | MainUpdatePrompt-v2.dc.html（36ce9cf766d5） | 本机低于 recommended_version、不低于 min_supported_version | checkAppVersion · 200（update_title、update_notes；稿上为示例）；【暂不更新】的记录方式见 03 §4.1 |
+| 强制更新 · 去更新 | ForceUpdate-v2.dc.html（3088f77f2abe） | 本机低于 min_supported_version，或 10405 | checkAppVersion（store_url、default_store、stores）；按 BR-ID-01 细则选商店 |
+| 强制更新 · 暂时无法更新 | ForceUpdateUnavailable-v2.dc.html（af64cf04d51d） | 候选商店的已上架版本都低于目标或都打不开 | 同上；不打开商店、不给下载地址；稿为冷静期内（次要入口「撤销注销」） |
+| 深色 | ForceUpdateDark.dc.html（b3f285fcc3a6）、MainUpdatePromptDark.dc.html（52ea40e3c138） | 系统深色 | 同上；可选更新底稿为第 1 批 `MainDark` |
 
 ## 2. 组件
 

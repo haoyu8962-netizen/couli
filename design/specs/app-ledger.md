@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表 | Ledger.dc.html（baa5d8ab954a） | 有流水 | listWalletLedger · 200 · example |
-| 邀请奖励入账 | LedgerInviteReward.dc.html（ca59251e3f69） | 有 ledger_type REWARD、sub_type invite 的分录（活动开启后才产生） | 同上 |
-| 其他流水类型一览（证据稿） | LedgerStates.dc.html（a0e19a192d84） | CLAWBACK、SETTLE_ADJUST、ADMIN_ADJUST（按原因码）、BAD_DEBT_WRITEOFF、WITHDRAW_PAID 明细与代扣个税 | 同上 |
-| 空 | LedgerEmpty.dc.html（1a58eb1390d8） | items 为空 | 同上，列表置空 |
-| 深色 | LedgerDark.dc.html（58b7b8c060be） | 系统深色（00 D35） | 同列表 |
+| 列表 | Ledger.dc.html（7dcfd8e3eddf） | 有流水 | listWalletLedger · 200 · example |
+| 邀请奖励入账 | LedgerInviteReward.dc.html（1cd08ece921b） | 有 ledger_type REWARD、sub_type invite 的分录（活动开启后才产生） | 同上 |
+| 其他流水类型一览（证据稿） | LedgerStates.dc.html（404ee8397305） | CLAWBACK、SETTLE_ADJUST、ADMIN_ADJUST（按原因码）、BAD_DEBT_WRITEOFF、WITHDRAW_PAID 明细与代扣个税 | 同上 |
+| 空 | LedgerEmpty.dc.html（24d23f79fe78） | items 为空 | 同上，列表置空 |
+| 深色 | LedgerDark.dc.html（e88168aa29d8） | 系统深色（00 D35） | 同列表 |
 | 加载、加载更多、出错 | 不适用（无画板；「加载更多」骨架同列表行，README 第 1 节「不另出」） | — | 本地；H5 加载失败 `h5.load_failed` |
 
 画板上的金额、日期、订单尾号与邀请码均为样例。

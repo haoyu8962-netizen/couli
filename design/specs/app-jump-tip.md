@@ -11,8 +11,8 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 下单须知 | ProductJumpTip-v2.dc.html（df823e065236） | 该平台首次外跳前，服务端没有已读记录（BR-ATTR-21） | getTips（`jump_tip` 按平台）；看过后 markTipRead |
-| 深色 | ProductJumpTipDark.dc.html（7c89fab4a8a2） | 系统深色（00 D35） | 同浅色 |
+| 下单须知 | ProductJumpTip-v2.dc.html（9e7c4f55ce6e） | 该平台首次外跳前，服务端没有已读记录（BR-ATTR-21） | getTips（`jump_tip` 按平台）；看过后 markTipRead |
+| 深色 | ProductJumpTipDark.dc.html（b6745d708110） | 系统深色（00 D35） | 同浅色 |
 
 ## 2. 组件
 

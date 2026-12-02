@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 · 淘宝有券（多图） | Product-v3.dc.html（5d06d0a1480e） | 有券、单一金额、≥ 2 张图 | getProduct · 200 · ProductOk（详情专用字段待契约，04 §8.3） |
-| 正常 · 拼多多有券（销量、店铺评分） | ProductPdd.dc.html（333b6a50e63b） | 拼多多；销量与评分按平台开关 | 同上 |
-| 正常 · 京东无券（单张图） | ProductJd-v2.dc.html（3e7ad1c09aec） | 无券（售价）、只有 1 张图 | 同上（无券字段按 product_card 置空） |
-| 价格走势展开（含最常见价） | ProductPriceTrend-v3.dc.html（9f4f94dbe44c） | 展开折叠模块 | getProductPriceTrend · 200（`mode_price_fen` 待契约） |
-| 反馈半屏 | ProductFeedbackSheet.dc.html（81d27e7c10e5） | 点反馈入口 | 商品反馈接口（待契约） |
-| 深色 | ProductDark-v2.dc.html（cec93f3000a6） | 系统深色（00 D35） | 同浅色 |
-| 已收藏 / 收藏夹已满 / 走势暂无记录 | ProductFavorited-v2（4f7de72d9e56）、ProductFavoriteFull（4bcb3a16d770）、ProductPriceTrendEmpty-v2（f225eca45ee2）沿用；背景是旧版详情，按 v3 骨架实现 | 收藏成功；超上限；记录不足 | addFavorite；20001（`20001.favorites_full`）；getProductPriceTrend（no_data） |
+| 正常 · 淘宝有券（多图） | Product-v3.dc.html（4b85b00f807c） | 有券、单一金额、≥ 2 张图 | getProduct · 200 · ProductOk（详情专用字段待契约，04 §8.3） |
+| 正常 · 拼多多有券（销量、店铺评分） | ProductPdd.dc.html（dc42309ca578） | 拼多多；销量与评分按平台开关 | 同上 |
+| 正常 · 京东无券（单张图） | ProductJd-v2.dc.html（2fba462d62ce） | 无券（售价）、只有 1 张图 | 同上（无券字段按 product_card 置空） |
+| 价格走势展开（含最常见价） | ProductPriceTrend-v3.dc.html（494eadcda58e） | 展开折叠模块 | getProductPriceTrend · 200（`mode_price_fen` 待契约） |
+| 反馈半屏 | ProductFeedbackSheet.dc.html（f71fb46cdf52） | 点反馈入口 | 商品反馈接口（待契约） |
+| 深色 | ProductDark-v2.dc.html（40425246ea80） | 系统深色（00 D35） | 同浅色 |
+| 已收藏 / 收藏夹已满 / 走势暂无记录 | ProductFavorited-v2（55a6e05d2679）、ProductFavoriteFull（d07e9cef9302）、ProductPriceTrendEmpty-v2（61d19fabe9e3）沿用；背景是旧版详情，按 v3 骨架实现 | 收藏成功；超上限；记录不足 | addFavorite；20001（`20001.favorites_full`）；getProductPriceTrend（no_data） |
 | 无返利 | 不适用（无专用画板） | getProduct 返回 `rebate_basis=no_rebate` | 只显示 `no_rebate.notice` 与【搜相似商品】，不显示价格与购买区（BR-PRICE-08） |
 | 拿不到金额（amount_unknown） | 不适用 | 不进详情 | —（拼多多直链降级卡没有 product_key，见 §7） |
 | 商品失效 | 不适用 | 进页即失效 | 30143；进页即下架 30141 的置灰写法同 app-product-buy「已下架」 |

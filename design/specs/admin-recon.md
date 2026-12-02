@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 对账任务列表 + 月末三项核对 | AdmRecon.dc.html（894f7d854fa0） | 持 `fund.recon` 或 `fund.view` | adminListReconRuns · 200 · example；adminGetMonthEndCheck |
-| 差错单列表 | AdmReconDiffsList.dc.html（4ddb589b0b6a） | 页签「差错单」 | adminListReconDiffs · 200 · example |
-| 差错单处理（申诉恢复） | AdmReconDiffs.dc.html（70b1104410e4） | 行操作【处理】，类型为申诉恢复 | adminGetReconDiff；【确认恢复】adminRestoreOrders；【已关闭（不处理）】adminCloseReconDiff（2026-11-27，D10-3425 ②，原画板写【不恢复并关闭】） |
+| 对账任务列表 + 月末三项核对 | AdmRecon.dc.html（5fdb05b941a3） | 持 `fund.recon` 或 `fund.view` | adminListReconRuns · 200 · example；adminGetMonthEndCheck |
+| 差错单列表 | AdmReconDiffsList.dc.html（9af5226f9ded） | 页签「差错单」 | adminListReconDiffs · 200 · example |
+| 差错单处理（申诉恢复） | AdmReconDiffs.dc.html（3ef0783a0a84） | 行操作【处理】，类型为申诉恢复 | adminGetReconDiff；【确认恢复】adminRestoreOrders；【已关闭（不处理）】adminCloseReconDiff（2026-11-27，D10-3425 ②，原画板写【不恢复并关闭】） |
 | 其他类型的处理（订单级处理 / 追回 / 核销 / 关闭） | 不适用（无画板；抽屉同布局，操作区按类型换按钮） | 行操作【处理】 | 追回打开系统预填的待批调账单（[admin-adjustments.md](admin-adjustments.md) 批准对话框）；订单级处理跳订单详情（2026-11-21 方案 B） |
 | 空 / 加载中 / 出错 | 不适用（无画板；按三态写法） | — | 本地 |
 | 无权限 | 不适用 | 无 `fund.recon` 且无 `fund.view` | 菜单隐藏；10403 |

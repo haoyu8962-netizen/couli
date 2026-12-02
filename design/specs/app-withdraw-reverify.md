@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 输入身份证号 | WithdrawReverifyId.dc.html（56a3ce56c321） | data.method=id_number（打标前已实名） | 加验码与接口未分配（第 7 节） |
-| 用已绑定的第三方账号重新授权 | WithdrawReverifyOauth.dc.html（550ce0c4aef1） | data.method=oauth（未实名、打标前已绑第三方身份）；示例为微信，Apple、华为同版式 | 同上 |
-| 需要人工核实 | WithdrawReverifyManual.dc.html（6b7bee12389d） | data.method=manual：两样都没有、当天自助连续失败达到上限、受限会话里申请注销（BR-WDR-01 细则） | 同上 |
+| 输入身份证号 | WithdrawReverifyId.dc.html（51b1be2b792d） | data.method=id_number（打标前已实名） | 加验码与接口未分配（第 7 节） |
+| 用已绑定的第三方账号重新授权 | WithdrawReverifyOauth.dc.html（bafdb11d6142） | data.method=oauth（未实名、打标前已绑第三方身份）；示例为微信，Apple、华为同版式 | 同上 |
+| 需要人工核实 | WithdrawReverifyManual.dc.html（fe3e214a7f3c） | data.method=manual：两样都没有、当天自助连续失败达到上限、受限会话里申请注销（BR-WDR-01 细则） | 同上 |
 | 提交中、比对不一致 | 不适用（无画板） | — | 待契约线 |
 | 深色 | 无深色稿（按令牌推导，00 D35） | — | — |
 

@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 输入 | InviteBackfill-v2.dc.html（4974164c60d1） | 从「我的」补填提示条进入 | 本地；`InviteLink` 拉起时预填（01 §4.2） |
-| 邀请码无效 | InviteBackfillError-v2.dc.html（fb0d4d436218） | 提交返回 30401 | bindInviter · 30401；输入框下就地红字 |
-| 其他提交结果一览 | InviteBackfillErrorStates.dc.html（16b7a693347c） | 30403、42901、30408、30404、30402、30409、50001、粘贴未识别 | bindInviter 对应错误码；粘贴未识别为本地（BR-INV-04） |
-| 成功 | MeInviteBound.dc.html（d87097d0aaa9，登记在 [app-me.md](app-me.md)） | bindInviter · 200 | 轻提示后回来源页，不出结果页 |
-| 深色 | InviteBackfillDark.dc.html（3f320d442449） | 系统深色 | 同输入 |
+| 输入 | InviteBackfill-v2.dc.html（8bc0c4a6bd35） | 从「我的」补填提示条进入 | 本地；`InviteLink` 拉起时预填（01 §4.2） |
+| 邀请码无效 | InviteBackfillError-v2.dc.html（a658d5bf8632） | 提交返回 30401 | bindInviter · 30401；输入框下就地红字 |
+| 其他提交结果一览 | InviteBackfillErrorStates.dc.html（8ea25bc08734） | 30403、42901、30408、30404、30402、30409、50001、粘贴未识别 | bindInviter 对应错误码；粘贴未识别为本地（BR-INV-04） |
+| 成功 | MeInviteBound.dc.html（33a5399ae913，登记在 [app-me.md](app-me.md)） | bindInviter · 200 | 轻提示后回来源页，不出结果页 |
+| 深色 | InviteBackfillDark.dc.html（7d1d10497757） | 系统深色 | 同输入 |
 | 提交中 | 不适用（无画板） | 请求在途 | 本地：【确认绑定】置灰防连点 |
 
 作废不实现：`InviteBackfillDone`、`InviteBackfillBound`、`InviteBackfillExpired`、`InviteBackfillHasOrders`（结果改为就地红字或轻提示，BR-INV-03 细则）。

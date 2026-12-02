@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 查订单进度 | AgentOrderAnswer-v2.dc.html（9ded17321bfb） | 已绑手机本人问订单；文本为服务端模板句，结论只在卡上；张数上限按 BR-AI-07 | sendAgentMessage · `order_status` 卡（无命名流样例） |
-| 要先登录、要先绑手机 | AgentOrderNeedLogin.dc.html（fa0f2c4a8d96）、AgentOrderNeedPhone.dc.html（c821e4bbea7a） | 游客；已登录未绑手机（问收益同版式换文本） | `auth_required`（reason=login / bind_phone，resume_link_id 为空） |
-| 按订单号查不到 | AgentOrderNotFound.dc.html（9f9df0dc89e9） | explain_order 返回 NOT_TRACKED（几种情形卡与文本相同） | `claim_draft` 卡；提交走 createOrderClaim |
-| 0 笔订单 | AgentOrderEmpty.dc.html（66a26bead3e4） | list_my_orders 0 笔 | `handoff` 卡 |
-| 查收益 | AgentEarningsCard.dc.html（3e83207f3de9） | 已绑手机本人问余额、预估、提现进度 | sendAgentMessage · `earnings_summary`（流样例 normal-earnings） |
-| 历史对话里的收益卡 | AgentEarningsHistory.dc.html（4932706c6e6e） | 重新打开之前的对话；不显示任何金额 | listAgentSessionMessages（流样例 normal-earnings-history） |
-| 深色 | AgentOrderAnswerDark.dc.html（34438e4dc694）、AgentEarningsCardDark.dc.html（ddfa7ca2462b） | 系统深色（00 D35） | 同查订单、查收益 |
+| 查订单进度 | AgentOrderAnswer-v2.dc.html（bd810dbeb722） | 已绑手机本人问订单；文本为服务端模板句，结论只在卡上；张数上限按 BR-AI-07 | sendAgentMessage · `order_status` 卡（无命名流样例） |
+| 要先登录、要先绑手机 | AgentOrderNeedLogin.dc.html（c06b5312ec04）、AgentOrderNeedPhone.dc.html（7826f157b066） | 游客；已登录未绑手机（问收益同版式换文本） | `auth_required`（reason=login / bind_phone，resume_link_id 为空） |
+| 按订单号查不到 | AgentOrderNotFound.dc.html（9f67c39b74ac） | explain_order 返回 NOT_TRACKED（几种情形卡与文本相同） | `claim_draft` 卡；提交走 createOrderClaim |
+| 0 笔订单 | AgentOrderEmpty.dc.html（af9efa2508f2） | list_my_orders 0 笔 | `handoff` 卡 |
+| 查收益 | AgentEarningsCard.dc.html（d1eb7e58b935） | 已绑手机本人问余额、预估、提现进度 | sendAgentMessage · `earnings_summary`（流样例 normal-earnings） |
+| 历史对话里的收益卡 | AgentEarningsHistory.dc.html（62c3a95bf92e） | 重新打开之前的对话；不显示任何金额 | listAgentSessionMessages（流样例 normal-earnings-history） |
+| 深色 | AgentOrderAnswerDark.dc.html（61fcc233a51a）、AgentEarningsCardDark.dc.html（4676fcb1474d） | 系统深色（00 D35） | 同查订单、查收益 |
 | 收益查询失败、按单号查询超限 | 不适用（无画板；只有文本，不出卡） | — | `agent.earnings.unavailable`、`agent.order.lookup_limited` |
 
 画板上的订单、金额与时点（10-12 10:03）为样例；顶部「使用模型」一行沿用第 1 批写法（第 7 节）。

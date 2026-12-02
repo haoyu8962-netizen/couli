@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表（含失效商品） | Favorites-v2.dc.html（b45d3fa5a8df） | 有收藏 | listFavorites · 200 · example（items[].invalid、product_card） |
-| 空态 | FavoritesEmpty-v2.dc.html（c623d5a9f2ab） | 没有收藏 | listFavorites · 200，items 置空 |
-| 管理（多选删除） | FavoritesManage-v2.dc.html（e6d7c799bd76） | 点导航栏「管理」 | 本地选择；删除调 batchDeleteFavorites |
-| 分享赚「从收藏夹选」（公开版） | FavoritesPickShare.dc.html（ecf1c8d7d03e） | 从 `ShareHub` 点「从收藏夹选」 | listFavorites；卡片按钮换【去分享】进 `ProductShare`；失效项不能选；无返利商品不列；收藏为空用 `share_hub.favorites_empty`（版式同空态，未单独出稿）；收藏不为空但去掉无返利后没有可选商品时只出 `favorites.no_rebate.notice`、不带【清除】（08 BR-PRICE-08 细则「无返利不出卡」，2026-11-05） |
-| 深色 | FavoritesDark.dc.html（2e22407b8b3d） | 系统深色 | 同列表；商品图与平台图标按图片处理不换色 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 列表（含失效商品） | Favorites-v2.dc.html（1c380c7ab949） | 有收藏 | listFavorites · 200 · example（items[].invalid、product_card） |
+| 空态 | FavoritesEmpty-v2.dc.html（9efc99b793fb） | 没有收藏 | listFavorites · 200，items 置空 |
+| 管理（多选删除） | FavoritesManage-v2.dc.html（abf4f36d34f7） | 点导航栏「管理」 | 本地选择；删除调 batchDeleteFavorites |
+| 分享赚「从收藏夹选」（公开版） | FavoritesPickShare.dc.html（54bf7378ee69） | 从 `ShareHub` 点「从收藏夹选」 | listFavorites；卡片按钮换【去分享】进 `ProductShare`；失效项不能选；无返利商品不列；收藏为空用 `share_hub.favorites_empty`（版式同空态，未单独出稿）；收藏不为空但去掉无返利后没有可选商品时只出 `favorites.no_rebate.notice`、不带【清除】（08 BR-PRICE-08 细则「无返利不出卡」，2026-11-05） |
+| 深色 | FavoritesDark.dc.html（df8ee64ca94d） | 系统深色 | 同列表；商品图与平台图标按图片处理不换色 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 | 删除中 | 不适用（无画板） | 请求在途 | 本地：删除按钮置灰 |
 | 无返利汇总提示（2026-11-05） | 不适用（无画板） | 已加载的项里有 `product_card.rebate_basis=no_rebate` | listFavorites；这些项不出卡，列表顶部一条汇总提示与【清除】（batchDeleteFavorites），08 BR-PRICE-08 细则「无返利不出卡」 |
 

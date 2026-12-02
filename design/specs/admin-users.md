@@ -11,8 +11,8 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | AdmUsers.dc.html（d4329585aec8） | 持 `user.list` 打开 | adminListUsers · 200 · example |
-| 空 | AdmUsersStates.dc.html（480cc63b87da）第一段 | 条件无结果 | 同上，items 置空 |
+| 正常 | AdmUsers.dc.html（3bd36e599aec） | 持 `user.list` 打开 | adminListUsers · 200 · example |
+| 空 | AdmUsersStates.dc.html（9451306f33d4）第一段 | 条件无结果 | 同上，items 置空 |
 | 加载中 | 同上第二段 | 请求在途 | 本地：Table loading（骨架） |
 | 出错 | 同上第三段 | 网络 / 5xx / 解析失败 | 本地：Result + 【重试】，条件保留 |
 | 只有 lookup | 不适用（无画板） | 无 `user.list`、有 `user.lookup` | 列表不可浏览，只能按 UID / 完整手机号 / 订单号查单个（adminLookupUser） |

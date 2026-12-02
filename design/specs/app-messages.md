@@ -11,15 +11,15 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表（交易通知） | Messages-v2.dc.html（bb6b6607c6fc） | 有消息 | listMessages · 200（items[].code、title、body、created_at、read_at、route） |
-| 空态 | MessagesEmpty.dc.html（94d15c9ab971） | 没有消息 | listMessages · 200，items 置空 |
-| 注销进度（撤回后） | MessagesDeletion-v2.dc.html（93ba88f2b3b4） | 有 DELETION_PROGRESS 消息 | 同上；模板 BR-TEXT-23 |
-| 注销被系统撤销（余额为负） | MessagesDeletionNegative.dc.html（af24fdc4dd84） | 冷静期满时余额为负（BR-ID-27） | 同上；DELETION_PROGRESS cancelled_negative |
-| 订单申诉结果 | MessagesOrderAppeal-v2.dc.html（086f4e43a147） | 订单申诉结案 | 同上 |
-| 账号与风控（冻结用户 / 解封后） | MessagesRiskFrozen-v2.dc.html（857c88b5655f）、MessagesUnbanned-v2.dc.html（c22ee9eb6ca5） | RISK_STATE_CHANGED；解封时淘宝绑定为 invalid 才带 `{need_reauth}` 一句 | 同上；BR-TEXT-23（unbanned）、BR-ID-20 |
-| 其他消息类型一览（设计证据） | MessagesCatalog.dc.html（4c923c97f4e2） | 不是真实页面，按 code 取模板 | 同上；金额与日期只为展示写法 |
-| 深色 | MessagesDark.dc.html（a20422604b81） | 系统深色 | 同列表 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 列表（交易通知） | Messages-v2.dc.html（9d63e3afeb21） | 有消息 | listMessages · 200（items[].code、title、body、created_at、read_at、route） |
+| 空态 | MessagesEmpty.dc.html（a46631765319） | 没有消息 | listMessages · 200，items 置空 |
+| 注销进度（撤回后） | MessagesDeletion-v2.dc.html（bcb50dbde4f2） | 有 DELETION_PROGRESS 消息 | 同上；模板 BR-TEXT-23 |
+| 注销被系统撤销（余额为负） | MessagesDeletionNegative.dc.html（ff02dd421775） | 冷静期满时余额为负（BR-ID-27） | 同上；DELETION_PROGRESS cancelled_negative |
+| 订单申诉结果 | MessagesOrderAppeal-v2.dc.html（10adb50f4826） | 订单申诉结案 | 同上 |
+| 账号与风控（冻结用户 / 解封后） | MessagesRiskFrozen-v2.dc.html（660023e78ce5）、MessagesUnbanned-v2.dc.html（ebd1c71a509e） | RISK_STATE_CHANGED；解封时淘宝绑定为 invalid 才带 `{need_reauth}` 一句 | 同上；BR-TEXT-23（unbanned）、BR-ID-20 |
+| 其他消息类型一览（设计证据） | MessagesCatalog.dc.html（153dfe997ea8） | 不是真实页面，按 code 取模板 | 同上；金额与日期只为展示写法 |
+| 深色 | MessagesDark.dc.html（51f8ca538177） | 系统深色 | 同列表 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 ## 2. 组件
 

@@ -11,8 +11,8 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 流水查询（按 UID 命中） | AdmLedger.dc.html（a569ebb9f83d） | 持 `fund.view` 并填 UID 查询 | adminListLedgerEntries · 200 · example；用户摘要 adminGetUserFundSummary |
-| 导出记录 | AdmExportTasks.dc.html（089779a6f3b9） | 任一列表页点【导出记录】 | adminListExports · 200 · example（含排队中 / 生成中 / 已完成 / 失败 / 已过期 / 已取消各一行） |
+| 流水查询（按 UID 命中） | AdmLedger.dc.html（438ad0fe0a35） | 持 `fund.view` 并填 UID 查询 | adminListLedgerEntries · 200 · example；用户摘要 adminGetUserFundSummary |
+| 导出记录 | AdmExportTasks.dc.html（9f7f3185dd8a） | 任一列表页点【导出记录】 | adminListExports · 200 · example（含排队中 / 生成中 / 已完成 / 失败 / 已过期 / 已取消各一行） |
 | 空 / 加载中 / 出错 | 不适用（无画板；按三态写法；未填 UID 时提示先输入） | — | 本地 |
 | 无权限 | 不适用 | 无 `fund.view`（流水）/ 无 `export`（导出记录） | 菜单隐藏；10403 |
 

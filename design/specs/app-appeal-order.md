@@ -11,8 +11,8 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 提交 | AppealOrder.dc.html（7cca26488329） | 从订单详情进入，该订单无处理中的申诉 | getOrder（申诉对象摘要：订单号、状态、原因） |
-| 处理中 | AppealProgressOrder-v2.dc.html（a3f271827ce7） | 提交成功后，或该订单已有处理中的申诉 | listAppeals · 200 · example（target_type=order 的那条） |
+| 提交 | AppealOrder.dc.html（1e15882b1423） | 从订单详情进入，该订单无处理中的申诉 | getOrder（申诉对象摘要：订单号、状态、原因） |
+| 处理中 | AppealProgressOrder-v2.dc.html（5b5ab54c5f40） | 提交成功后，或该订单已有处理中的申诉 | listAppeals · 200 · example（target_type=order 的那条） |
 | 提交中、校验不过 | 不适用（无画板） | 提交在途；说明为空等 | 本地；20001 |
 | 结果（已通过 / 维持） | 不在本页出稿：显示在订单详情（OrderDetailAppealRevoked-v2 等，见 `app-order-detail.md`）与站内信 | 结案后 | APPEAL_RESULT |
 | 深色 | 无深色稿（按令牌推导，00 D35） | — | — |

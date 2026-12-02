@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 打不开时（可重试） | CsOpenFailed-v2.dc.html（2beaf0e8a771） | 拉起企业微信失败（`cs.open` 返回 opened=false） | 本地；客服链接取 `/v1/config.kf.url`（缺失用上次成功的配置，真没有链接时不显示【复制客服链接】） |
-| 未安装微信 | CsWechatMissing-v2.dc.html（10b1ba303b9a） | 本机没装微信 | 本地 |
-| 深色 | CsWechatMissingDark.dc.html（52572584780a） | 系统深色 | 同未安装微信 |
+| 打不开时（可重试） | CsOpenFailed-v2.dc.html（5950e9599fd2） | 拉起企业微信失败（`cs.open` 返回 opened=false） | 本地；客服链接取 `/v1/config.kf.url`（缺失用上次成功的配置，真没有链接时不显示【复制客服链接】） |
+| 未安装微信 | CsWechatMissing-v2.dc.html（b6c6f54eac7e） | 本机没装微信 | 本地 |
+| 深色 | CsWechatMissingDark.dc.html（6b8302b82807） | 系统深色 | 同未安装微信 |
 | 正常 | 不适用（直接跳企业微信，不出页面） | 已装微信、拉起成功 | — |
 
 背后的「我的」页同 [app-me.md](app-me.md) 已登录稿。作废不实现：`CsHandoff`（打开前确认半屏）、`CsVerify*`、`MessagesCsVerify`。

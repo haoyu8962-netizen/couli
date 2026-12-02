@@ -11,20 +11,20 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 已收货，等待联盟结算 | OrderDetailEstimated-v2.dc.html（a15fa064d12c） | display_status=WAITING | getOrder · 200 · example |
-| 已结算、部分扣回 | OrderDetailSettled-v2.dc.html（d2a89981fd3d）、OrderDetailPartClawed-v2.dc.html（f430a33b1300） | CREDITED、CREDITED_PART_CLAWED | getOrder |
-| 已失效（原因直接显示） | OrderDetailNoRebate-v2.dc.html（5e5321b5e441） | INVALID，按 reason | getOrder |
-| 已失效·未通过安全校验 | OrderDetailBlacklist-v2.dc.html（b6adbd7d4fd9） | INVALID，reason=BLACKLIST，按钮来自 reason_action | getOrder |
-| 预售已付定金 | OrderDetailPresale-v2.dc.html（98880476cb0e） | DEPOSIT_PAID；时间线首节点 deposit_paid | getOrder |
-| 售后处理中 | OrderDetailRightsPending-v2.dc.html（8f5501159c79） | RIGHTS_PENDING | getOrder |
-| 入账核对中 | OrderDetailReviewing-v2.dc.html（4139226928a5） | REVIEWING；CREDITING（平台入账开关关闭或 credit_overdue） | getOrder |
-| 已扣回 | OrderDetailClawedBack-v2.dc.html（35458ec45b74） | CLAWED_BACK | getOrder |
-| 分享单（好友买的其他商品） | OrderDetailShare-v2.dc.html（456e329d2c90） | is_other_product=true（无标题、图片、product_key） | getOrder |
-| 比价：本单无返利、比价订单（原「风险区间」） | OrderDetailPriceCompareNoRebate-v2.dc.html（b180e9a84a72）、OrderDetailPriceCompareRisk-v2.dc.html（d93c597bcd6a；画板上的返利区间与「按较低金额计算」2026-11-05 作废，见第 7 节） | is_price_compare=true（NO_REBATE 与其他任一状态） | getOrder |
-| 订单申诉：处理中、已通过、维持、次数用完后维持 | OrderDetailAppealPending-v2.dc.html（3cfe115e446f）、OrderDetailAppealRevoked-v2.dc.html（bbc968b9f653）、OrderDetailAppealUpheld-v2.dc.html（97333d4fd0d6）、OrderDetailAppealUpheldFinal.dc.html（0ce8facfc114） | appeal_pending=true；结果与能否再申诉见第 7 节 | getOrder；结果为站内信 APPEAL_RESULT |
-| 状态更新中（未知编码） | OrderDetailUnknown.dc.html（1ff2ff17b09d） | display_status 不在本端枚举 | getOrder；只留查看与【刷新】 |
-| 原因码与差额行一览（证据稿） | OrderDetailReasonStates.dc.html（f84ac6bc70bb） | 各失效 / 扣回原因、差额行、结算前部分退款 | getOrder |
-| 深色 | OrderDetailDark.dc.html（ad0a35f63420） | 系统深色（00 D35） | 同 WAITING |
+| 已收货，等待联盟结算 | OrderDetailEstimated-v2.dc.html（51b7d8ead898） | display_status=WAITING | getOrder · 200 · example |
+| 已结算、部分扣回 | OrderDetailSettled-v2.dc.html（d5e1646896d2）、OrderDetailPartClawed-v2.dc.html（6b0de36a1d3c） | CREDITED、CREDITED_PART_CLAWED | getOrder |
+| 已失效（原因直接显示） | OrderDetailNoRebate-v2.dc.html（b3b9ea7e3f33） | INVALID，按 reason | getOrder |
+| 已失效·未通过安全校验 | OrderDetailBlacklist-v2.dc.html（c187f91607ae） | INVALID，reason=BLACKLIST，按钮来自 reason_action | getOrder |
+| 预售已付定金 | OrderDetailPresale-v2.dc.html（8814fa9aa20e） | DEPOSIT_PAID；时间线首节点 deposit_paid | getOrder |
+| 售后处理中 | OrderDetailRightsPending-v2.dc.html（f6089a5fcfe9） | RIGHTS_PENDING | getOrder |
+| 入账核对中 | OrderDetailReviewing-v2.dc.html（7afdec019419） | REVIEWING；CREDITING（平台入账开关关闭或 credit_overdue） | getOrder |
+| 已扣回 | OrderDetailClawedBack-v2.dc.html（f27d498ed496） | CLAWED_BACK | getOrder |
+| 分享单（好友买的其他商品） | OrderDetailShare-v2.dc.html（c8fcfaa75103） | is_other_product=true（无标题、图片、product_key） | getOrder |
+| 比价：本单无返利、比价订单（原「风险区间」） | OrderDetailPriceCompareNoRebate-v2.dc.html（d3e09a07335a）、OrderDetailPriceCompareRisk-v2.dc.html（3e4c4c385bc8；画板上的返利区间与「按较低金额计算」2026-11-05 作废，见第 7 节） | is_price_compare=true（NO_REBATE 与其他任一状态） | getOrder |
+| 订单申诉：处理中、已通过、维持、次数用完后维持 | OrderDetailAppealPending-v2.dc.html（ccfd7bee0586）、OrderDetailAppealRevoked-v2.dc.html（79b3f2980c0c）、OrderDetailAppealUpheld-v2.dc.html（325fe7da8258）、OrderDetailAppealUpheldFinal.dc.html（dd8f522e2da2） | appeal_pending=true；结果与能否再申诉见第 7 节 | getOrder；结果为站内信 APPEAL_RESULT |
+| 状态更新中（未知编码） | OrderDetailUnknown.dc.html（05d77f4f0a5d） | display_status 不在本端枚举 | getOrder；只留查看与【刷新】 |
+| 原因码与差额行一览（证据稿） | OrderDetailReasonStates.dc.html（682cbc32cc22） | 各失效 / 扣回原因、差额行、结算前部分退款 | getOrder |
+| 深色 | OrderDetailDark.dc.html（e9aaec6092d2） | 系统深色（00 D35） | 同 WAITING |
 | 不存在或不可见 | 不适用 | 不是本人、超出可见范围、不存在 | 30701 |
 
 画板上的订单号、商品、金额与日期均为样例；证据稿金额不进 sample-data 主时间线。

@@ -11,16 +11,16 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 自购列表 | Orders-v2.dc.html（7f56b9f5ffe0） | scope=self（默认） | listOrders · 200 · example |
-| 分享列表 | OrdersShare-v2.dc.html（92b09141ab1d） | scope=share；单号脱敏、不可复制，好友买的其他商品无图无标题 | listOrders（scope=share） |
-| 自购为空、分享为空 | OrdersEmpty.dc.html（427293e05b21）、OrdersShareEmpty.dc.html（b3d648e2013f） | items 为空 | 同上，列表置空 |
-| 付款月份筛选 | OrdersFilterMonth-v2.dc.html（33fe2f489da0） | 点「月份」 | listOrders（paid_month）；可选月份限于 earliest_visible_date 之后 |
-| 平台筛选 | OrdersFilterPlatform-v2.dc.html（2b34babe402c） | 点「平台」，半屏列表项带 20px 官方图标 | listOrders（platform） |
-| 搜索结果、无结果 | OrdersSearch-v2.dc.html（b07ddb68814f）、OrdersSearchEmpty.dc.html（ab5b424a11a1） | 输入 q；分享单只按标题 | listOrders（q） |
-| 「未跟单？去找回」置顶 | OrdersClaimPinned.dc.html（9b1b9a111971） | claim_entry_pinned=true（只在 scope=self） | listOrders |
-| 金额隐藏 | OrdersHidden.dc.html（b7b4ec5fecb5） | 本机偏好开启（与「我的」、钱包共用） | 本地 |
-| 断网显示上次数据 | OrdersStale-v2.dc.html（c7933dc74d6e） | 请求失败且有上次数据 | 本地缓存 |
-| 深色 | OrdersDark.dc.html（6be77e80f0ea） | 系统深色（00 D35） | 同自购列表 |
+| 自购列表 | Orders-v2.dc.html（13366c734e47） | scope=self（默认） | listOrders · 200 · example |
+| 分享列表 | OrdersShare-v2.dc.html（c1a153bf8de2） | scope=share；单号脱敏、不可复制，好友买的其他商品无图无标题 | listOrders（scope=share） |
+| 自购为空、分享为空 | OrdersEmpty.dc.html（f11c7997d6a0）、OrdersShareEmpty.dc.html（35306c08df21） | items 为空 | 同上，列表置空 |
+| 付款月份筛选 | OrdersFilterMonth-v2.dc.html（cabd73f5af41） | 点「月份」 | listOrders（paid_month）；可选月份限于 earliest_visible_date 之后 |
+| 平台筛选 | OrdersFilterPlatform-v2.dc.html（6d27091935e7） | 点「平台」，半屏列表项带 20px 官方图标 | listOrders（platform） |
+| 搜索结果、无结果 | OrdersSearch-v2.dc.html（c576a41389a6）、OrdersSearchEmpty.dc.html（62f0ee64fffd） | 输入 q；分享单只按标题 | listOrders（q） |
+| 「未跟单？去找回」置顶 | OrdersClaimPinned.dc.html（18ce424f07fe） | claim_entry_pinned=true（只在 scope=self） | listOrders |
+| 金额隐藏 | OrdersHidden.dc.html（a13cda64410a） | 本机偏好开启（与「我的」、钱包共用） | 本地 |
+| 断网显示上次数据 | OrdersStale-v2.dc.html（291b6e7b3ec8） | 请求失败且有上次数据 | 本地缓存 |
+| 深色 | OrdersDark.dc.html（86bc10f8cdf5） | 系统深色（00 D35） | 同自购列表 |
 | 加载、加载更多、无缓存时出错 | 不适用（无画板；Skeleton / ErrorState） | — | 本地 |
 
 画板上的订单号、商品、金额均为样例；商品图为自绘示意。

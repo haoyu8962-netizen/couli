@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 登记后（显示生成式 AI 服务公示） | About-v2.dc.html（93b849722a71） | `agent.filing_text` 非空 | getConfig · agent.filing_text（原样显示一个文本块，客户端不拼接） |
-| 登记前 + 复制诊断信息 | AboutBeforeFiling.dc.html（976dc087f1ba） | `agent.filing_text` 为空：整节不显示；点【复制诊断信息】 | 本地：版本、构建号、渠道等（F-OBS-06）；复制后轻提示 |
-| 深色 | AboutDark.dc.html（f24efdd79bfb） | 系统深色 | 同登记后；App 图标按图片处理 |
+| 登记后（显示生成式 AI 服务公示） | About-v2.dc.html（a1d615fe0dd0） | `agent.filing_text` 非空 | getConfig · agent.filing_text（原样显示一个文本块，客户端不拼接） |
+| 登记前 + 复制诊断信息 | AboutBeforeFiling.dc.html（0ddcc31773e4） | `agent.filing_text` 为空：整节不显示；点【复制诊断信息】 | 本地：版本、构建号、渠道等（F-OBS-06）；复制后轻提示 |
+| 深色 | AboutDark.dc.html（49aa7bae2ee6） | 系统深色 | 同登记后；App 图标按图片处理 |
 
 画板上的版本号与公示文本块为占位（方括号表示原样显示配置值，不显示虚构编号）。
 

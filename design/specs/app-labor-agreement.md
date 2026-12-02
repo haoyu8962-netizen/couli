@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 首次签署（未勾选） | LaborAgreement-v2.dc.html（50ac2210482c） | need_sign=true、signed_version 为空 | getLaborAgreement · 200 · needSign |
-| 协议改版需重签（v2） | LaborAgreementResign.dc.html（c9170c3e9c59） | need_sign=true 且已签过旧版本；勾选框重新为未选中 | getLaborAgreement（signed_version 低于重签门槛） |
+| 首次签署（未勾选） | LaborAgreement-v2.dc.html（7401ccf7233d） | need_sign=true、signed_version 为空 | getLaborAgreement · 200 · needSign |
+| 协议改版需重签（v2） | LaborAgreementResign.dc.html（b17bd9a2b4d0） | need_sign=true 且已签过旧版本；勾选框重新为未选中 | getLaborAgreement（signed_version 低于重签门槛） |
 | 已签署 | 不适用（无画板；need_sign=false 时提现页不会引导到本页） | — | getLaborAgreement · 200 · signed |
 | 签署失败（网络、超时） | 不适用（无画板） | 界面回到未签署、保留勾选，不显示「已签署」 | 本地 |
 | 版本已变 | 不适用 | 签署返回 10004 | 重新拉取全文 |
-| 深色 | LaborAgreementDark.dc.html（8b8f12b44a56） | 系统深色（00 D35） | 同首次签署 |
+| 深色 | LaborAgreementDark.dc.html（bf72c943032c） | 系统深色（00 D35） | 同首次签署 |
 
 协议正文待法务；画板版本号与正文为占位。
 

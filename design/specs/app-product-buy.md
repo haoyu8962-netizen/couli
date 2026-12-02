@@ -11,23 +11,23 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正在确认授权结果 | ProductAuthConfirming.dc.html（f5f53fc6de38） | 授权回来到继续购买之间 | bindUnion；失败或超时按授权失败处理 |
-| 关闭授权说明后 / 授权未完成 | ProductAuthDeclined-v2.dc.html（c5539d265ae0）、ProductAuthFailed-v2.dc.html（14ea5ac603b6） | 关闭半屏 / 授权失败 | 本地；【仍去购买（无返利）】（由商品详情【进店】拉起时不适用：只给【重试】，08 BR-ID-18 例外，2026-11-05） |
-| 淘宝暂时无法下单 | ProductAuthUnavailable-v2.dc.html（f775768afb21） | 站长授权失效期间 | 30101 / 30102 `reason=auth_unavailable` |
-| 返利已停用 | ProductAuthBlocked.dc.html（dc9d0fb3bf00） | 30153；30103、30151 同版式 | 30153、30103、30151 |
-| 正在打开 / 超时 | ProductBuyOpening-v2.dc.html（903bc25c3932）、ProductBuyTimeout-v2.dc.html（80e4e2d03ad9） | open 在途 / 超时 | openLink · OpenLinkUnchanged；本地超时 |
-| 复核失败但有缓存 | ProductRequoteCached.dc.html（090fa6e4532c） | requote_failed（BR-PRICE-13） | openLink · 200 |
-| 价格无法确认 | ProductPriceUnconfirmed.dc.html（ced60eef7ace） | 复核失败且无缓存 | 50303 |
-| 维护中 | ProductConvertPaused-v2.dc.html（ff932ffd13da） | 转链暂停 | 50301 |
-| 商品已下架 | ProductOffShelf-v3.dc.html（a29f3a731e96）；深色 ProductOffShelfDark.dc.html（9a3bdffa1234） | open 复核为下架 | 30141；列表卡、AI 卡写法在同一画板说明 |
-| 外跳降级 | ProductJumpNotInstalled-v2（e5cadf078ccf）、ProductJumpBrowser-v2（afb8f78a30c7）、ProductJumpHarmonyH5-v2（cce2969ec0db）、ProductJumpSdkFailed-v2（042eb188f2f1）、ProductJumpUnsupported-v2（42abebb66ddc） | 未装淘宝 / 京东、鸿蒙降级网页、SDK 打不开、本设备不支持 | `contracts/apps.json` 降级链（F-LINK-06）；本地 |
-| 待跟单卡 ×3 | ProductPendingTrack-v2（e90f43626a97）、ProductPendingTrackDecided-v2（f6c793b18da1）、ProductPendingTrackClaim（55d77235a336） | 外跳回来；通知权限未定 / 已定；满条件出「未跟单？去找回」 | listPendingTracks（`show_claim_entry`，BR-ATTR-21 ②③）；dismissPendingTrack |
-| 价格变动确认 / 取消 | ProductPriceChanged-v2（b4762e20bbf2）、ProductPriceChangedCancelled-v2（438bcebacef1）；深色 ProductPriceChangedDark（fb48da5c7168） | 复核价差达阈值 | openLink · OpenLinkPriceChanged |
-| 价格变动且返利变 0 / 取消 | ProductPriceChangedRebateGone-v2（8a59a8cccb84）、ProductPriceChangedRebateGoneCancelled-v2（8e2b1229747e） | 两者同时 | 同上 |
-| 返利变 0 / 取消 | ProductRebateGone-v2（fda0dc4c0c5d）、ProductRebateGoneCancelled-v2（49af909f51a5） | new_rebate_max_fen=0 | openLink · 200 |
-| 券已失效 | ProductCouponGone.dc.html（b2f4ae6b6880） | availability=coupon_gone（BR-PRICE-14） | openLink · 200 |
-| 比价无返利 / 取消 | ProductPriceCompareNoRebate-v2（a20873a07d91）、ProductPriceCompareCancelled-v2（12ebd4f5436e） | no_rebate_cause=price_compare | openLink · OpenLinkPriceCompare |
-| 商品卡能力降级 | ProductCardDegrade-v2.dc.html（d4ffaa8f7552） | 五种平台能力降级，条件出现 | product_card 字段 |
+| 正在确认授权结果 | ProductAuthConfirming.dc.html（a1020885bf52） | 授权回来到继续购买之间 | bindUnion；失败或超时按授权失败处理 |
+| 关闭授权说明后 / 授权未完成 | ProductAuthDeclined-v2.dc.html（44efd3c8e9e2）、ProductAuthFailed-v2.dc.html（cca74066d409） | 关闭半屏 / 授权失败 | 本地；【仍去购买（无返利）】（由商品详情【进店】拉起时不适用：只给【重试】，08 BR-ID-18 例外，2026-11-05） |
+| 淘宝暂时无法下单 | ProductAuthUnavailable-v2.dc.html（92cdc539eedf） | 站长授权失效期间 | 30101 / 30102 `reason=auth_unavailable` |
+| 返利已停用 | ProductAuthBlocked.dc.html（cd5ad71cbc94） | 30153；30103、30151 同版式 | 30153、30103、30151 |
+| 正在打开 / 超时 | ProductBuyOpening-v2.dc.html（64e8cf6dd500）、ProductBuyTimeout-v2.dc.html（5c4fe5dfdca1） | open 在途 / 超时 | openLink · OpenLinkUnchanged；本地超时 |
+| 复核失败但有缓存 | ProductRequoteCached.dc.html（ba308dc924b7） | requote_failed（BR-PRICE-13） | openLink · 200 |
+| 价格无法确认 | ProductPriceUnconfirmed.dc.html（e27ba95f178e） | 复核失败且无缓存 | 50303 |
+| 维护中 | ProductConvertPaused-v2.dc.html（4145480f4e26） | 转链暂停 | 50301 |
+| 商品已下架 | ProductOffShelf-v3.dc.html（c752573c3a8b）；深色 ProductOffShelfDark.dc.html（8ceedbd9049e） | open 复核为下架 | 30141；列表卡、AI 卡写法在同一画板说明 |
+| 外跳降级 | ProductJumpNotInstalled-v2（b7eea1508e00）、ProductJumpBrowser-v2（b91e4b0fde5a）、ProductJumpHarmonyH5-v2（1ce1b25d4030）、ProductJumpSdkFailed-v2（ddcffb6ef296）、ProductJumpUnsupported-v2（b814a5de2cce） | 未装淘宝 / 京东、鸿蒙降级网页、SDK 打不开、本设备不支持 | `contracts/apps.json` 降级链（F-LINK-06）；本地 |
+| 待跟单卡 ×3 | ProductPendingTrack-v2（0a2124cc412e）、ProductPendingTrackDecided-v2（a0c44284f7cb）、ProductPendingTrackClaim（69b3b4be5b0e） | 外跳回来；通知权限未定 / 已定；满条件出「未跟单？去找回」 | listPendingTracks（`show_claim_entry`，BR-ATTR-21 ②③）；dismissPendingTrack |
+| 价格变动确认 / 取消 | ProductPriceChanged-v2（f36a5de1ea82）、ProductPriceChangedCancelled-v2（958ad0570495）；深色 ProductPriceChangedDark（3bc9d9a530cb） | 复核价差达阈值 | openLink · OpenLinkPriceChanged |
+| 价格变动且返利变 0 / 取消 | ProductPriceChangedRebateGone-v2（6a8d9d38addf）、ProductPriceChangedRebateGoneCancelled-v2（b1b1c4a58c60） | 两者同时 | 同上 |
+| 返利变 0 / 取消 | ProductRebateGone-v2（1a2a60879ac0）、ProductRebateGoneCancelled-v2（c96b46dae322） | new_rebate_max_fen=0 | openLink · 200 |
+| 券已失效 | ProductCouponGone.dc.html（0c456b6783a1） | availability=coupon_gone（BR-PRICE-14） | openLink · 200 |
+| 比价无返利 / 取消 | ProductPriceCompareNoRebate-v2（090e62dae4d4）、ProductPriceCompareCancelled-v2（244f1535a767） | no_rebate_cause=price_compare | openLink · OpenLinkPriceCompare |
+| 商品卡能力降级 | ProductCardDegrade-v2.dc.html（1552e77d3e4f） | 五种平台能力降级，条件出现 | product_card 字段 |
 
 文件名省略的后缀均为 `.dc.html`。画板上的商品、价格、返利、订单均为样例数据。
 
