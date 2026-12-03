@@ -212,3 +212,4 @@
 8. 样例：`sample-additions.md` 合并进 `design-hifi/sample-data.md` §18 时删掉 ④ 那句自相矛盾的括号（审查 r2 S3-1）；若 BR-ID-27 不计调休，副本截止样例 10-29 24:00 改为 10-30 24:00（§7 第 15 项）；`draft-result.md` 注明 PhoneTaken 是手改稿、重跑生成脚本不覆盖（审查 r2 S3-3）。
 
 校验（r2）：`cd design-hifi/project && python3 ../verify-admin.py`（脚本在 design-hifi/ 下；314 张 Adm 画板全部 OK，本组 31 张在内：Realname 9、Edit 8、DataExport 14；草稿写的 32 张有误，审查 r2 S3-2；审查 r2 复跑时全库 332 张 Adm 画板都 OK）；`cd design-hifi && python3 check-samples.py --rules` 0 条提示（r2 新样例尚未合并进 sample-data.md，见 `sample-additions.md`；合并前后都不会触发规则）。
+- 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。实名更正（`user.realname_fix`）与编辑会员信息（`user.phone_change`）不在 sudo、strict 清单内，属 none：§1、§4、§5、§6 与画板里这两项的动态码步骤不实现，保存确认框保留。副本导出的登记与下载照 04 §11.2 `user.data_export` 与 `export` 两行，本页开工前逐处改写正文。
