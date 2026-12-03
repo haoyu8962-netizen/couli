@@ -11,19 +11,19 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 分类与常见问题 | Help-v2.dc.html（4a5546b509d6） | 进入 | listArticles（category=help）；常见问题第一行「返利规则」进 `Rules` |
-| 分类文章列表 | HelpCategory.dc.html（d3026b2d8821） | 点分类 | listArticles（help_section=对应分类） |
-| 找回指引：淘宝 / 京东 / 拼多多 | HelpArticle-v2.dc.html（3685fd8ae055）、HelpArticleJd-v2.dc.html（68ffc6ec62d9）、HelpArticlePdd-v2.dc.html（2ce123f4201a） | `help_links.claim_guide.<platform>` | getArticle；图为自绘示意图（不用平台截图） |
-| 怎么申诉：可申诉 / 处理中 / 账户正常或游客 | HelpArticleAppeal.dc.html（9d92c381992d）、HelpArticleAppealPending.dc.html（351214e3823a）、HelpArticleAppealNormal.dc.html（b2f6a28bb79c） | 按当前账号状态切换主按钮 | getArticle；getMe · risk、listAppeals（经桥或 H5 令牌；游客不调） |
-| 邀请好友规则 | HelpArticleInviteRules-v2.dc.html（d762d2754cab） | 邀请页「完整规则」 | getArticle；正文待负责人提供（06 Q-F4） |
-| 邀请奖励活动规则 | HelpArticleInviteReward.dc.html（484f4baa796f） | 邀请页「活动规则」、登录页【规则】 | getArticle；正文待运营起草 |
-| 收不到验证码 | HelpArticleLogin.dc.html（ba58d58acf95） | `help_links.login_help` | getArticle；正文待运营提供 |
-| 新手 | HelpArticleNewbie.dc.html（6cdbdfa63901） | 分类「新手教程」 | getArticle |
-| 分享规则（公开版） | HelpArticleShareRules.dc.html（935601e3992c） | 分享页、分享赚入口 | getArticle；内测隐藏（TRADE-21） |
-| 提现规则 | HelpArticleWithdrawRules-v2.dc.html（489237b392f0） | `help_links.withdraw_rules` | getArticle；数值由配置渲染（BR-WDR-04 细则、BR-TEXT-13） |
-| 比价订单说明 | HelpArticlePriceCompare-v2.dc.html（76cdad420e62） | `help_links.price_compare`（唯一一篇，淘宝订单详情「查看说明」也打开它） | getArticle；正文由运营定稿 |
-| 深色（首页 / 文章） | HelpDark.dc.html（fb8a31afc715）、HelpArticleDark.dc.html（625f39bb2211） | 系统深色 | 同上；自绘示意图不换色 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 分类与常见问题 | Help-v2.dc.html（d7d6d4e8bc17） | 进入 | listArticles（category=help）；常见问题第一行「返利规则」进 `Rules` |
+| 分类文章列表 | HelpCategory.dc.html（a452ee94e3a6） | 点分类 | listArticles（help_section=对应分类） |
+| 找回指引：淘宝 / 京东 / 拼多多 | HelpArticle-v2.dc.html（ee1e57c227b5）、HelpArticleJd-v2.dc.html（e4bb65433481）、HelpArticlePdd-v2.dc.html（9f31d6076cb9） | `help_links.claim_guide.<platform>` | getArticle；图为自绘示意图（不用平台截图） |
+| 怎么申诉：可申诉 / 处理中 / 账户正常或游客 | HelpArticleAppeal.dc.html（fa43d4de3a7f）、HelpArticleAppealPending.dc.html（01bb539bd2f2）、HelpArticleAppealNormal.dc.html（df584f56d146） | 按当前账号状态切换主按钮 | getArticle；getMe · risk、listAppeals（经桥或 H5 令牌；游客不调） |
+| 邀请好友规则 | HelpArticleInviteRules-v2.dc.html（4b4cff8d0dc7） | 邀请页「完整规则」 | getArticle；正文待负责人提供（06 Q-F4） |
+| 邀请奖励活动规则 | HelpArticleInviteReward.dc.html（c6617a3d1fd1） | 邀请页「活动规则」、登录页【规则】 | getArticle；正文待运营起草 |
+| 收不到验证码 | HelpArticleLogin.dc.html（3e6bf4e5f627） | `help_links.login_help` | getArticle；正文待运营提供 |
+| 新手 | HelpArticleNewbie.dc.html（2c29e7105767） | 分类「新手教程」 | getArticle |
+| 分享规则（公开版） | HelpArticleShareRules.dc.html（da26d2afea18） | 分享页、分享赚入口 | getArticle；内测隐藏（TRADE-21） |
+| 提现规则 | HelpArticleWithdrawRules-v2.dc.html（a003d149fd6f） | `help_links.withdraw_rules` | getArticle；数值由配置渲染（BR-WDR-04 细则、BR-TEXT-13） |
+| 比价订单说明 | HelpArticlePriceCompare-v2.dc.html（02eb5bf81fde） | `help_links.price_compare`（唯一一篇，淘宝订单详情「查看说明」也打开它） | getArticle；正文由运营定稿 |
+| 深色（首页 / 文章） | HelpDark.dc.html（a341505f6e71）、HelpArticleDark.dc.html（6fd9cc2ecaed） | 系统深色 | 同上；自绘示意图不换色 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 ## 2. 组件
 

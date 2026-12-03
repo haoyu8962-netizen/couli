@@ -11,14 +11,14 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 队列运行中 | AdmPayoutQueue.dc.html（831870049e6e） | `payout.enabled=on`、`payout.queue_paused=false` | adminGetPayoutOverview + adminListPayoutQueue · 200 · example |
-| 队列已暂停（付款方余额不足） | AdmPayoutQueuePaused.dc.html（c75be89783f7） | `payout.queue_paused=true`（系统置位，BR-WDR-17） | 同上；批次成员带 `hold_reason` |
-| 执行确认 | AdmPayoutExecuteConfirm.dc.html（a990b72f4886） | 勾选待执行单后点【执行所选】 | 本地预览 + adminCreatePayoutBatch 返回逐单结果 |
-| 已执行 | AdmPayoutExecuteDone.dc.html（e110d8dea503） | 执行成功 | 成功 Alert + 刷新列表 |
-| 结果待确认（W10 处置） | AdmPayoutUnknown.dc.html（df557e7d41f6） | 页签「结果待确认」；`needs_manual=true` 的 PAYING 单 | adminListUnknownPayouts；处置 adminResolveUnknownPayout |
-| 打款记录（单笔尝试明细） | AdmPayoutAttempts.dc.html（0ee0eadd1f3f） | 行操作【打款记录】 | adminListPayoutAttempts |
-| 录入企业支付宝余额 | AdmPayoutBalanceEntry.dc.html（402d13ce3293） | 点【录入企业支付宝余额】 | W 录入操作（withdraw 另定名，原暂拟 adminCreateCashEntry；联盟回款已拆为 adminCreateUnionReceipt，编排 D10-538；同一写法用于微信运营账户余额） |
-| 录入校验未通过 | AdmPayoutBalanceEntryInvalid.dc.html（7663d65ef357） | 必填为空、取数时间超时效或倒退 | 本地校验 + 20001 |
+| 队列运行中 | AdmPayoutQueue.dc.html（0c8a8ab97afc） | `payout.enabled=on`、`payout.queue_paused=false` | adminGetPayoutOverview + adminListPayoutQueue · 200 · example |
+| 队列已暂停（付款方余额不足） | AdmPayoutQueuePaused.dc.html（8c4da5bb0631） | `payout.queue_paused=true`（系统置位，BR-WDR-17） | 同上；批次成员带 `hold_reason` |
+| 执行确认 | AdmPayoutExecuteConfirm.dc.html（9e3ad851bf6d） | 勾选待执行单后点【执行所选】 | 本地预览 + adminCreatePayoutBatch 返回逐单结果 |
+| 已执行 | AdmPayoutExecuteDone.dc.html（7addd07a104b） | 执行成功 | 成功 Alert + 刷新列表 |
+| 结果待确认（W10 处置） | AdmPayoutUnknown.dc.html（f95069270f35） | 页签「结果待确认」；`needs_manual=true` 的 PAYING 单 | adminListUnknownPayouts；处置 adminResolveUnknownPayout |
+| 打款记录（单笔尝试明细） | AdmPayoutAttempts.dc.html（1101217e2cf9） | 行操作【打款记录】 | adminListPayoutAttempts |
+| 录入企业支付宝余额 | AdmPayoutBalanceEntry.dc.html（f5fa1c5e41d1） | 点【录入企业支付宝余额】 | W 录入操作（withdraw 另定名，原暂拟 adminCreateCashEntry；联盟回款已拆为 adminCreateUnionReceipt，编排 D10-538；同一写法用于微信运营账户余额） |
+| 录入校验未通过 | AdmPayoutBalanceEntryInvalid.dc.html（4fff3f2dad4f） | 必填为空、取数时间超时效或倒退 | 本地校验 + 20001 |
 | 空 / 加载中 / 出错 | 不适用（无画板；按三态写法） | — | 本地 |
 | 无权限 | 不适用 | 无 `payout.execute` 且无 `fund.view` | 页签隐藏；10403 |
 

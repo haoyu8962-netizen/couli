@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 淘宝授权说明半屏 | ProductAuthSheet-v2.dc.html（ac41612bb7ea） | openLink 返回 30101 / 30102（不带 auth_unavailable） | `data.auth_url`、`data.state`、`data.auth_methods`；说明文案取 `config.auth_tips[platform]` |
+| 淘宝授权说明半屏 | ProductAuthSheet-v2.dc.html（d7c7c4a61f32） | openLink 返回 30101 / 30102（不带 auth_unavailable） | `data.auth_url`、`data.state`、`data.auth_methods`；说明文案取 `config.auth_tips[platform]` |
 | 拼多多授权 | 不另出画板（同一版式换拼多多图标与文案，C1-14 S2） | 30111 | `data.auth_jump` |
-| 深色 | ProductAuthSheetDark.dc.html（410ac1a82aea） | 系统深色（00 D35） | 同浅色 |
+| 深色 | ProductAuthSheetDark.dc.html（0c9226b0029f） | 系统深色（00 D35） | 同浅色 |
 
 ## 2. 组件
 

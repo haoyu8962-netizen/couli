@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 提交（封禁） | Appeal.dc.html（867e969a8ca2） | risk.state=banned、没有处理中的申诉 | 本地输入；submitAppeal（target_type=account） |
-| 提交（冻结） | AppealFrozen.dc.html（c16f5816f4c9） | risk.state=frozen | 同上 |
-| 处理中（封禁 / 冻结） | AppealProgress-v2.dc.html（4ad2437f61ab）、AppealProgressFrozen-v2.dc.html（9e94939c1429） | 有处理中的申诉 | listAppeals（status、created_at）；同一时间只能有一条，再提交返回原申诉 |
-| 结果：已解除（封禁） | AppealResultLifted-v2.dc.html（251aa4ccf1d4） | 申诉撤销封禁 | listAppeals（closed_at）；淘宝绑定为 invalid 时才显示需重新完成淘宝授权一句（listUnionBindings） |
-| 结果：提现已恢复（冻结） | AppealResultLiftedFrozen-v2.dc.html（9cb0634a9e66） | 申诉解除冻结 | listAppeals |
-| 结果：维持（封禁 / 冻结） | AppealResultUpheld-v2.dc.html（e083d8b577ba）、AppealResultUpheldFrozen-v2.dc.html（367dba9c465f） | 申诉被维持 | listAppeals；可马上再申诉（不设前提），同一处罚次数用尽后不显示（见 [app-risk-notice.md](app-risk-notice.md) `RiskNoticeStates` ②） |
-| 深色（提交 / 进度） | AppealDark.dc.html（62a4eda4ba26）、AppealProgressDark.dc.html（89b821ca3740） | 系统深色 | 同上；输入框占位用次文字令牌 |
+| 提交（封禁） | Appeal.dc.html（195a7ea33bb2） | risk.state=banned、没有处理中的申诉 | 本地输入；submitAppeal（target_type=account） |
+| 提交（冻结） | AppealFrozen.dc.html（d0b59234090a） | risk.state=frozen | 同上 |
+| 处理中（封禁 / 冻结） | AppealProgress-v2.dc.html（5500dc6c061e）、AppealProgressFrozen-v2.dc.html（1ecdd1c318de） | 有处理中的申诉 | listAppeals（status、created_at）；同一时间只能有一条，再提交返回原申诉 |
+| 结果：已解除（封禁） | AppealResultLifted-v2.dc.html（6cffb9baf4a0） | 申诉撤销封禁 | listAppeals（closed_at）；淘宝绑定为 invalid 时才显示需重新完成淘宝授权一句（listUnionBindings） |
+| 结果：提现已恢复（冻结） | AppealResultLiftedFrozen-v2.dc.html（919869423b37） | 申诉解除冻结 | listAppeals |
+| 结果：维持（封禁 / 冻结） | AppealResultUpheld-v2.dc.html（e27802d9aeeb）、AppealResultUpheldFrozen-v2.dc.html（66b5dded3e67） | 申诉被维持 | listAppeals；可马上再申诉（不设前提），同一处罚次数用尽后不显示（见 [app-risk-notice.md](app-risk-notice.md) `RiskNoticeStates` ②） |
+| 深色（提交 / 进度） | AppealDark.dc.html（6cd5509c25b1）、AppealProgressDark.dc.html（95c0cbb24bdb） | 系统深色 | 同上；输入框占位用次文字令牌 |
 | 提交失败 | 不适用（无画板） | 20001 / 50001 | 轻提示，保留输入 |
 
 画板上的原因、时间与申诉内容为样例；时间写法 YYYY-MM-DD HH:mm（BR-TEXT-11，同第 2 批订单申诉）。

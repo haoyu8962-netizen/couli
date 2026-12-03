@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 待审核（转人工） | AdmWithdrawDetail.dc.html（4e55d52a231d） | `status=PENDING_REVIEW`、`review_mode=manual` | adminGetWithdrawal · 200 · example |
-| 驳回对话框 | AdmWithdrawReject.dc.html（ef320b8d193e） | 点【驳回】 | adminRejectWithdrawal |
-| 自动到账判定（两张对照） | AdmWithdrawAutoDecision.dc.html（6053736c459a） | 详情「自动到账判定」区展开，或从列表「转人工原因」进入 | `auto_decision`（BR-WDR-30 细则「可追溯」） |
-| 已通过待执行 · 银行卡通道未开通 → 手动成功 | AdmWithdrawManualEntry.dc.html（5e6a9684fec9） | `status=APPROVED`，收款方式对应通道关闭，点【手动成功】 | adminManualPaidWithdrawal |
-| 微信零钱 · 等用户确认收款 | AdmWithdrawDetailWechat.dc.html（7b7f39d6bb4f） | `status=PAYING`，通道子状态为等用户确认（BR-WDR-33 ⑥） | 同 adminGetWithdrawal；【撤销微信转账】adminCancelWechatTransfer |
+| 待审核（转人工） | AdmWithdrawDetail.dc.html（0a2d69796a59） | `status=PENDING_REVIEW`、`review_mode=manual` | adminGetWithdrawal · 200 · example |
+| 驳回对话框 | AdmWithdrawReject.dc.html（85387268a71f） | 点【驳回】 | adminRejectWithdrawal |
+| 自动到账判定（两张对照） | AdmWithdrawAutoDecision.dc.html（1d4ab9106fd4） | 详情「自动到账判定」区展开，或从列表「转人工原因」进入 | `auto_decision`（BR-WDR-30 细则「可追溯」） |
+| 已通过待执行 · 银行卡通道未开通 → 手动成功 | AdmWithdrawManualEntry.dc.html（381fde2a6b70） | `status=APPROVED`，收款方式对应通道关闭，点【手动成功】 | adminManualPaidWithdrawal |
+| 微信零钱 · 等用户确认收款 | AdmWithdrawDetailWechat.dc.html（160b4da3fe73） | `status=PAYING`，通道子状态为等用户确认（BR-WDR-33 ⑥） | 同 adminGetWithdrawal；【撤销微信转账】adminCancelWechatTransfer |
 | 其他状态（打款中 / 成功 / 驳回 / 失败）、提交中、结果 | 不适用（无画板；同一布局，按钮按状态隐藏） | — | — |
 | 加载中 / 出错 / 不存在 | 不适用（Descriptions 骨架；Result + 【重试】；40401） | — | 本地 |
 | 无权限 | 不适用 | 无 `withdraw.review` 且无 `fund.view` | 10403 |

@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 填写表单 | FindOrder-v2.dc.html（e7e3559e3f05） | 默认页签「申请找回」 | getConfig（`claim.window_days`、`help_links.claim_guide.<platform>`） |
-| 没找到可找回的订单 | FindOrderNotFound-v2.dc.html（1b64c39c8994） | 提交返回 30201（含分享单、不存在的单号） | createOrderClaim · 30201 |
-| 其他提交结果一览（证据稿） | FindOrderErrors.dc.html（926a3ea2ec59） | ①～④ 30202 各 reason；⑤ 30204；⑥ 30205；⑦ 30203；⑧ 30203.RISK_BLOCKED；⑨ 30206 | createOrderClaim 对应码 |
-| 找回记录 | FindOrderRecords-v2.dc.html（44cbb7bf2cb2） | 「找回记录」页签；提交成功后定位到新记录 | listOrderClaims · 200 · example |
-| 找回记录为空 | FindOrderRecordsEmpty.dc.html（e62f4bacad8a） | items 为空 | 同上，列表置空 |
-| 深色 | FindOrderDark.dc.html（782182a3b4bf）、FindOrderRecordsDark.dc.html（3dcf8b722120） | 系统深色（00 D35） | 同表单、记录 |
+| 填写表单 | FindOrder-v2.dc.html（0c5f3c9fc777） | 默认页签「申请找回」 | getConfig（`claim.window_days`、`help_links.claim_guide.<platform>`） |
+| 没找到可找回的订单 | FindOrderNotFound-v2.dc.html（79824844e904） | 提交返回 30201（含分享单、不存在的单号） | createOrderClaim · 30201 |
+| 其他提交结果一览（证据稿） | FindOrderErrors.dc.html（2e4b65d41f8b） | ①～④ 30202 各 reason；⑤ 30204；⑥ 30205；⑦ 30203；⑧ 30203.RISK_BLOCKED；⑨ 30206 | createOrderClaim 对应码 |
+| 找回记录 | FindOrderRecords-v2.dc.html（feb86fa48d30） | 「找回记录」页签；提交成功后定位到新记录 | listOrderClaims · 200 · example |
+| 找回记录为空 | FindOrderRecordsEmpty.dc.html（282da74aba21） | items 为空 | 同上，列表置空 |
+| 深色 | FindOrderDark.dc.html（ca6cb2d82cd0）、FindOrderRecordsDark.dc.html（3af2588c6050） | 系统深色（00 D35） | 同表单、记录 |
 | 提交中、加载、出错 | 不适用（无画板） | — | 本地；`h5.load_failed` |
 
 画板上的订单号、日期与驳回原因为样例。

@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常（已归属 · 预估） | AdmOrderDetail.dc.html（53283883bcc3） | 打开详情 | adminGetOrder · 200 · example |
-| 各状态的按钮区 | AdmOrderActionStates.dc.html（3632a1493439） | 设计说明稿：8 种状态一行一种 | — |
-| 暂停结算 / 已暂停 / 恢复结算 | AdmOrderSettleHold（243fce26daf1）/ HoldDone（9e51e2ce7c63）/ Resume（8974196755fd） | 点【暂停结算】【恢复结算】 | orders/{id}/hold、unhold；实现用详情内的 Popconfirm / 内嵌表单承载同样字段（F-ADM-05「合并进标记」，Codex 第 1 轮 #10），画板只作字段与后果说明 |
-| 指定归属（未归因）：抽屉 / 确认（已付款、已收货）/ 成功 | AdmOrderAssignUnattributed（fa1ac7750b55）/ …Confirm（802e589c64ca）/ …ConfirmReceived（60f77ba3186a）/ …Done（ed47cdb2c6b8） | `user_id` 为空时点【指定归属】 | orders/{id}/reassign（expected_user_id 空、expected_locked）· 20902 时提示已变更 |
-| 1280 窄窗 | AdmAdaptOrderDetail1280.dc.html（87dc95eb0801） | 视口 ≤ 1280 | 本地 |
+| 正常（已归属 · 预估） | AdmOrderDetail.dc.html（96ab05af89a0） | 打开详情 | adminGetOrder · 200 · example |
+| 各状态的按钮区 | AdmOrderActionStates.dc.html（ddad5586e8f8） | 设计说明稿：8 种状态一行一种 | — |
+| 暂停结算 / 已暂停 / 恢复结算 | AdmOrderSettleHold（ad94dba09e41）/ HoldDone（66119ad2b064）/ Resume（5ae823de783d） | 点【暂停结算】【恢复结算】 | orders/{id}/hold、unhold；实现用详情内的 Popconfirm / 内嵌表单承载同样字段（F-ADM-05「合并进标记」，Codex 第 1 轮 #10），画板只作字段与后果说明 |
+| 指定归属（未归因）：抽屉 / 确认（已付款、已收货）/ 成功 | AdmOrderAssignUnattributed（96459f06f7d8）/ …Confirm（a10ae40dbced）/ …ConfirmReceived（6c6cf9f0583d）/ …Done（327626da0bc1） | `user_id` 为空时点【指定归属】 | orders/{id}/reassign（expected_user_id 空、expected_locked）· 20902 时提示已变更 |
+| 1280 窄窗 | AdmAdaptOrderDetail1280.dc.html（128088c3038d） | 视口 ≤ 1280 | 本地 |
 | 加载中 / 出错 / 不存在 | 不适用（无画板） | 在途 / 5xx / 20001（订单不存在） | 本地：Skeleton、Result |
 | 无权限 | AdmOrderActionStates 末行 | 无 order.hold / order.assign | 按钮隐藏；服务端 10403 |
 

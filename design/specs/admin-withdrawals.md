@@ -11,14 +11,14 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表正常 | AdmWithdrawList.dc.html（2ac7d0122ace） | 持 `withdraw.review` 或 `fund.view` 进入 | adminListWithdrawals · 200 · example |
-| 筛选已改未应用 | AdmWithdrawListFilterDraft.dc.html（cfb0cfabf00f） | 改了筛选控件、未点【查询】 | 本地：表单脏状态 |
-| 筛选已应用 | AdmWithdrawListFilterApplied.dc.html（21ba428a5b45） | 点【查询】后 | 同上接口，带新参数；已选项清空 |
-| 批量通过确认 | AdmWithdrawBatchApprove.dc.html（f9a4adb6ad1f） | 勾选后点【批量通过】 | adminBatchApproveWithdrawals（预览为本地按状态分组） |
-| 批量手动打款 | AdmWithdrawManualBatch.dc.html（126414a8fdf8） | 勾选后点【批量手动打款】 | 模板下载 / 导入预览本地校验；提交 adminBatchManualPaid |
-| 自动到账设置 | AdmWithdrawAutoSettings.dc.html（de60f79a4925） | 页签「自动到账设置」 | adminGetAutoPayoutSettings · 200；保存 adminUpdateAutoPayoutSettings |
-| 1280 窄窗 | AdmAdaptWithdrawList1280.dc.html（244e9dbabce1） | 视口 ≤ 1280 | 本地 |
-| 720 宽（200% 缩放） | AdmAdaptWithdrawList720.dc.html（33388a9511fa） | 视口 < 1280 或 200% 字号 | 本地 |
+| 列表正常 | AdmWithdrawList.dc.html（2b326dedc37a） | 持 `withdraw.review` 或 `fund.view` 进入 | adminListWithdrawals · 200 · example |
+| 筛选已改未应用 | AdmWithdrawListFilterDraft.dc.html（39a5ae2fe593） | 改了筛选控件、未点【查询】 | 本地：表单脏状态 |
+| 筛选已应用 | AdmWithdrawListFilterApplied.dc.html（bf239451d85b） | 点【查询】后 | 同上接口，带新参数；已选项清空 |
+| 批量通过确认 | AdmWithdrawBatchApprove.dc.html（0449ce4d809d） | 勾选后点【批量通过】 | adminBatchApproveWithdrawals（预览为本地按状态分组） |
+| 批量手动打款 | AdmWithdrawManualBatch.dc.html（6ee4e6cf34a6） | 勾选后点【批量手动打款】 | 模板下载 / 导入预览本地校验；提交 adminBatchManualPaid |
+| 自动到账设置 | AdmWithdrawAutoSettings.dc.html（09074dd1194d） | 页签「自动到账设置」 | adminGetAutoPayoutSettings · 200；保存 adminUpdateAutoPayoutSettings |
+| 1280 窄窗 | AdmAdaptWithdrawList1280.dc.html（5adb09595914） | 视口 ≤ 1280 | 本地 |
+| 720 宽（200% 缩放） | AdmAdaptWithdrawList720.dc.html（ffddb67afc09） | 视口 < 1280 或 200% 字号 | 本地 |
 | 空 / 加载中 / 出错 | 不适用（无画板；按 AdmUsersStates 的三态写法） | 无结果 / 在途 / 失败 | 同上置空 / 本地 |
 | 无权限 | 不适用 | 无 `withdraw.review` 且无 `fund.view` | 菜单隐藏；10403 |
 

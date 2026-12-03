@@ -11,11 +11,11 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 全部平台（本月） | Earnings-v2.dc.html（e9ba66bd9739） | 进入页面，不带 platform | getEarningsSummary · 200 · example |
-| 按平台筛选 | EarningsPlatform-v2.dc.html（174279b9b2c7） | 选中某平台胶囊（只筛自购、分享两栏） | getEarningsSummary（platform=taobao 等） |
-| 没有收益 | EarningsEmpty-v2.dc.html（b89225356690） | 各期间全为 0（不做整页空态，BR-FUND-25 细则「没有收益时」） | 同上，各项为 0 |
-| 指标说明 | EarningsMetricNote-v2.dc.html（5485ffd51a49） | 点指标旁问号 | 本地 |
-| 深色 | EarningsDark.dc.html（3d17b69efb5a） | 系统深色（00 D35） | 同全部平台 |
+| 全部平台（本月） | Earnings-v2.dc.html（6ad3692a1b45） | 进入页面，不带 platform | getEarningsSummary · 200 · example |
+| 按平台筛选 | EarningsPlatform-v2.dc.html（abc8e9275bf3） | 选中某平台胶囊（只筛自购、分享两栏） | getEarningsSummary（platform=taobao 等） |
+| 没有收益 | EarningsEmpty-v2.dc.html（109b7d4ea307） | 各期间全为 0（不做整页空态，BR-FUND-25 细则「没有收益时」） | 同上，各项为 0 |
+| 指标说明 | EarningsMetricNote-v2.dc.html（f94c86ecadf1） | 点指标旁问号 | 本地 |
+| 深色 | EarningsDark.dc.html（4c0b22e47ee5） | 系统深色（00 D35） | 同全部平台 |
 | 今日 / 昨日 / 上月、邀请栏关闭、已结算为负 | 不另出（版式同上，README 第 1 节） | 切期间；referral 为 null；credited_fen < 0 | 同上 |
 | 看板关闭 | 不适用 | 总开关关闭 | 30701（入口本应已隐藏） |
 | 加载、出错 | 不适用（无画板；按 H5 三态） | — | 本地；`h5.load_failed` |

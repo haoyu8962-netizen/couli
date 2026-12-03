@@ -11,10 +11,10 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 空输入框（各页顶栏） | 任一后台画板顶栏，如 AdmDashboard.dc.html（3718723d5323） | 页面加载 | 本地 |
-| 多命中候选 | AdmSearchMulti.dc.html（39ed7d2ee07e） | 回车后 `items.length > 1` | adminSearch · 200 · example |
+| 空输入框（各页顶栏） | 任一后台画板顶栏，如 AdmDashboard.dc.html（5ac285f8fdee） | 页面加载 | 本地 |
+| 多命中候选 | AdmSearchMulti.dc.html（2f964b761602） | 回车后 `items.length > 1` | adminSearch · 200 · example |
 | 单命中 | 不适用（直接跳转） | `items.length == 1` | 同上 |
-| 无命中 | AdmSearchNoHit.dc.html（226c89429f99） | `items` 为空 | 同上，items 置空；无权限时的表现按 BR-ID-34 细则「一框搜」 |
+| 无命中 | AdmSearchNoHit.dc.html（79a4d337c817） | `items` 为空 | 同上，items 置空；无权限时的表现按 BR-ID-34 细则「一框搜」 |
 | 加载中 | 不适用 | 请求在途 | 本地：Input.Search loading |
 | 出错 | 不适用 | 网络 / 5xx | 本地：message.error + 保留输入 |
 

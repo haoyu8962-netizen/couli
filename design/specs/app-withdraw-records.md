@@ -11,17 +11,17 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表 | WithdrawRecords-v2.dc.html（cf01250a9203） | 有记录；收起行的「未通过」「打款未成功」都带原因 | listWithdrawals · 200 · example |
-| 审核中详情（提交成功后） | WithdrawRecordsPending-v2.dc.html（54c438899928） | PENDING_REVIEW、review_mode=manual、未到审核期限 | getWithdrawal · 200 · example |
-| 审核超时 | WithdrawRecordsReviewOverdue-v2.dc.html（7f5a7afbd5fa） | 人工审核已过审核期限 | 同上 |
-| 自动判定中、自动到账等待 | WithdrawRecordsAutoDeciding-v2.dc.html（bd02a3bebdfa）、WithdrawRecordsAutoWaiting-v2.dc.html（e6fdc88d7fa1） | review_mode 未定或 auto | 同上 |
-| 支付宝处理中、到账延迟 | WithdrawRecordsPaying-v2.dc.html（358b5b21a0b5）、WithdrawRecordsDelayed-v2.dc.html（667784386893） | PAYING 未超过 BR-WDR-25 的时限；超过时限或转人工核实 | 同上 |
-| 已到账详情 | WithdrawRecordsPaid-v2.dc.html（c0b9ef897858） | PAID_API / PAID_MANUAL；交易流水号可复制 | getWithdrawal（channel_order_id） |
-| 打款未成功（账号类） | WithdrawRecordsFailed-v2.dc.html（54118c4372a1） | FAILED，fail_action 为修改收款账号 | 同上 |
-| 微信零钱待确认、超时 | WithdrawRecordsWechatConfirm-v2.dc.html（5ce143522bb8）、WithdrawRecordsWechatTimeout-v2.dc.html（1370a40a1c78） | 微信零钱单等用户确认收款；过确认截止后撤销 | 同上（通道开启后） |
-| 空 | WithdrawRecordsEmpty.dc.html（466c0c5432b7） | items 为空 | 同上，列表置空 |
-| 状态一览、其他结果一览（证据稿） | WithdrawRecordsStates-v2.dc.html（772af712d717）、WithdrawRecordsMore.dc.html（d4c9e8f21e97） | ①～⑰ 各状态分支；代扣个税、线下转账、扣回驳回、人工驳回原因、未知状态 | 同上 |
-| 深色 | WithdrawRecordsDark.dc.html（df8977f3cae2） | 系统深色（00 D35） | 同已到账详情 |
+| 列表 | WithdrawRecords-v2.dc.html（e16c140a07a2） | 有记录；收起行的「未通过」「打款未成功」都带原因 | listWithdrawals · 200 · example |
+| 审核中详情（提交成功后） | WithdrawRecordsPending-v2.dc.html（7832f16a6a77） | PENDING_REVIEW、review_mode=manual、未到审核期限 | getWithdrawal · 200 · example |
+| 审核超时 | WithdrawRecordsReviewOverdue-v2.dc.html（54e1d88b414e） | 人工审核已过审核期限 | 同上 |
+| 自动判定中、自动到账等待 | WithdrawRecordsAutoDeciding-v2.dc.html（2a357f03a722）、WithdrawRecordsAutoWaiting-v2.dc.html（8a39196dce68） | review_mode 未定或 auto | 同上 |
+| 支付宝处理中、到账延迟 | WithdrawRecordsPaying-v2.dc.html（9b7802b5ac3b）、WithdrawRecordsDelayed-v2.dc.html（b7f1f176a6eb） | PAYING 未超过 BR-WDR-25 的时限；超过时限或转人工核实 | 同上 |
+| 已到账详情 | WithdrawRecordsPaid-v2.dc.html（b6619ee1d6c3） | PAID_API / PAID_MANUAL；交易流水号可复制 | getWithdrawal（channel_order_id） |
+| 打款未成功（账号类） | WithdrawRecordsFailed-v2.dc.html（e1b023557549） | FAILED，fail_action 为修改收款账号 | 同上 |
+| 微信零钱待确认、超时 | WithdrawRecordsWechatConfirm-v2.dc.html（e68c6d541f2c）、WithdrawRecordsWechatTimeout-v2.dc.html（f3e9ac2d802d） | 微信零钱单等用户确认收款；过确认截止后撤销 | 同上（通道开启后） |
+| 空 | WithdrawRecordsEmpty.dc.html（861393e0c720） | items 为空 | 同上，列表置空 |
+| 状态一览、其他结果一览（证据稿） | WithdrawRecordsStates-v2.dc.html（6d9f8c2aa74f）、WithdrawRecordsMore.dc.html（d6bc37f63ba5） | ①～⑰ 各状态分支；代扣个税、线下转账、扣回驳回、人工驳回原因、未知状态 | 同上 |
+| 深色 | WithdrawRecordsDark.dc.html（c36632542135） | 系统深色（00 D35） | 同已到账详情 |
 | 单号不是本人或不存在 | 不适用 | 带 withdrawal_id 打开 | getWithdrawal · 30701 → 只显示列表 |
 
 画板上的金额、时间、流水号与收款账号（只用脱敏写法）均为样例。

@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 平台资金台账 | AdmFundLedger.dc.html（f60abba6f181） | 持 `fund.view` 进入 | adminGetFundLedger（概览）、listAdminAssetSnapshots（按日台账）、adminListUnionReceipts（联盟回款记录）· 200 · example（编排 D10-538 拆分） |
-| 资金看板 | AdmReportFunds.dc.html（d7957c385f84） | 持 `fund.view` 进入报表「资金看板」页签 | adminGetFundsReport · 200 · example |
-| 录入企业支付宝余额 / 录入联盟回款 | 不适用（无独立画板；对话框同 AdmPayoutBalanceEntry.dc.html（402d13ce3293）写法，见 [admin-payouts.md](admin-payouts.md) §2） | 点【录入…】 | 联盟回款 adminCreateUnionReceipt（CT-24zh）；企业支付宝余额 W 的录入操作由 withdraw 另定（原暂拟 adminCreateCashEntry） |
+| 平台资金台账 | AdmFundLedger.dc.html（3b19bb0c9d05） | 持 `fund.view` 进入 | adminGetFundLedger（概览）、listAdminAssetSnapshots（按日台账）、adminListUnionReceipts（联盟回款记录）· 200 · example（编排 D10-538 拆分） |
+| 资金看板 | AdmReportFunds.dc.html（27e8a5ccb4f3） | 持 `fund.view` 进入报表「资金看板」页签 | adminGetFundsReport · 200 · example |
+| 录入企业支付宝余额 / 录入联盟回款 | 不适用（无独立画板；对话框同 AdmPayoutBalanceEntry.dc.html（f5fa1c5e41d1）写法，见 [admin-payouts.md](admin-payouts.md) §2） | 点【录入…】 | 联盟回款 adminCreateUnionReceipt（CT-24zh）；企业支付宝余额 W 的录入操作由 withdraw 另定（原暂拟 adminCreateCashEntry） |
 | 空 / 加载中 / 出错 | 不适用（无画板；Card 骨架；Result + 【重试】） | — | 本地 |
 | 无权限 | 不适用 | 无 `fund.view` | 菜单隐藏；资金看板页签不渲染（04 §11.1 `fund.view` 备注）；10403 |
 

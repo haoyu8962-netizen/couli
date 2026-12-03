@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | WebPage.dc.html（8462e7f48f77） | 白名单 origin 加载完成 | `/v1/config.bridge_origins`、`h5_base_url`、`h5_release` |
-| 加载中 | WebPageLoading.dc.html（1be4a2650b67） | 首屏未完成 | 本地骨架 |
-| 加载失败 | WebPageError.dc.html（d9be49c55f09） | 加载失败或白屏检测命中（F-H5-04） | 本地；【重试】重新加载 |
-| 页面维护中 | WebPageMaintenance.dc.html（d093e9ad2b39） | 页面级开关 `h5.route.<page>.enabled=false` | getConfig · features.flags；原生直接显示维护页，不加载 H5（03 §8.3） |
-| 通用：加载失败重试 | StateLoadFailed.dc.html（aea7c5d30a24） | 原生页列表或详情请求失败 | 表 A 50001 / 5xxxx |
-| 通用：网络错误 | StateNetworkError.dc.html（022db8798446） | 无网络 | 本地网络状态（断网没有错误码） |
+| 正常 | WebPage.dc.html（374ef56042d4） | 白名单 origin 加载完成 | `/v1/config.bridge_origins`、`h5_base_url`、`h5_release` |
+| 加载中 | WebPageLoading.dc.html（dd4637bda0ac） | 首屏未完成 | 本地骨架 |
+| 加载失败 | WebPageError.dc.html（2acf0a6c141a） | 加载失败或白屏检测命中（F-H5-04） | 本地；【重试】重新加载 |
+| 页面维护中 | WebPageMaintenance.dc.html（ff02111037b3） | 页面级开关 `h5.route.<page>.enabled=false` | getConfig · features.flags；原生直接显示维护页，不加载 H5（03 §8.3） |
+| 通用：加载失败重试 | StateLoadFailed.dc.html（51a3fe3f7729） | 原生页列表或详情请求失败 | 表 A 50001 / 5xxxx |
+| 通用：网络错误 | StateNetworkError.dc.html（e8acc440f144） | 无网络 | 本地网络状态（断网没有错误码） |
 
 ## 2. 组件
 

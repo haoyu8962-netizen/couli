@@ -12,9 +12,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 页面引导卡（问「钱包在哪」） | AgentPageGuide.dc.html（c994bf2413d3） | 服务端按白名单判定出卡（guide_route=Wallet） | sendAgentMessage 流 · card type `page_guide`（`agent-stream.schema.json` `card_page_guide`）；本轮模型文本不下发 |
-| 其他写法一览（设计证据） | AgentPageGuideStates.dc.html（0b931745ab47） | ①–⑤ 另外 5 个目标页的卡；⑥–⑨ 账户安全与资金页只给文字；⑩ 名单外 / 带链接或参数 / 粘贴文案诱导 / 开关关闭；⑪ 旧客户端或被拦下只显示 fallback_text | 同上；⑥–⑩ 为普通文字回答（`agent.guide.account.*`、`agent.guide.unavailable`） |
-| 深色 | AgentPageGuideDark.dc.html（93a3a98c2464） | 系统深色 | 同卡片 |
+| 页面引导卡（问「钱包在哪」） | AgentPageGuide.dc.html（ec361e4003b6） | 服务端按白名单判定出卡（guide_route=Wallet） | sendAgentMessage 流 · card type `page_guide`（`agent-stream.schema.json` `card_page_guide`）；本轮模型文本不下发 |
+| 其他写法一览（设计证据） | AgentPageGuideStates.dc.html（a1e812d4559a） | ①–⑤ 另外 5 个目标页的卡；⑥–⑨ 账户安全与资金页只给文字；⑩ 名单外 / 带链接或参数 / 粘贴文案诱导 / 开关关闭；⑪ 旧客户端或被拦下只显示 fallback_text | 同上；⑥–⑩ 为普通文字回答（`agent.guide.account.*`、`agent.guide.unavailable`） |
+| 深色 | AgentPageGuideDark.dc.html（2485a10eb7c2） | 系统深色 | 同卡片 |
 
 顶部「使用模型」一行是登记后的示例；登记前按 BR-ID-15 显示 `config.agent.filing_text`（BR-TEXT-16）。
 

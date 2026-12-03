@@ -11,14 +11,14 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 已登录（内测版 / 公开版） | Main-v3.dc.html（2ab2d11a402a）、MainRankEntry-v3.dc.html（a9488b8617ae） | 已登录；公开版金刚区配置了热销榜入口 | getPage（page_key=home）· 200；卡片形状 `contracts/home-schema.json` |
-| 游客 | HomeGuest-v3.dc.html（2e75bc1fbdf9） | 未登录 | 同上；「订单没显示怎么办」卡按 condition.login 只对已登录下发（03 §6.1）；顶部价值卡见 §7 |
-| 首页弹窗（Lottie / 静态兜底） | MainPopup-v3.dc.html（09e41d992abc）、MainPopupStatic.dc.html（e260d467f340） | 配置有 popup 卡且命中人群、次数、时段（F-HOME-08）；兜底图在动效加载失败、网速慢、系统减弱动态效果时（BR-TEXT-26） | popup 卡；动效字段见 §7 |
-| 剪贴板首次用途说明（2026-10-30 停用，不实现） | HomeClipboardConsent-v3.dc.html（8f6ee27ab7ae） | 未看过用途说明时首次点【粘贴】或开启自动识别（BR-ID-16 细则「首次用途说明弹层」） | recordConsent（BR-ID-12） |
-| 识别到商品弹卡 | HomeClipboardCard-v3.dc.html（87ca6a98d539） | 自动识别或手动粘贴得到商品（BR-ID-16） | parseInput · 200 · ParseInputOk |
-| 识别其他结果 ①～⑥ | HomeClipboardResults-v3.dc.html（8a1e3eb16be4） | ① 识别不了 ② 已下架 ③ 暂无返利 ④ 查不到价格 ⑤ 网络失败 ⑥ 线报素材 | ① 30132 ② availability=off_shelf ③ rebate_basis=no_rebate、不带 tlj、no_rebate_cause 为空 ④ 查不到价格结果（BR-PRICE-01 / 10）⑤ 本地 ⑥ F-CLIP-04 |
-| 识别到邀请码提示条 | HomeClipboardInvite-v3.dc.html（39453277db9c） | 未命中商品、命中邀请口令（BR-INV-04 ③；游客或可补填的已登录用户，稿画游客） | 本地识别；点【绑定】的去向按 BR-INV-04 细则，已登录确认后调 bindInviter |
-| 深色 | MainDark-v3.dc.html（d208bbdc84a5）、HomeClipboardCardDark-v3.dc.html（a6c2e00b4343）、MainPopupDark.dc.html（467782a4c301） | 系统深色（00 D35） | 同浅色 |
+| 已登录（内测版 / 公开版） | Main-v3.dc.html（300045b9886a）、MainRankEntry-v3.dc.html（61b521438803） | 已登录；公开版金刚区配置了热销榜入口 | getPage（page_key=home）· 200；卡片形状 `contracts/home-schema.json` |
+| 游客 | HomeGuest-v3.dc.html（753f993d8bee） | 未登录 | 同上；「订单没显示怎么办」卡按 condition.login 只对已登录下发（03 §6.1）；顶部价值卡见 §7 |
+| 首页弹窗（Lottie / 静态兜底） | MainPopup-v3.dc.html（1c6f429424a7）、MainPopupStatic.dc.html（bbabcd3cb52a） | 配置有 popup 卡且命中人群、次数、时段（F-HOME-08）；兜底图在动效加载失败、网速慢、系统减弱动态效果时（BR-TEXT-26） | popup 卡；动效字段见 §7 |
+| 剪贴板首次用途说明（2026-10-30 停用，不实现） | HomeClipboardConsent-v3.dc.html（b043c0c43f6e） | 未看过用途说明时首次点【粘贴】或开启自动识别（BR-ID-16 细则「首次用途说明弹层」） | recordConsent（BR-ID-12） |
+| 识别到商品弹卡 | HomeClipboardCard-v3.dc.html（fd4d3ee5cc55） | 自动识别或手动粘贴得到商品（BR-ID-16） | parseInput · 200 · ParseInputOk |
+| 识别其他结果 ①～⑥ | HomeClipboardResults-v3.dc.html（1db0d0f54c50） | ① 识别不了 ② 已下架 ③ 暂无返利 ④ 查不到价格 ⑤ 网络失败 ⑥ 线报素材 | ① 30132 ② availability=off_shelf ③ rebate_basis=no_rebate、不带 tlj、no_rebate_cause 为空 ④ 查不到价格结果（BR-PRICE-01 / 10）⑤ 本地 ⑥ F-CLIP-04 |
+| 识别到邀请码提示条 | HomeClipboardInvite-v3.dc.html（819cbdda4af1） | 未命中商品、命中邀请口令（BR-INV-04 ③；游客或可补填的已登录用户，稿画游客） | 本地识别；点【绑定】的去向按 BR-INV-04 细则，已登录确认后调 bindInviter |
+| 深色 | MainDark-v3.dc.html（1ff11ef16df4）、HomeClipboardCardDark-v3.dc.html（a462e2f80d2f）、MainPopupDark.dc.html（87ab7733e14b） | 系统深色（00 D35） | 同浅色 |
 
 画板上的商品、价格、返利、邀请码均为样例数据。首页加载兜底无专用画板（三级兜底，F-HOME-04）。
 

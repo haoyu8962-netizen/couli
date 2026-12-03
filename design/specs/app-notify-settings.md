@@ -11,10 +11,10 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 系统通知已关闭 | NotifySettings.dc.html（078b68c7a982） | 系统权限被拒或关闭 | 本地：系统通知权限；getNotificationSettings · service_push |
-| 系统通知已开启 | NotifySettingsOn.dc.html（8fac5337de42） | 系统权限已允许 | 同上；没有权限提示条 |
-| iOS 从未申请过 | NotifySettingsNotAsked.dc.html（03b8c6b8eea1） | iOS 权限状态为「未决定」 | 本地；只给中性提示，不给按钮、不在本页申请（首次申请只在待跟单卡，BR-ID-13 细则） |
-| 深色 | NotifySettingsDark.dc.html（0a70a74ac8f1） | 系统深色 | 同已关闭 |
+| 系统通知已关闭 | NotifySettings.dc.html（de0f3525c84d） | 系统权限被拒或关闭 | 本地：系统通知权限；getNotificationSettings · service_push |
+| 系统通知已开启 | NotifySettingsOn.dc.html（87f1cd86aac4） | 系统权限已允许 | 同上；没有权限提示条 |
+| iOS 从未申请过 | NotifySettingsNotAsked.dc.html（75f9d2d832f9） | iOS 权限状态为「未决定」 | 本地；只给中性提示，不给按钮、不在本页申请（首次申请只在待跟单卡，BR-ID-13 细则） |
+| 深色 | NotifySettingsDark.dc.html（3007df59a80e） | 系统深色 | 同已关闭 |
 | 保存失败 | 不适用（无画板） | update 失败 | 开关回到原值并轻提示 50001 |
 
 ## 2. 组件

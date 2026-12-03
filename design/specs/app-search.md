@@ -11,16 +11,16 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 输入页 | SearchTyping-v2.dc.html（4ae3fa29b07d） | 聚焦未输入 | 本地搜索历史（F-PROD-03）；热词、直达来自后台配置（见 §7） |
-| 结果正常 | Search-v2.dc.html（883c38a8fdc8） | 有结果 | searchProducts · 200 · SearchProductsOk |
-| 从类目进入 | SearchCategory-v2.dc.html（022228a8cd6b） | 首页类目入口 | 同上 |
-| 价格区间筛选 | SearchFilterPrice-v2.dc.html（fd0c24eeb3e2） | 打开筛选 | 同上，`price_min_fen` / `price_max_fen` |
-| 空结果 | SearchEmpty-v2.dc.html（b4c98000f13a） | items 为空 | 同上，items 置空、带 `fallback_items`（F-PROD-04） |
-| 口径说明半屏 | SearchDisclaimerNote-v2.dc.html（45ba17491ab6） | 点卡片口径按钮 | 本地 |
-| 加载中 | SearchLoading.dc.html（aab428a63c88） | 请求在途 | 本地：骨架 |
-| 搜索暂不可用 | SearchError.dc.html（cd2cd5ef2f74） | 联盟失败且无可用缓存 | 50304（`data.platform`） |
-| 三家搜索都关闭 | SearchDisabled.dc.html（67bb06995d45） | 三家 `search.enabled.<platform>` 都关 | 50304，`data.reason=search_disabled` |
-| 深色 | SearchTypingDark.dc.html（5214684aae5b）、SearchDark.dc.html（3f921e438b1d） | 系统深色（00 D35） | 同浅色 |
+| 输入页 | SearchTyping-v2.dc.html（29dd9635461d） | 聚焦未输入 | 本地搜索历史（F-PROD-03）；热词、直达来自后台配置（见 §7） |
+| 结果正常 | Search-v2.dc.html（402796f6cb95） | 有结果 | searchProducts · 200 · SearchProductsOk |
+| 从类目进入 | SearchCategory-v2.dc.html（9c5ad3b4447e） | 首页类目入口 | 同上 |
+| 价格区间筛选 | SearchFilterPrice-v2.dc.html（9d8de89a5396） | 打开筛选 | 同上，`price_min_fen` / `price_max_fen` |
+| 空结果 | SearchEmpty-v2.dc.html（cb4c74f17080） | items 为空 | 同上，items 置空、带 `fallback_items`（F-PROD-04） |
+| 口径说明半屏 | SearchDisclaimerNote-v2.dc.html（f2d9efb27c22） | 点卡片口径按钮 | 本地 |
+| 加载中 | SearchLoading.dc.html（5f0eb0c49ac7） | 请求在途 | 本地：骨架 |
+| 搜索暂不可用 | SearchError.dc.html（055855a982f9） | 联盟失败且无可用缓存 | 50304（`data.platform`） |
+| 三家搜索都关闭 | SearchDisabled.dc.html（2d976b56e954） | 三家 `search.enabled.<platform>` 都关 | 50304，`data.reason=search_disabled` |
+| 深色 | SearchTypingDark.dc.html（9bc5e20d791b）、SearchDark.dc.html（e615f24ac771） | 系统深色（00 D35） | 同浅色 |
 
 画板上的商品、价格、返利、热词均为样例数据。
 

@@ -11,13 +11,13 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 主态 | PrivacyCenter.dc.html（4d60cd5f4c7c） | 已同意隐私政策（游客或已登录） | 本地：个性化开关、各系统权限状态（只列本端实际会申请的权限） |
-| 基本模式（只读） | PrivacyCenterBasic-v2.dc.html（a7745af326cc） | 未同意隐私政策 | 本地；【撤回同意】处改为【开启完整功能】 |
-| 撤回同意确认 | PrivacyCenterWithdraw.dc.html（903bc26faeb6） | 点【撤回同意】 | 确认后 recordConsent（type=privacy，accepted=false，设备级）→ 退出登录进基本模式 |
-| 从强更页进入 | PrivacyCenterForceUpdate.dc.html（2def87c570a3） | `ForceUpdate` 点「隐私政策」 | 本地；只留隐私政策、用户协议、两份清单与【撤回同意】，返回回强更页 |
-| 个人信息收集清单 | PrivacyCollectList-v2.dc.html（01468077a062） | 点「个人信息收集清单」 | H5 正文（版式稿，正文待法务定稿） |
-| 第三方共享清单 | PrivacyShareList-v2.dc.html（6a1059851bad） | 点「第三方共享清单」 | `Agreement` type=sdk_list（版式稿，正文待法务定稿） |
-| 深色 | PrivacyCenterDark.dc.html（64049c0d2da3） | 系统深色 | 同主态 |
+| 主态 | PrivacyCenter.dc.html（b9c1800686f6） | 已同意隐私政策（游客或已登录） | 本地：个性化开关、各系统权限状态（只列本端实际会申请的权限） |
+| 基本模式（只读） | PrivacyCenterBasic-v2.dc.html（57f28d9134b0） | 未同意隐私政策 | 本地；【撤回同意】处改为【开启完整功能】 |
+| 撤回同意确认 | PrivacyCenterWithdraw.dc.html（c581987ee11e） | 点【撤回同意】 | 确认后 recordConsent（type=privacy，accepted=false，设备级）→ 退出登录进基本模式 |
+| 从强更页进入 | PrivacyCenterForceUpdate.dc.html（aa6413cd5924） | `ForceUpdate` 点「隐私政策」 | 本地；只留隐私政策、用户协议、两份清单与【撤回同意】，返回回强更页 |
+| 个人信息收集清单 | PrivacyCollectList-v2.dc.html（7e5ca9b1d68f） | 点「个人信息收集清单」 | H5 正文（版式稿，正文待法务定稿） |
+| 第三方共享清单 | PrivacyShareList-v2.dc.html（421aaaed57f1） | 点「第三方共享清单」 | `Agreement` type=sdk_list（版式稿，正文待法务定稿） |
+| 深色 | PrivacyCenterDark.dc.html（c1a41ee0f346） | 系统深色 | 同主态 |
 
 ## 2. 组件
 

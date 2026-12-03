@@ -11,17 +11,17 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | Wallet.dc.html（39420611de0a） | 进入页面 | getWalletSummary · 200 · example |
-| 有冻结中 | WalletFrozen.dc.html（d683bb4b078e） | frozen_fen > 0 | 同上 |
-| 待抵扣，【提现】置灰 | WalletNegative-v2.dc.html（ae0f3613fd5b） | negative_fen > 0 | 同上；置灰说明 `error.30302` |
-| 风控冻结，【提现】可点 | WalletRiskFrozen-v2.dc.html（92f868009ea9） | risk_paused_reason 非空 | getWalletSummary；frozen_until 取 getMe（04 §6.1） |
-| 风控冻结时点【提现】 | WalletRiskFrozenTap.dc.html（7d3b9c66dda3） | 点【提现】，getWithdrawRules 返回 block_code 30303、block_reason account_frozen | getWithdrawRules · 200；留在本页出轻提示 |
-| 其他状态一览（证据稿） | WalletStates.dc.html（ca3762283157） | ① withdraw_enabled=false；② 冻结无期限；③～⑤ next_credit_period 为空、credit_overdue=true、pending_credit_paused_fen > 0 | getWalletSummary；① 文案 `error.30306` |
-| 金额隐藏 | WalletHidden.dc.html（ae2774deea9b） | 本机偏好开启（与「我的」、订单页共用） | 本地 |
-| 收益看板入口（公开版） | WalletEarningsEntry.dc.html（1e89481e8ebe） | `features.earnings.dashboard.visible` 为真 | getConfig |
-| 断网显示上次数据 | WalletStale.dc.html（57a01df4654b） | 请求失败且本机有上次数据 | 本地缓存 |
-| 三个问号说明 | WalletNoteEstimate.dc.html（306ddd4a1455）、WalletNoteFrozen.dc.html（d3cb96cbbb60）、WalletNotePaused.dc.html（dbda4217e9ad） | 点「预估收益」「冻结中」「暂缓入账」旁问号 | 本地 |
-| 深色 | WalletDark.dc.html（f56890ac6f5c） | 系统深色（00 D35） | 同正常 |
+| 正常 | Wallet.dc.html（eb580728ad54） | 进入页面 | getWalletSummary · 200 · example |
+| 有冻结中 | WalletFrozen.dc.html（9e22c824aae6） | frozen_fen > 0 | 同上 |
+| 待抵扣，【提现】置灰 | WalletNegative-v2.dc.html（8f64409ee5c3） | negative_fen > 0 | 同上；置灰说明 `error.30302` |
+| 风控冻结，【提现】可点 | WalletRiskFrozen-v2.dc.html（0ab753290650） | risk_paused_reason 非空 | getWalletSummary；frozen_until 取 getMe（04 §6.1） |
+| 风控冻结时点【提现】 | WalletRiskFrozenTap.dc.html（122a94ee0087） | 点【提现】，getWithdrawRules 返回 block_code 30303、block_reason account_frozen | getWithdrawRules · 200；留在本页出轻提示 |
+| 其他状态一览（证据稿） | WalletStates.dc.html（6c3991c07ea8） | ① withdraw_enabled=false；② 冻结无期限；③～⑤ next_credit_period 为空、credit_overdue=true、pending_credit_paused_fen > 0 | getWalletSummary；① 文案 `error.30306` |
+| 金额隐藏 | WalletHidden.dc.html（ebb36feace15） | 本机偏好开启（与「我的」、订单页共用） | 本地 |
+| 收益看板入口（公开版） | WalletEarningsEntry.dc.html（a9f0f8eb5d1f） | `features.earnings.dashboard.visible` 为真 | getConfig |
+| 断网显示上次数据 | WalletStale.dc.html（571c3a2243bd） | 请求失败且本机有上次数据 | 本地缓存 |
+| 三个问号说明 | WalletNoteEstimate.dc.html（6d6cca86d5b9）、WalletNoteFrozen.dc.html（890967edffbe）、WalletNotePaused.dc.html（9dee501dbc2f） | 点「预估收益」「冻结中」「暂缓入账」旁问号 | 本地 |
+| 深色 | WalletDark.dc.html（a1ad89c383fe） | 系统深色（00 D35） | 同正常 |
 | 加载、无缓存时出错 | 不适用（无画板；按 Skeleton / ErrorState） | — | 本地 |
 
 画板上的金额、月份、冻结原因与到期时间均为样例（`couli-runs/design-hifi/sample-data.md` §12）。

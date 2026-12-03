@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | AuthManage-v2.dc.html（6ec2c5069bca） | 进页 | listUnionBindings · 200（items[].platform、status）；样例为淘宝已授权、拼多多未授权 |
-| 淘宝返利被停用 | AuthManageBlocked-v2.dc.html（574ac747fe2d） | 该平台被停用 | listUnionBindings；不给【去授权】，给【联系客服】（表 A 30153） |
-| 其他结果一览（设计证据） | AuthManageStates.dc.html（15de53bd2b70） | ① 授权完成回来刷新；② 站长授权暂不可用；③ 30151 | ① listUnionBindings；② getUnionAuthUrl · 30101 / 30102 reason=auth_unavailable（不拉起授权、不外跳）；③ bindUnion · 30151（保持未授权） |
-| 深色 | AuthManageDark.dc.html（6d723fa682b2） | 系统深色 | 同正常；平台图标按图片处理 |
+| 正常 | AuthManage-v2.dc.html（27895b9a387e） | 进页 | listUnionBindings · 200（items[].platform、status）；样例为淘宝已授权、拼多多未授权 |
+| 淘宝返利被停用 | AuthManageBlocked-v2.dc.html（b02f974f1acf） | 该平台被停用 | listUnionBindings；不给【去授权】，给【联系客服】（表 A 30153） |
+| 其他结果一览（设计证据） | AuthManageStates.dc.html（cf4f7c368755） | ① 授权完成回来刷新；② 站长授权暂不可用；③ 30151 | ① listUnionBindings；② getUnionAuthUrl · 30101 / 30102 reason=auth_unavailable（不拉起授权、不外跳）；③ bindUnion · 30151（保持未授权） |
+| 深色 | AuthManageDark.dc.html（11247c64a9e4） | 系统深色 | 同正常；平台图标按图片处理 |
 | 授权中途取消 | 不适用（无画板） | 用户取消或未完成 | 保持「未授权」，不另提示（BR-ID-18） |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | 请求失败 / 无网络 | 50001；本地 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | 请求失败 / 无网络 | 50001；本地 |
 
 ## 2. 组件
 

@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 列表正常 | AdmClaims.dc.html（1c0db82aebe6） | 持 `order.claim` | adminListClaims · 200 · example |
-| 列表空 / 加载中 / 出错 | AdmClaimsStates.dc.html（65e5cb768059） | 无结果 / 在途 / 失败 | 同上置空 / 本地 |
-| 审核页 | AdmClaimReview.dc.html（6af101e473e5） | 点【审核】 | adminGetClaim · 200；画板上的驳回原因编码为示意，不是 `claim_reject_reason` 的取值 |
+| 列表正常 | AdmClaims.dc.html（fad2d12b6f12） | 持 `order.claim` | adminListClaims · 200 · example |
+| 列表空 / 加载中 / 出错 | AdmClaimsStates.dc.html（4a623149f9ea） | 无结果 / 在途 / 失败 | 同上置空 / 本地 |
+| 审核页 | AdmClaimReview.dc.html（1976f2017343） | 点【审核】 | adminGetClaim · 200；画板上的驳回原因编码为示意，不是 `claim_reject_reason` 的取值 |
 | 通过 / 驳回提交中、结果 | 不适用（无画板） | 提交 | adminApproveClaim / adminRejectClaim |
 | 无权限 | 不适用 | 无 `order.claim` | 菜单隐藏；10403 |
 

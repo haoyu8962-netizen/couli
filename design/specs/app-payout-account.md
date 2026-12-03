@@ -11,16 +11,16 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 未绑定（支付宝） | PayoutAccount.dc.html（7fc83faf1ae6） | 没有当前收款账号 | getPayoutAccount · 200 · unbound |
-| 绑定银行卡 | PayoutAccountBank-v2.dc.html（9506fc56ee0d） | 选银行卡；卡号只用脱敏样例；三要素核验随 CAP-X-08，说明句不提前承诺 | 本地表单 |
-| 已绑定（支付宝、银行卡） | PayoutAccountBound.dc.html（41867ffd379d）、PayoutAccountBoundBank.dc.html（e7a6b2cac56a） | 有当前账号；显示脱敏账号与本月剩余变更次数 | getPayoutAccount · 200 · alipay（银行卡无命名示例） |
-| 未通过安全校验 | PayoutAccountBlocked.dc.html（39392aaf7eea） | 保存返回 44001 | savePayoutAccount · 44001 |
-| 保存失败一览（证据稿） | PayoutAccountErrors.dc.html（589ccce611a3） | ① 30303.payout_account_change_limit；② 30303.payout_account_verify_limit；③ 30307；④ 30308；⑤ 40901 | savePayoutAccount 对应码 |
-| 上一次变更结果未知（待确认） | PayoutAccountPendingConfirm.dc.html（0344664380d1） | 保存结果未知，本机保留原幂等键 | 本地未决记录 |
-| 确认请求在途、放弃二次确认 | PayoutAccountPendingBusy.dc.html（a0ffffe9b289）、PayoutAccountPendingAbandonConfirm.dc.html（8068ad5c7642） | 原键重发在途；点放弃 | 本地 |
-| 放弃时仍在处理、已放弃、已完成 | PayoutAccountPendingStill.dc.html（8fef2ccfad07）、PayoutAccountPendingAbandoned.dc.html（780035f86c64）、PayoutAccountPendingCompleted.dc.html（14a515de9036） | abandon 返回 40901；outcome=abandoned；outcome=completed（显示新账号） | abandonIdempotencyKey · 40901 / 200 · abandoned / completed |
-| 微信零钱：未绑定、授权中、授权未完成、已绑定 | PayoutAccountWechat-v2.dc.html（7632e45b64ca）、PayoutAccountWechatAuthorizing-v2.dc.html（f62b0c0aeb54）、PayoutAccountWechatAuthFailed-v2.dc.html（6e9cb55a018b）、PayoutAccountWechatBound.dc.html（59579a90afc6） | 收款方式含微信零钱（通道开启后）：先短信二次验证、再微信授权、回来保存 | createOauthAttempt（purpose=payout_bind）；保存形状见第 7 节 |
-| 深色 | PayoutAccountBoundDark.dc.html（0ab4dcdb2671） | 系统深色（00 D35） | 同已绑定 |
+| 未绑定（支付宝） | PayoutAccount.dc.html（9bac3d27fd39） | 没有当前收款账号 | getPayoutAccount · 200 · unbound |
+| 绑定银行卡 | PayoutAccountBank-v2.dc.html（e15575d7088b） | 选银行卡；卡号只用脱敏样例；三要素核验随 CAP-X-08，说明句不提前承诺 | 本地表单 |
+| 已绑定（支付宝、银行卡） | PayoutAccountBound.dc.html（b00cb513c5b2）、PayoutAccountBoundBank.dc.html（553d0310df1b） | 有当前账号；显示脱敏账号与本月剩余变更次数 | getPayoutAccount · 200 · alipay（银行卡无命名示例） |
+| 未通过安全校验 | PayoutAccountBlocked.dc.html（85055669b972） | 保存返回 44001 | savePayoutAccount · 44001 |
+| 保存失败一览（证据稿） | PayoutAccountErrors.dc.html（e70d4d275e5f） | ① 30303.payout_account_change_limit；② 30303.payout_account_verify_limit；③ 30307；④ 30308；⑤ 40901 | savePayoutAccount 对应码 |
+| 上一次变更结果未知（待确认） | PayoutAccountPendingConfirm.dc.html（ad410b7b918b） | 保存结果未知，本机保留原幂等键 | 本地未决记录 |
+| 确认请求在途、放弃二次确认 | PayoutAccountPendingBusy.dc.html（1c14982add95）、PayoutAccountPendingAbandonConfirm.dc.html（e2777294e814） | 原键重发在途；点放弃 | 本地 |
+| 放弃时仍在处理、已放弃、已完成 | PayoutAccountPendingStill.dc.html（2fc8577e063c）、PayoutAccountPendingAbandoned.dc.html（2142fa7cb92c）、PayoutAccountPendingCompleted.dc.html（5722df7795b0） | abandon 返回 40901；outcome=abandoned；outcome=completed（显示新账号） | abandonIdempotencyKey · 40901 / 200 · abandoned / completed |
+| 微信零钱：未绑定、授权中、授权未完成、已绑定 | PayoutAccountWechat-v2.dc.html（18cb3803dc52）、PayoutAccountWechatAuthorizing-v2.dc.html（61712f0cc592）、PayoutAccountWechatAuthFailed-v2.dc.html（379a12e8b456）、PayoutAccountWechatBound.dc.html（a3593d804862） | 收款方式含微信零钱（通道开启后）：先短信二次验证、再微信授权、回来保存 | createOauthAttempt（purpose=payout_bind）；保存形状见第 7 节 |
+| 深色 | PayoutAccountBoundDark.dc.html（de5bee5a79d1） | 系统深色（00 D35） | 同已绑定 |
 
 画板上的账号、卡号、姓名只用脱敏或示例写法（「李四」为通用示例名）。
 

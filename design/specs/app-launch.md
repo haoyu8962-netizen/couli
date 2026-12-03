@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 首启隐私弹窗 | LaunchPrivacy-v2.dc.html（a9508e0b1833） | 本机没有同意当前隐私版本 | 包内默认文案与版本；同意前只允许请求协议文本与 `/v1/config`（BR-ID-11） |
-| 不同意后的二次说明 | LaunchSecondNotice-v2.dc.html（5e9c81225429，画的是 Android / 鸿蒙） | 点【不同意】（三端都出一次，BR-ID-11） | 本地；iOS 没有【退出 App】 |
-| 深色 | LaunchPrivacyDark.dc.html（601ee4066aaf） | 系统深色 | 同首启弹窗 |
+| 首启隐私弹窗 | LaunchPrivacy-v2.dc.html（8799a64cc527） | 本机没有同意当前隐私版本 | 包内默认文案与版本；同意前只允许请求协议文本与 `/v1/config`（BR-ID-11） |
+| 不同意后的二次说明 | LaunchSecondNotice-v2.dc.html（55dce6f5fc34，画的是 Android / 鸿蒙） | 点【不同意】（三端都出一次，BR-ID-11） | 本地；iOS 没有【退出 App】 |
+| 深色 | LaunchPrivacyDark.dc.html（37371c31bf9f） | 系统深色 | 同首启弹窗 |
 | 同意后 | 不适用（无画板） | 点【同意】 | 本地记录同意 → registerDevice → recordConsent（type=privacy，BR-ID-12：设备注册后补报） |
 
 ## 2. 组件

@@ -12,19 +12,19 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 空态 | Agent-v2.dc.html（ef0d8bd31910） | 新对话首屏 | createAgentSession / getCurrentAgentSession |
-| 首次单独同意 | AgentConsent.dc.html（6f38f0bb21e1） | 未做 AI 单独同意（BR-ID-14） | 10004；同意后 recordConsent |
-| 生成中 | AgentStreaming-v2.dc.html（fd721027e8b2） | run 进行中 | sendAgentMessage + 流（`agent-stream.schema.json`，fixture normal） |
-| 结果完整 | AgentResult-v2.dc.html（e9731f5bb0d0） | run 正常结束 | 同上 |
-| 无结果 | AgentNoResult-v2.dc.html（9fbd0ad99262） | 检索为空 | notice `agent.notice.no_result` |
-| 模型降级 | AgentDegraded-v2.dc.html（40942d8477ec） | F-AGENT-13 降级 | fixture fallback |
-| 部分平台失败 | AgentPartialFail-v2.dc.html（20b3ff61be73） | 某平台工具失败 | fixture tool-failed |
-| AI 暂不可用 | AgentUnavailable-v2.dc.html（ac9cf2bb3d2c） | 降级也失败 / 未开放 | 50302、30501 |
-| 连接中断 | AgentDisconnected-v2.dc.html（249b22c2109e） | 流断开 | fixture disconnected；本地重连 |
-| 次数用完（游客 / 未绑手机） | AgentQuotaGuest-v2.dc.html（974831cedca6）、AgentQuotaPhone-v2.dc.html（ec6fb6d03a85） | 当日配额用完（BR-ID-03、BR-AI-15） | 30502 |
-| 举报 / 已提交 | AgentReport-v2.dc.html（da2316cd2ad5）、AgentReported-v2.dc.html（be5efdb9579f） | 点举报 / 提交后 | reportAgentMessage |
-| 剪贴板查返利卡 | AgentClipboardCard.dc.html（4092777116fa） | 本页自动识别到商品（03 §4.6「AgentChat 页」） | parseInput · 200（不是 AI 回复） |
-| 深色 | AgentResultDark.dc.html（6408def6c888） | 系统深色（00 D35） | 同浅色 |
+| 空态 | Agent-v2.dc.html（8d92d431aa34） | 新对话首屏 | createAgentSession / getCurrentAgentSession |
+| 首次单独同意 | AgentConsent.dc.html（fc00e0420fb3） | 未做 AI 单独同意（BR-ID-14） | 10004；同意后 recordConsent |
+| 生成中 | AgentStreaming-v2.dc.html（375228b02e29） | run 进行中 | sendAgentMessage + 流（`agent-stream.schema.json`，fixture normal） |
+| 结果完整 | AgentResult-v2.dc.html（149c0e3b4db5） | run 正常结束 | 同上 |
+| 无结果 | AgentNoResult-v2.dc.html（dfe940215ec8） | 检索为空 | notice `agent.notice.no_result` |
+| 模型降级 | AgentDegraded-v2.dc.html（cfde6a6289db） | F-AGENT-13 降级 | fixture fallback |
+| 部分平台失败 | AgentPartialFail-v2.dc.html（9950595c5f23） | 某平台工具失败 | fixture tool-failed |
+| AI 暂不可用 | AgentUnavailable-v2.dc.html（73665dea06a3） | 降级也失败 / 未开放 | 50302、30501 |
+| 连接中断 | AgentDisconnected-v2.dc.html（198969550099） | 流断开 | fixture disconnected；本地重连 |
+| 次数用完（游客 / 未绑手机） | AgentQuotaGuest-v2.dc.html（27c0cbab09ba）、AgentQuotaPhone-v2.dc.html（bd6754205784） | 当日配额用完（BR-ID-03、BR-AI-15） | 30502 |
+| 举报 / 已提交 | AgentReport-v2.dc.html（ecbd7d4f1fb0）、AgentReported-v2.dc.html（d5cf7cb39987） | 点举报 / 提交后 | reportAgentMessage |
+| 剪贴板查返利卡 | AgentClipboardCard.dc.html（a4df4d5f5d0b） | 本页自动识别到商品（03 §4.6「AgentChat 页」） | parseInput · 200（不是 AI 回复） |
+| 深色 | AgentResultDark.dc.html（845dda39f1ed） | 系统深色（00 D35） | 同浅色 |
 
 画板上的商品、价格、返利、对话内容均为样例数据。
 

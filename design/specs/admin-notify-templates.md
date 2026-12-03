@@ -12,15 +12,15 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 模板列表 · 渠道列 | AdmNotifyTemplatesChannels.dc.html（78f79d4aa1ee） | 进入「消息模板」页签 | adminListNotifyChannels · 200 · example |
-| 「短信」页签 | AdmNotifyTemplatesSms.dc.html（06484e11e70f） | 点页签，或「去「短信」登记 / 处理」 | 同上，`sms_registrations[]` 展开为 code × variant 行；状态取在用配置与「待测试」登记（字段以 CT-24t 修订为准） |
-| 编辑短信 · 变量不一致 | AdmNotifySmsEdit.dc.html（c8049d09635d） | 资金类编码换模板 CODE，预览正文的变量与代码定义不一致 | adminRegisterNotifySms · 20001（`data.fields=[preview_text]`，reason 见第 7 节第 1 条） |
-| 编辑短信 · 有效期不一致 | AdmNotifySmsEditCodeMismatch.dc.html（87422f345305） | `SMS_CODE` 正文写的分钟数与 BR-ID-05 不一致（背景列表里 WD_FAILED 行为「测试失败」） | 同上 |
-| 测试发送 | AdmNotifySmsTestSend.dc.html（e36dd416c24f） | 有验证手机号时：抽屉【保存】且首次登记或签名、模板 CODE 变了（先弹本窗再一并保存并测试）；列表行点【测试发送 / 重新测试】 | 本地：号码取 adminGetMyPermissions 的 `verify_phone_masked`，样例变量按该变体 `variables` |
-| 测试发送 · 未登记验证手机号 | AdmNotifySmsTestSendNoPhone.dc.html（a48954132e55） | ① 抽屉【保存】时 `verify_phone_masked` 为 null：动态码 → 仍存为「待测试」、不发测试短信，再弹本窗；② 页面加载后号码才失效：照常弹测试发送、过动态码，保存响应为「未发送」时结果换成本窗内容；③ 列表行点【测试发送 / 重新测试】而 `verify_phone_masked` 为 null：直接弹本窗 | 保存 · 200，测试状态「未发送：未登记验证手机号」（D10-339 ⑤，形状以 CT-24t 为准）；单独测试时没有号码得 10003 · verify_phone_missing |
-| 测试发送 · 已受理 | AdmNotifySmsTestSendOk.dc.html（ac513bb37c1a） | 阿里云受理；新登记可启用 | 保存（或重新测试）· 200；【启用新配置】调启用动作；【稍后再启用】只关弹窗，该行仍为「待测试」、旁注「测试已受理」，之后在该编码的编辑抽屉里启用（D10-339 ①） |
-| 测试发送 · 未受理 | AdmNotifySmsTestSendFailed.dc.html（96182b847afd） | 阿里云拒收、出错或超时；新登记标「测试失败」，原配置继续生效 | 50301（拒收或出错）/ 50401（超时或未知） |
-| 打开短信 · 二次确认 | AdmNotifySmsEnableConfirm.dc.html（7804fabafdf0） | 给 `sms_billing_confirm` 为真的编码由关到开 | 本地确认后 adminSwitchNotifyChannels（`confirm_sms_billing=true`） |
+| 模板列表 · 渠道列 | AdmNotifyTemplatesChannels.dc.html（461879814bba） | 进入「消息模板」页签 | adminListNotifyChannels · 200 · example |
+| 「短信」页签 | AdmNotifyTemplatesSms.dc.html（9c565342ced7） | 点页签，或「去「短信」登记 / 处理」 | 同上，`sms_registrations[]` 展开为 code × variant 行；状态取在用配置与「待测试」登记（字段以 CT-24t 修订为准） |
+| 编辑短信 · 变量不一致 | AdmNotifySmsEdit.dc.html（06ce37801ce5） | 资金类编码换模板 CODE，预览正文的变量与代码定义不一致 | adminRegisterNotifySms · 20001（`data.fields=[preview_text]`，reason 见第 7 节第 1 条） |
+| 编辑短信 · 有效期不一致 | AdmNotifySmsEditCodeMismatch.dc.html（59a7a7fb34fe） | `SMS_CODE` 正文写的分钟数与 BR-ID-05 不一致（背景列表里 WD_FAILED 行为「测试失败」） | 同上 |
+| 测试发送 | AdmNotifySmsTestSend.dc.html（db6409e235b3） | 有验证手机号时：抽屉【保存】且首次登记或签名、模板 CODE 变了（先弹本窗再一并保存并测试）；列表行点【测试发送 / 重新测试】 | 本地：号码取 adminGetMyPermissions 的 `verify_phone_masked`，样例变量按该变体 `variables` |
+| 测试发送 · 未登记验证手机号 | AdmNotifySmsTestSendNoPhone.dc.html（28efa58e976e） | ① 抽屉【保存】时 `verify_phone_masked` 为 null：动态码 → 仍存为「待测试」、不发测试短信，再弹本窗；② 页面加载后号码才失效：照常弹测试发送、过动态码，保存响应为「未发送」时结果换成本窗内容；③ 列表行点【测试发送 / 重新测试】而 `verify_phone_masked` 为 null：直接弹本窗 | 保存 · 200，测试状态「未发送：未登记验证手机号」（D10-339 ⑤，形状以 CT-24t 为准）；单独测试时没有号码得 10003 · verify_phone_missing |
+| 测试发送 · 已受理 | AdmNotifySmsTestSendOk.dc.html（59d341c5b884） | 阿里云受理；新登记可启用 | 保存（或重新测试）· 200；【启用新配置】调启用动作；【稍后再启用】只关弹窗，该行仍为「待测试」、旁注「测试已受理」，之后在该编码的编辑抽屉里启用（D10-339 ①） |
+| 测试发送 · 未受理 | AdmNotifySmsTestSendFailed.dc.html（cf7a60e4fa34） | 阿里云拒收、出错或超时；新登记标「测试失败」，原配置继续生效 | 50301（拒收或出错）/ 50401（超时或未知） |
+| 打开短信 · 二次确认 | AdmNotifySmsEnableConfirm.dc.html（86a6aa91d801） | 给 `sms_billing_confirm` 为真的编码由关到开 | 本地确认后 adminSwitchNotifyChannels（`confirm_sms_billing=true`） |
 | 短信「未就绪」 | AdmNotifyTemplatesChannels.dc.html（WD_REJECTED 行） | 未满足 BR-TEXT-20 细则的短信就绪条件（接口就绪标志为假） | 短信关着的：开关置灰，接口拒绝为 20001（`data.fields` 指开关字段）；默认含短信的：显示「开（未就绪）」（D10-339 ⑥） |
 | 动态码 | 不另画，用现有 AdmStepUp.dc.html | 画板带盾牌的每个写操作各一次：开关、保存（含同步测试发送）、测试发送 / 重新测试、启用新配置；【放弃新配置】不要动态码（D10-339 ②） | 10003 · data.tier=totp |
 | 加载中 / 出错 | 不适用（无画板） | 请求在途；网络 / 5xx / 解析失败 | 本地：Table loading；Result +【重试】 |

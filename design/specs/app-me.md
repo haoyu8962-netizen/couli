@@ -12,16 +12,16 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 已登录（内测版） | Me.dc.html（63524bac6c77） | 已登录、内测包 | getMe · 200 · example（balance、invite_code、inviter_bound） |
-| 已登录（公开版） | MeEarningsEntry.dc.html（8ebac9f53fe2） | 公开版：宫格多「分享赚」「收益看板」 | 同上；宫格显隐见 §5 |
-| 游客 | MeGuest.dc.html（5d2e6b070643） | 未登录 | 不调 getMe；只有帮助中心、设置（BR-ID-02 细则） |
-| 金额已隐藏 + 通知引导条 | MeHidden.dc.html（689a0823ec00） | 本机偏好隐藏金额；通知权限被拒后（BR-ID-13 细则） | 本地：金额隐藏偏好、系统通知权限状态 |
-| 可补填邀请码 | MeInviteBackfill-v2.dc.html（b3f9a0369ed8） | `invite_backfill` 表示仍可补填（BR-INV-07） | getMe · invite_backfill；截止时刻只用于判断提示条显隐，不显示 |
-| 补填成功回到本页 | MeInviteBound.dc.html（d87097d0aaa9） | 从 `InviteBackfill` 绑定成功返回 | bindInviter · 200 后重取 getMe；顶部轻提示 |
-| 未满 18 周岁 | MeMinor.dc.html（2f8c3f44b8b6） | 不能邀请（BR-INV-19） | getMe · invite_code=null（见 §7） |
-| 余额卡【提现】其他状态 | MeStates.dc.html（9d15fd5093b8） | 待抵扣、提现关闭、风控冻结 | getMe · balance、risk；提现关闭的判定同 [app-wallet.md](app-wallet.md)；冻结时【提现】不置灰，点了留在本页轻提示 30303.account_frozen |
-| 深色 | MeDark.dc.html（77cd55030482） | 系统深色（00 D35） | 同已登录 |
-| 加载失败 / 断网 | StateLoadFailed.dc.html（aea7c5d30a24）、StateNetworkError.dc.html（022db8798446） | getMe 失败 / 无网络 | 50001、5xxxx；本地断网 |
+| 已登录（内测版） | Me.dc.html（cb1e37f3d2e8） | 已登录、内测包 | getMe · 200 · example（balance、invite_code、inviter_bound） |
+| 已登录（公开版） | MeEarningsEntry.dc.html（662059c61e1a） | 公开版：宫格多「分享赚」「收益看板」 | 同上；宫格显隐见 §5 |
+| 游客 | MeGuest.dc.html（38d4c976259a） | 未登录 | 不调 getMe；只有帮助中心、设置（BR-ID-02 细则） |
+| 金额已隐藏 + 通知引导条 | MeHidden.dc.html（e4edf3eb12d7） | 本机偏好隐藏金额；通知权限被拒后（BR-ID-13 细则） | 本地：金额隐藏偏好、系统通知权限状态 |
+| 可补填邀请码 | MeInviteBackfill-v2.dc.html（962f44f4e25c） | `invite_backfill` 表示仍可补填（BR-INV-07） | getMe · invite_backfill；截止时刻只用于判断提示条显隐，不显示 |
+| 补填成功回到本页 | MeInviteBound.dc.html（33a5399ae913） | 从 `InviteBackfill` 绑定成功返回 | bindInviter · 200 后重取 getMe；顶部轻提示 |
+| 未满 18 周岁 | MeMinor.dc.html（6da6a98be930） | 不能邀请（BR-INV-19） | getMe · invite_code=null（见 §7） |
+| 余额卡【提现】其他状态 | MeStates.dc.html（0fe70670157d） | 待抵扣、提现关闭、风控冻结 | getMe · balance、risk；提现关闭的判定同 [app-wallet.md](app-wallet.md)；冻结时【提现】不置灰，点了留在本页轻提示 30303.account_frozen |
+| 深色 | MeDark.dc.html（4f4f1c1064b1） | 系统深色（00 D35） | 同已登录 |
+| 加载失败 / 断网 | StateLoadFailed.dc.html（51a3fe3f7729）、StateNetworkError.dc.html（e8acc440f144） | getMe 失败 / 无网络 | 50001、5xxxx；本地断网 |
 
 ## 2. 组件
 

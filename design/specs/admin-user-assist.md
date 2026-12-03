@@ -2,7 +2,7 @@
 
 - 状态：**定稿**（草稿 r2 经独立审查 r2 `review-r2.md` 结论 pass；草稿沿革：编排 D10-490 契约与后端都已完成、只缺规格，r2 按独立审查 r1 `review-r1.md` 回改，逐条处理见 `draft-result.md`）
 - 定稿：负责人 2026-10-31 17:47 审阅页整稿「通过」（无备注、未逐条答待定项）；草稿 §7 待定 19 条按默认值处理，取值与方案选择用 TypeSafe Jev 判断后回写（规划/11 §7.3 第 13 项，概率见 §7「定稿决定」），审查 r2 的 S2 / S3 带进本稿（§8、§9）；变更说明 `docs/changes/20261101-后台客服代办三对话框定稿.md`。本次定稿没有改画板；入库时（编排 2026-11-01）按 `couli-runs/design-hifi/project/` 现行文件核对 sha，AdmUserEditConfirm、AdmUserEditConfirmReveal、AdmUserEditPhoneTaken 三张的表内前 12 位原写的是 r1 的值，已更正为现行文件，完整 sha256 登记在 design/README「后台客服代办三对话框定稿」
-- 与已定稿规格的关系：补充 `design/specs/admin-user-detail.md`。该规格 §1 最后一行只登记了三张入口画板（AdmUserRealnameFix aa337d48e22b / AdmUserEdit 4fb9af006f38 / AdmUserDataExport a08b538fac72），并写「对话框本身的规格随各自任务」；本稿就是这三个对话框的规格。三张入口画板的 sha256 已登记，本稿**没有改**它们；与契约不一致的地方新增画板取代，见 §7 第 1–3 项（定稿均取 A：入口改指新稿，旧稿留作历史）。
+- 与已定稿规格的关系：补充 `design/specs/admin-user-detail.md`。该规格 §1 最后一行只登记了三张入口画板（AdmUserRealnameFix 2ff7a14f7aea / AdmUserEdit 94d6b7574499 / AdmUserDataExport 3daf610040fc），并写「对话框本身的规格随各自任务」；本稿就是这三个对话框的规格。三张入口画板的 sha256 已登记，本稿**没有改**它们；与契约不一致的地方新增画板取代，见 §7 第 1–3 项（定稿均取 A：入口改指新稿，旧稿留作历史）。
 - 核对版本：规划仓库 origin/main 48473e9（r1 写的是 b3ad8ce；r2 按 48473e9 复核所引条目，没有与本稿冲突的变化；规划/01 F-ADM-04；规划/04 §11.2 `user.realname_fix`、`user.phone_change`、`user.data_export`、`pii.reveal_phone`；08 BR-ID-25 细则「实名更正」、BR-ID-44 细则「后台编辑会员信息」（含其照录的 BR-ID-06 细则原段落）、BR-ID-39 细则「后台改昵称」、BR-ID-40 细则、BR-TEXT-12 细则「资金术语键」、BR-TEXT-14、BR-TEXT-25；13 §13.11 30417 / 30419 / 50301 行）；契约 `F1-frontend/work/openapi-main.yaml`（主干 contracts/openapi.yaml 副本，version 0.9.0）；代码主干 rebate-platform origin/main 0809917d3（ops/tasks B1-27a / B1-27b / B1-27c / B1-27i 均 done，本稿五个操作都不在 `planned-main.ts`）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1440 宽；壳、页面底板取已定稿 AdmUserEdit，抽屉照 AdmUserInvitees，动态码照 AdmStepUp，提交中照 AdmAdminCreateSubmitting）；生成脚本 `F1-spec-drafts/admin-user-assist/gen-user-assist.py`（可重复运行）；样例登记 `design-hifi/sample-data.md` §18（r2 新增样例在 `F1-spec-drafts/admin-user-assist/sample-additions.md`，待合并）
 - 路由：后台资源 `users/{id}`（概览页签「客服代办」区的三张卡）；对话框与抽屉不另设路由
@@ -15,28 +15,28 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 填写 | AdmUserRealnameForm.dc.html（778e7e8bcbdd） | 点「客服代办 · 实名更正」 | 顶部只显示 adminGetUser 能给的用户、绑定手机号、账号状态；**不显示当前姓名、身份证号、实名状态**（后台契约读不到；§7 第 8 项定为请契约线补，补上前按本稿）；姓名、身份证号、原因三项必填 |
-| 动态码 | AdmUserRealnameStepUp.dc.html（ea500ef657de） | 点「验证并提交」；或提交返回 10003（`data.tier=totp`） | 本地 + 现有 step-up 接口 |
-| 提交中（核验中） | AdmUserRealnameSubmitting.dc.html（e6c2d439fd6b） | 动态码通过、请求在途（要调实名核验服务，可能几秒） | 本地 |
-| 成功 | AdmUserRealnameDone.dc.html（fe04146e450a） | 200 | 响应 `masked_name`、`masked_id_no`、`verified_at`；收款账号格标「已失效（实名更正）」（响应语义即全部失效，§7 第 8 项） |
-| 校验失败 20001 | AdmUserRealnameInvalid.dc.html（9bdd7098ab24） | 20001 `data.fields=[id_no]`（位数或校验码不对） | 响应 `data.fields` |
-| 不受理 30419 | AdmUserRealnameRefused.dc.html（689839066598） | 30419 `data.reason=withdrawal_in_progress`（样例时点 10-06，W…066 未到账） | 响应 `data.reason`（及 `data.stage`） |
-| 核验不一致 30406 | AdmUserRealnameMismatch.dc.html（129619bacd34） | 30406 | — |
-| 其余返回码（10003、10403、10001、20001 各字段、30419 六个 reason、44001、30407、30405、50401、50301、42901、无响应） | AdmUserRealnameErrors.dc.html（0a7b76e79fd2，状态汇总稿；r1 稿高 2000 时最后一行被截，r2 加高到 2320；50301 行「（含未接入）」随画板删，§9 第 2 条） | 见稿 | 响应 code / data |
-| 旧入口稿（已登记，不改） | AdmUserRealnameFix.dc.html（aa337d48e22b） | — | 与契约不一致，被本组取代（§7 第 2 项定 A） |
+| 填写 | AdmUserRealnameForm.dc.html（8da59c8a8be0） | 点「客服代办 · 实名更正」 | 顶部只显示 adminGetUser 能给的用户、绑定手机号、账号状态；**不显示当前姓名、身份证号、实名状态**（后台契约读不到；§7 第 8 项定为请契约线补，补上前按本稿）；姓名、身份证号、原因三项必填 |
+| 动态码 | AdmUserRealnameStepUp.dc.html（22ffaa16934c） | 点「验证并提交」；或提交返回 10003（`data.tier=totp`） | 本地 + 现有 step-up 接口 |
+| 提交中（核验中） | AdmUserRealnameSubmitting.dc.html（9d6a36375e90） | 动态码通过、请求在途（要调实名核验服务，可能几秒） | 本地 |
+| 成功 | AdmUserRealnameDone.dc.html（4877142f1cf8） | 200 | 响应 `masked_name`、`masked_id_no`、`verified_at`；收款账号格标「已失效（实名更正）」（响应语义即全部失效，§7 第 8 项） |
+| 校验失败 20001 | AdmUserRealnameInvalid.dc.html（be03a93cd16c） | 20001 `data.fields=[id_no]`（位数或校验码不对） | 响应 `data.fields` |
+| 不受理 30419 | AdmUserRealnameRefused.dc.html（98f3b61d971b） | 30419 `data.reason=withdrawal_in_progress`（样例时点 10-06，W…066 未到账） | 响应 `data.reason`（及 `data.stage`） |
+| 核验不一致 30406 | AdmUserRealnameMismatch.dc.html（f7494c235b2b） | 30406 | — |
+| 其余返回码（10003、10403、10001、20001 各字段、30419 六个 reason、44001、30407、30405、50401、50301、42901、无响应） | AdmUserRealnameErrors.dc.html（f9c8bd01fb7e，状态汇总稿；r1 稿高 2000 时最后一行被截，r2 加高到 2320；50301 行「（含未接入）」随画板删，§9 第 2 条） | 见稿 | 响应 code / data |
+| 旧入口稿（已登记，不改） | AdmUserRealnameFix.dc.html（2ff7a14f7aea） | — | 与契约不一致，被本组取代（§7 第 2 项定 A） |
 
 ### 1.2 编辑会员信息（adminEditUserProfile）
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 填写（已登记；定稿后随画板换版，§9 第 3 条） | AdmUserEdit.dc.html（4fb9af006f38） | 点「编辑会员信息」 | 当前 phone_masked、nickname |
-| 保存确认（改手机号） | AdmUserEditConfirm.dc.html（6ee05f4cf4bc → **6ee05f4cf4bc**） | 填了新手机号后点「保存」（只改昵称也弹确认，内容见 §1.4；§7 第 10 项定 B） | 本次输入（脱敏显示） |
-| 保存确认 · 查看完整新号 | AdmUserEditConfirmReveal.dc.html（4487ed34b17b → **4487ed34b17b**） | 确认弹窗里点眼睛 | 只显示本次输入，不读库（BR-ID-44 细则所录 BR-ID-06 细则原段落「保存确认里的查看完整号码」） |
-| 保存中 | AdmUserEditSubmitting.dc.html（9363ecb4293f，新增） | 动态码通过、请求在途 | 本地 |
-| 成功 | AdmUserEditDone.dc.html（f420e8f34ffc，未改） | 200 | 响应即 adminGetUser 形状 |
-| 手机号已被占用 30411 | AdmUserEditPhoneTaken.dc.html（46e632d416f3 → aa27d1cbaa35 → **46e632d416f3**） | 30411 | —；r2 错误条标题改为待登记子键 `error.30411.admin_profile` 的句子（§7 第 18 项） |
-| 昵称未通过审核 20001 | AdmUserEditNicknameInvalid.dc.html（ed1c335ba5ea，新增） | 20001 `data.reason=nickname_sensitive`（命中或审核超时）；样例为只改昵称、手机号留空 | 响应 `data.fields` / `data.reason` |
-| 其余返回码（含 42901） | AdmUserEditErrors.dc.html（1a1d02a57266，状态汇总稿） | 见稿 | 响应 code / data |
+| 填写（已登记；定稿后随画板换版，§9 第 3 条） | AdmUserEdit.dc.html（94d6b7574499） | 点「编辑会员信息」 | 当前 phone_masked、nickname |
+| 保存确认（改手机号） | AdmUserEditConfirm.dc.html（13361834ad51 → **13361834ad51**） | 填了新手机号后点「保存」（只改昵称也弹确认，内容见 §1.4；§7 第 10 项定 B） | 本次输入（脱敏显示） |
+| 保存确认 · 查看完整新号 | AdmUserEditConfirmReveal.dc.html（323b772e97bf → **323b772e97bf**） | 确认弹窗里点眼睛 | 只显示本次输入，不读库（BR-ID-44 细则所录 BR-ID-06 细则原段落「保存确认里的查看完整号码」） |
+| 保存中 | AdmUserEditSubmitting.dc.html（d9fdd8cae121，新增） | 动态码通过、请求在途 | 本地 |
+| 成功 | AdmUserEditDone.dc.html（89a23938b99a，未改） | 200 | 响应即 adminGetUser 形状 |
+| 手机号已被占用 30411 | AdmUserEditPhoneTaken.dc.html（7a1d9ea73f2c → aa27d1cbaa35 → **7a1d9ea73f2c**） | 30411 | —；r2 错误条标题改为待登记子键 `error.30411.admin_profile` 的句子（§7 第 18 项） |
+| 昵称未通过审核 20001 | AdmUserEditNicknameInvalid.dc.html（d6d858e8467a，新增） | 20001 `data.reason=nickname_sensitive`（命中或审核超时）；样例为只改昵称、手机号留空 | 响应 `data.fields` / `data.reason` |
+| 其余返回码（含 42901） | AdmUserEditErrors.dc.html（11d90d65556a，状态汇总稿） | 见稿 | 响应 code / data |
 
 三张未登记的旧稿（Confirm、ConfirmReveal、PhoneTaken）只改了一处：底层表单「手机号」「昵称」去掉必填星号，说明条加「手机号、昵称至少改一项，不改的留空或保持原值。」——契约 `minProperties: 2`（reason + 至少一项），两项各自都不是必填。原文件备份在 `F1-spec-drafts/admin-user-assist/backup/`。PhoneTaken r2 另改了错误条文案（§7 第 18 项），且是手改稿，重跑生成脚本不覆盖。§7 第 11 项定 A：AdmUserEdit 换版，这三张连同 Submitting 的底层表单随画板统一成同一写法（§9 第 3、4 条）。
 
@@ -46,20 +46,20 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 请求列表 · 空 | AdmUserDataExportListEmpty.dc.html（129210940f1f） | 点「个人信息副本」卡，用户没有请求 | adminListUserDataExports · total=0 |
-| 请求列表 | AdmUserDataExportList.dc.html（1f28fbde5545） | 同上，有请求 | adminListUserDataExports · 每页 20，`created_at` 倒序 |
-| 登记 · 填写 | AdmUserDataExportForm.dc.html（b9471c4db3ab） | 抽屉里点「登记副本请求」 | 两项通道情况（必选，无默认）+ 原因 |
-| 登记成功（新建 · 企业微信会话） | AdmUserDataExportCreated.dc.html（a3f6db76be7c） | 200 `reused=false`，`delivery=wecom_session` | 响应 + 刷新列表 |
-| 登记成功（新建 · 站内信 + 短信提取码） | AdmUserDataExportCreatedInApp.dc.html（dff7123b405f，r2 新增） | 200 `reused=false`，`delivery=in_app_sms`（两项都「能」；样例 …5d03，10-12 09:40 另一分支） | 响应 + 刷新列表；该行操作列一直是「用户在 App 内下载」；…5d01 行「已由 …5d02 重新登记」是错字，应为 …5d03，随画板修正（§9 第 1 条） |
-| 请求列表 · 别的账号登记的企业微信请求 | AdmUserDataExportListOther.dc.html（b3def48cce76，r2 新增） | 当前账号不是登记人（样例 …5d02 由客服代办样例账号登记，超管查看） | adminListUserDataExports `requested_by` ≠ 当前账号 → 操作列「仅登记人可下载」 |
-| 登记 · 返回原请求 | AdmUserDataExportReused.dc.html（d181c3829898） | 200 `reused=true` | 响应 |
-| 登记 · 暂不受理 | AdmUserDataExportUndecided.dc.html（9d4bc54feac7） | 30419 `delivery_undecided`（两项只有一项「能」） | 响应 `data.reason` |
-| 下载 · 动态码 | AdmUserDataExportDownloadStepUp.dc.html（849085da5309） | 点行内「下载」（每次都要） | 现有 step-up |
-| 下载 · 首次（口令只显示一次） | AdmUserDataExportDownload.dc.html（63f6df7e1625） | 200，`password` 非空 | `url`、`url_expires_at`、`password`、`expires_at` |
-| 重新生成 · 确认 | AdmUserDataExportRegenerate.dc.html（455aedcf431f） | 下载对话框里点「重新生成文件与口令」 | 本地；确认后调下载接口 `regenerate: true` |
-| 不能下载 30417 | AdmUserDataExportNotDownloadable.dc.html（4c13530aab8c） | 30417 `data.status=expired`（列表过时、副本已过期） | 响应 `data.status` + 刷新列表 |
-| 其余返回码与状态（列表加载中 / 加载失败、in_app_sms 登记成功、10403 缺 pii.reveal_phone、20001 各字段、30419 注销、30417 各状态、42901、无响应、以后再下载 `password=null`） | AdmUserDataExportErrors.dc.html（1658b5510ee3，状态汇总稿） | 见稿 | 响应 code / data |
-| 旧入口稿（已登记，不改） | AdmUserDataExport.dc.html（a08b538fac72） | — | 与契约不一致，被本组取代（§7 第 3 项定 A） |
+| 请求列表 · 空 | AdmUserDataExportListEmpty.dc.html（882dc1eb52b9） | 点「个人信息副本」卡，用户没有请求 | adminListUserDataExports · total=0 |
+| 请求列表 | AdmUserDataExportList.dc.html（f4a4f0e0b6fd） | 同上，有请求 | adminListUserDataExports · 每页 20，`created_at` 倒序 |
+| 登记 · 填写 | AdmUserDataExportForm.dc.html（cda8bce58a64） | 抽屉里点「登记副本请求」 | 两项通道情况（必选，无默认）+ 原因 |
+| 登记成功（新建 · 企业微信会话） | AdmUserDataExportCreated.dc.html（6929a7d72b92） | 200 `reused=false`，`delivery=wecom_session` | 响应 + 刷新列表 |
+| 登记成功（新建 · 站内信 + 短信提取码） | AdmUserDataExportCreatedInApp.dc.html（265140166d5f，r2 新增） | 200 `reused=false`，`delivery=in_app_sms`（两项都「能」；样例 …5d03，10-12 09:40 另一分支） | 响应 + 刷新列表；该行操作列一直是「用户在 App 内下载」；…5d01 行「已由 …5d02 重新登记」是错字，应为 …5d03，随画板修正（§9 第 1 条） |
+| 请求列表 · 别的账号登记的企业微信请求 | AdmUserDataExportListOther.dc.html（8ea3fedeaf5f，r2 新增） | 当前账号不是登记人（样例 …5d02 由客服代办样例账号登记，超管查看） | adminListUserDataExports `requested_by` ≠ 当前账号 → 操作列「仅登记人可下载」 |
+| 登记 · 返回原请求 | AdmUserDataExportReused.dc.html（2dd409036b5f） | 200 `reused=true` | 响应 |
+| 登记 · 暂不受理 | AdmUserDataExportUndecided.dc.html（f40276364ed4） | 30419 `delivery_undecided`（两项只有一项「能」） | 响应 `data.reason` |
+| 下载 · 动态码 | AdmUserDataExportDownloadStepUp.dc.html（ef983594b859） | 点行内「下载」（每次都要） | 现有 step-up |
+| 下载 · 首次（口令只显示一次） | AdmUserDataExportDownload.dc.html（c20f8e764f62） | 200，`password` 非空 | `url`、`url_expires_at`、`password`、`expires_at` |
+| 重新生成 · 确认 | AdmUserDataExportRegenerate.dc.html（39ddfff85d72） | 下载对话框里点「重新生成文件与口令」 | 本地；确认后调下载接口 `regenerate: true` |
+| 不能下载 30417 | AdmUserDataExportNotDownloadable.dc.html（53cd96884ca6） | 30417 `data.status=expired`（列表过时、副本已过期） | 响应 `data.status` + 刷新列表 |
+| 其余返回码与状态（列表加载中 / 加载失败、in_app_sms 登记成功、10403 缺 pii.reveal_phone、20001 各字段、30419 注销、30417 各状态、42901、无响应、以后再下载 `password=null`） | AdmUserDataExportErrors.dc.html（f65b702acdec，状态汇总稿） | 见稿 | 响应 code / data |
+| 旧入口稿（已登记，不改） | AdmUserDataExport.dc.html（3daf610040fc） | — | 与契约不一致，被本组取代（§7 第 3 项定 A） |
 
 ### 1.4 没有单独画的状态
 
@@ -202,9 +202,9 @@
 
 以下只记录、本稿没有改画板文件；画板由编排另行安排修改，改完重算 sha 并在 design/README 登记。修正前实现以本规格文字为准。
 
-1. **AdmUserDataExportCreatedInApp**（dff7123b405f）：…5d01 行操作列「未交付即过期；已由 …5d02 重新登记」改为「…已由 …5d03 重新登记」（审查 r2 S2-1；改生成脚本里这张稿的替代 id 参数）。
-2. **AdmUserRealnameErrors**（0a7b76e79fd2）：50301 行「实名核验服务出错或不可用（含未接入）」删去「（含未接入）」（审查 r2 S3-4）。
-3. **AdmUserEdit**（已登记 4fb9af006f38）换版：去掉手机号、昵称的必填星号，手机号默认空、占位「不改手机号就留空」，说明条「手机号、昵称至少改一项，不改的留空或保持原值」，与 AdmUserEditNicknameInvalid 同写法；重新登记 sha（§7 第 11 项）。
+1. **AdmUserDataExportCreatedInApp**（265140166d5f）：…5d01 行操作列「未交付即过期；已由 …5d02 重新登记」改为「…已由 …5d03 重新登记」（审查 r2 S2-1；改生成脚本里这张稿的替代 id 参数）。
+2. **AdmUserRealnameErrors**（f9c8bd01fb7e）：50301 行「实名核验服务出错或不可用（含未接入）」删去「（含未接入）」（审查 r2 S3-4）。
+3. **AdmUserEdit**（已登记 94d6b7574499）换版：去掉手机号、昵称的必填星号，手机号默认空、占位「不改手机号就留空」，说明条「手机号、昵称至少改一项，不改的留空或保持原值」，与 AdmUserEditNicknameInvalid 同写法；重新登记 sha（§7 第 11 项）。
 4. **AdmUserEditConfirm / AdmUserEditConfirmReveal / AdmUserEditPhoneTaken / AdmUserEditSubmitting** 四张的底层表单统一成第 3 条的写法；这四张演示改手机号，可保留预填新号 `13900005678`，昵称框改为空（占位「不改昵称就留空」）（§7 第 11 项）。
 5. **只改昵称的保存确认**（§7 第 10 项定 B）：可新增一张（建议名 AdmUserEditConfirmNickname），内容按 §1.4；不补画则按 §1.4 文字实现。
 6. **AdmUserDetail 换版**（已登记底板）：「客服代办」区副本卡按钮改「个人信息副本」、卡片说明改「首次登记日之后第 15 个工作日内提供（登记当天不计）」（§7 第 1 项）；本组 31 张画板的底板沿用旧卡片文字，随 AdmUserDetail 换版一起改。

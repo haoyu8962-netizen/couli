@@ -11,17 +11,17 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 生成中（详情页加载卡） | ProductShareConverting-v2（ec81dc299be1） | 点【分享赚】后 | `POST /v1/shares`（04 §6.3；契约未落，见 §7） |
-| 分享链接生成失败 | ProductShareUnavailable-v2（df1fc6393a45） | 生成失败（授权类错误另走授权引导） | 同上，失败 |
-| 淘宝口令 | ProductShare-v2（3cd465ec8ad7） | 生成成功（淘宝有券） | 同上 · 200 |
-| 京东短链（无券） | ProductShareJd-v2（e4717dadb85d） | 京东无券 | 同上 |
-| 已复制 | ProductShareCopied-v2（cbdc5651dec3） | 点复制 | 本地 |
-| 编辑 / 已编辑 / 改勾选前确认 | ProductShareEdit-v2（80d1f7770303）、ProductShareEdited-v2（d65a1733ecab）、ProductShareEditOverwriteConfirm-v2（49c469417313） | 编辑文案、编辑后改勾选 | 本地；勾选项只按 `copy.parts` 实际返回的段出现 |
-| 未选图 | ProductShareNoImage-v2（306d5d3d6dd2） | 素材图一张都没选 | 本地 |
-| 未装微信 | ProductShareNoWechat-v2（406fd2f861d0） | 本机无微信 | 本地 |
-| 相册用途说明 / 已保存 / 保存失败 | ProductSharePhotoPermission-v2（c4fecbe847ee）、ProductShareSaved-v2（c34ad6e47378）、ProductShareSaveDenied-v2（d35e0665bd5f） | 保存图片前（iOS / 鸿蒙）/ 成功 / 无相册权限 | 本地（BR-TEXT-14 表 D 权限用途） |
-| 分享海报 | PosterShare-v2（319eafa28ce7） | 选海报 | `poster_url`（服务端出图，TECH-13） |
-| 深色 | ProductShareDark（df86a7532ead） | 系统深色（00 D35） | 同浅色 |
+| 生成中（详情页加载卡） | ProductShareConverting-v2（f34ca80b9f44） | 点【分享赚】后 | `POST /v1/shares`（04 §6.3；契约未落，见 §7） |
+| 分享链接生成失败 | ProductShareUnavailable-v2（fb7b172fce11） | 生成失败（授权类错误另走授权引导） | 同上，失败 |
+| 淘宝口令 | ProductShare-v2（4616db86f7ac） | 生成成功（淘宝有券） | 同上 · 200 |
+| 京东短链（无券） | ProductShareJd-v2（d917ac4034e1） | 京东无券 | 同上 |
+| 已复制 | ProductShareCopied-v2（972cc1b3947c） | 点复制 | 本地 |
+| 编辑 / 已编辑 / 改勾选前确认 | ProductShareEdit-v2（a8e692d81d27）、ProductShareEdited-v2（7a7c991af1e0）、ProductShareEditOverwriteConfirm-v2（e63f9d93d8c0） | 编辑文案、编辑后改勾选 | 本地；勾选项只按 `copy.parts` 实际返回的段出现 |
+| 未选图 | ProductShareNoImage-v2（99b7a821af92） | 素材图一张都没选 | 本地 |
+| 未装微信 | ProductShareNoWechat-v2（f23b4c6d5cb1） | 本机无微信 | 本地 |
+| 相册用途说明 / 已保存 / 保存失败 | ProductSharePhotoPermission-v2（d0dd29ca2e5d）、ProductShareSaved-v2（59bba9d21fb0）、ProductShareSaveDenied-v2（e22fcae437dd） | 保存图片前（iOS / 鸿蒙）/ 成功 / 无相册权限 | 本地（BR-TEXT-14 表 D 权限用途） |
+| 分享海报 | PosterShare-v2（da382db1f790） | 选海报 | `poster_url`（服务端出图，TECH-13） |
+| 深色 | ProductShareDark（305565b9572e） | 系统深色（00 D35） | 同浅色 |
 
 文件名省略的后缀均为 `.dc.html`。画板上的商品、价格、口令、短链均为样例数据。
 

@@ -11,17 +11,17 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 已登录（公开版） | Settings-v2.dc.html（d076d94490d7） | 已登录；内测包去掉「注销账号」行 | getMe · 200（nickname、手机号脱敏）；本地缓存大小、剪贴板开关 |
-| 游客 | SettingsGuest-v2.dc.html（7663f3b8db53） | 未登录、已同意隐私政策 | 本地；只显示非账号条目 |
-| 基本模式 | SettingsBasic.dc.html（dca586aae4d5） | 未同意隐私政策 | 本地；不显示剪贴板与清除缓存，只发 BR-ID-11 允许的匿名请求 |
-| 剪贴板用途说明（2026-10-30 停用，不实现） | SettingsClipboardConsent.dc.html（668e9c73da58） | 首次打开剪贴板开关 | 【开启】调 recordConsent（type=clipboard_auto_import，version=`config.clipboard.consent_version`）后开关打开 |
-| 协议选择半屏 | SettingsAgreementSheet-v2.dc.html（7a2f9deca056） | 点「用户协议与隐私政策」 | 本地；选中后开 `Agreement` |
-| 清除缓存确认 / 已清除 | SettingsClearCache-v2.dc.html（2aff1c58b7b3）、SettingsCacheCleared-v2.dc.html（b8697ade4555） | 点「清除缓存」/ 确认后 | 本地（只清图片与 WebView HTTP 缓存，F-CFG-09）；清除后该行为 0 KB |
-| 退出登录确认 | SettingsLogoutConfirm-v2.dc.html（fbdb33920e19） | 点【退出登录】 | 确认后调 logout，回「我的」游客态 |
-| 已撤回注销申请 | SettingsDeletionWithdrawn-v2.dc.html（e1997e11d790） | 从 `DeleteAccount` 撤回成功返回 | cancelDeletion · 200 后重取 getMe |
-| 修改昵称 / 已修改 | SettingsNickname.dc.html（18c611dc0ba7）、SettingsNicknameSaved-v2.dc.html（0703e0b867ee） | 点「昵称」/ updateMe · 200 | 本地校验长度（BR-ID-39），空值时【保存】置灰；成功回设置页轻提示 |
-| 昵称：次数用完 / 未通过检查 | SettingsNicknameLimit.dc.html（75c51720903e）、SettingsNicknameSensitive.dc.html（12cbff837626） | updateMe · 30415 / 20001 reason=nickname_sensitive | 30415、20001 |
-| 深色 | SettingsDark.dc.html（a7f7f53b5d4a） | 系统深色 | 同已登录；关闭态开关滑块保持白色 |
+| 已登录（公开版） | Settings-v2.dc.html（3414fc34309d） | 已登录；内测包去掉「注销账号」行 | getMe · 200（nickname、手机号脱敏）；本地缓存大小、剪贴板开关 |
+| 游客 | SettingsGuest-v2.dc.html（c182796240e3） | 未登录、已同意隐私政策 | 本地；只显示非账号条目 |
+| 基本模式 | SettingsBasic.dc.html（9dfb9edf390a） | 未同意隐私政策 | 本地；不显示剪贴板与清除缓存，只发 BR-ID-11 允许的匿名请求 |
+| 剪贴板用途说明（2026-10-30 停用，不实现） | SettingsClipboardConsent.dc.html（3d1088d72a5d） | 首次打开剪贴板开关 | 【开启】调 recordConsent（type=clipboard_auto_import，version=`config.clipboard.consent_version`）后开关打开 |
+| 协议选择半屏 | SettingsAgreementSheet-v2.dc.html（1f723eec79ab） | 点「用户协议与隐私政策」 | 本地；选中后开 `Agreement` |
+| 清除缓存确认 / 已清除 | SettingsClearCache-v2.dc.html（e90fc681a8d2）、SettingsCacheCleared-v2.dc.html（19ddb4f46def） | 点「清除缓存」/ 确认后 | 本地（只清图片与 WebView HTTP 缓存，F-CFG-09）；清除后该行为 0 KB |
+| 退出登录确认 | SettingsLogoutConfirm-v2.dc.html（67c6fd673cc5） | 点【退出登录】 | 确认后调 logout，回「我的」游客态 |
+| 已撤回注销申请 | SettingsDeletionWithdrawn-v2.dc.html（c66561c6177a） | 从 `DeleteAccount` 撤回成功返回 | cancelDeletion · 200 后重取 getMe |
+| 修改昵称 / 已修改 | SettingsNickname.dc.html（0637983af36e）、SettingsNicknameSaved-v2.dc.html（ac9bb6e01bde） | 点「昵称」/ updateMe · 200 | 本地校验长度（BR-ID-39），空值时【保存】置灰；成功回设置页轻提示 |
+| 昵称：次数用完 / 未通过检查 | SettingsNicknameLimit.dc.html（509a20a4ed6e）、SettingsNicknameSensitive.dc.html（1972c4b9d7a4） | updateMe · 30415 / 20001 reason=nickname_sensitive | 30415、20001 |
+| 深色 | SettingsDark.dc.html（9f3e98579cd3） | 系统深色 | 同已登录；关闭态开关滑块保持白色 |
 
 ## 2. 组件
 

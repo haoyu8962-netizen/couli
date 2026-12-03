@@ -11,12 +11,12 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 | AdmOrders.dc.html（1c3ac708e1cb） | 持 `order.view` | adminListOrders · 200 · example |
-| 空 | AdmOrdersStates.dc.html（73070371e3a0）第一段 | 条件无结果 | 同上，items 置空 |
+| 正常 | AdmOrders.dc.html（9bdc21f018eb） | 持 `order.view` | adminListOrders · 200 · example |
+| 空 | AdmOrdersStates.dc.html（c5c5fb4eaea2）第一段 | 条件无结果 | 同上，items 置空 |
 | 加载中 / 出错 | 同上第二、三段 | 在途 / 失败 | 本地 |
-| 宽表横向滚动 | AdmAdaptOrdersWideTable.dc.html（9905d20e0535） | 列放不下 | 本地：Table scroll.x |
-| 手动同步 / 同步记录 | AdmOrderSync（f9056167321e）/ AdmOrderSyncRecords（8b00d0ca32cd） | 标题行按钮 | adminCreateOrderSync · 同步记录列表 |
-| 维权 / 违规导入 | AdmRightsImport.dc.html（f31ad8e7922d） | 标题行按钮 | adminCreateRightsImport（结果稿 AdmRightsImportResult 随 F-ORD-10 登记） |
+| 宽表横向滚动 | AdmAdaptOrdersWideTable.dc.html（c7b889caa117） | 列放不下 | 本地：Table scroll.x |
+| 手动同步 / 同步记录 | AdmOrderSync（f41d73a9041d）/ AdmOrderSyncRecords（110a832423e0） | 标题行按钮 | adminCreateOrderSync · 同步记录列表 |
+| 维权 / 违规导入 | AdmRightsImport.dc.html（baf46715ca09） | 标题行按钮 | adminCreateRightsImport（结果稿 AdmRightsImportResult 随 F-ORD-10 登记） |
 | 无权限 | 不适用 | 无 `order.view` | 菜单隐藏；10403 |
 
 画板上的订单号、商品名、UID、金额均为样例数据；平台列只以文字标识来源，无平台商标图形。

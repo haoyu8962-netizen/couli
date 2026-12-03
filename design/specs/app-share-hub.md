@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 入口页 | ShareHub.dc.html（64d12ff4362a） | 进页 | 本地；规则说明 `share_hub.rule_note` |
-| 生成中 | ShareHubConverting.dc.html（19a79a5419c4） | 粘贴后识别中 | parseInput 在途 |
-| 识别不到商品 | ShareHubInvalid.dc.html（82e58d6dae3a） | 识别失败 | 30131、30132 |
+| 入口页 | ShareHub.dc.html（e14400817376） | 进页 | 本地；规则说明 `share_hub.rule_note` |
+| 生成中 | ShareHubConverting.dc.html（d08844657e55） | 粘贴后识别中 | parseInput 在途 |
+| 识别不到商品 | ShareHubInvalid.dc.html（028f872add15） | 识别失败 | 30131、30132 |
 
 三张为原稿直接沿用（页面里没有平台标识与口径句）。本批没有深色稿，深色按令牌推导（design/README 第 15 项）。
 
