@@ -116,25 +116,25 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 | 备注 |
 | --- | --- | --- | --- |
-| adminCorrectUserRealname（POST `/admin/v1/users/{user_id}/realname-correction`） | 实名更正「验证并提交」 | 10001、10003、10403、20001（reason / name / id_no / user_id）、30419（六个 reason）、44001、30407、30405、30406、50401、50301、42901 | 动态码 totp 档；无幂等键：重试 = 新一次提交（再调核验、再写审计）；成功后刷新 adminGetUser |
-| adminEditUserProfile（PATCH `/admin/v1/users/{user_id}/profile`） | 编辑会员信息保存 | 10001、10003、10403、20001（phone_invalid / nickname / nickname_sensitive / [phone, nickname] / reason / user_id）、30411、44001、42901 | 动态码 totp 档；只发填了的字段（不与现值比对，§6）；重试安全（结果不变，多一条审计）；响应即用户详情 |
+| adminCorrectUserRealname（POST `/admin/v1/users/{user_id}/realname-correction`） | 实名更正「验证并提交」 | 10001、10003、10403、20001（reason / name / id_no / user_id）、30419（六个 reason）、44001、30407、30405、30406、50401、50301、42901 | 不做二次验证（2026-11-23 起，左列 10003 不再出现）；无幂等键：重试 = 新一次提交（再调核验、再写审计）；成功后刷新 adminGetUser |
+| adminEditUserProfile（PATCH `/admin/v1/users/{user_id}/profile`） | 编辑会员信息保存 | 10001、10003、10403、20001（phone_invalid / nickname / nickname_sensitive / [phone, nickname] / reason / user_id）、30411、44001、42901 | 不做二次验证（2026-11-23 起，左列 10003 不再出现）；只发填了的字段（不与现值比对，§6）；重试安全（结果不变，多一条审计）；响应即用户详情 |
 | adminListUserDataExports（GET `/admin/v1/users/{user_id}/data-exports`） | 打开副本抽屉、翻页、登记 / 下载后刷新 | 10001、10403、20001（user_id / page_size）、42901、5XX | 不需动态码；不写审计；加载中与失败见汇总稿前两行 |
-| adminCreateUserDataExport（POST 同路径） | 登记「验证并登记」 | 10001、10003、10403（含企业微信路径缺 pii.reveal_phone）、20001（reason / app_login_ok / phone_sms_ok / user_id）、30419（account_deleting + stage=processing、account_deleted、delivery_undecided）、42901 | 动态码 totp 档；无幂等键，重试返回原未完成请求（`reused=true`） |
-| adminDownloadUserDataExport（POST `…/data-exports/{export_id}/download`） | 行内「下载」；「重新生成」（`regenerate: true`） | 10001、10003、10403、20001（export_id / user_id）、30417（`data.status`）、42901 | **每次**动态码；只限登记人；`password` 只在首次与重新生成时非空；`url` 有效至 `url_expires_at`（≤ 5 分钟）；响应 `Cache-Control: no-store` |
+| adminCreateUserDataExport（POST 同路径） | 登记「验证并登记」 | 10001、10003、10403（含企业微信路径缺 pii.reveal_phone）、20001（reason / app_login_ok / phone_sms_ok / user_id）、30419（account_deleting + stage=processing、account_deleted、delivery_undecided）、42901 | 不做二次验证（2026-11-23 起，左列 10003 不再出现）；无幂等键，重试返回原未完成请求（`reused=true`） |
+| adminDownloadUserDataExport（POST `…/data-exports/{export_id}/download`） | 行内「下载」；「重新生成」（`regenerate: true`） | 10001、10003、10403、20001（export_id / user_id）、30417（`data.status`）、42901 | 不做二次验证（2026-11-23 起，左列 10003 不再出现），另须持 `pii.reveal_phone` 并写审计；只限登记人；`password` 只在首次与重新生成时非空；`url` 有效至 `url_expires_at`（≤ 5 分钟）；响应 `Cache-Control: no-store` |
 | adminGetUser | 成功后刷新详情 | 见 admin-user-detail.md | — |
 
 ## 5. 权限点与二次验证（04 §11.2）
 
-- `user.realname_fix`（动态码）：实名更正；每次提交（含被拒）写审计。
-- `user.phone_change`（动态码）：编辑会员信息，手机号与昵称都归它；保存确认里的「查看完整号码」同此权限，只显示本次输入（BR-ID-44 细则所录 BR-ID-06 细则原段落「保存确认里的查看完整号码」）。
-- `user.data_export`：看副本请求列表（不需动态码）；登记（动态码）；下载（动态码，且另要 `pii.reveal_phone`）。
+- `user.realname_fix`（不做二次验证）：实名更正；每次提交（含被拒）写审计。
+- `user.phone_change`（不做二次验证）：编辑会员信息，手机号与昵称都归它；保存确认里的「查看完整号码」同此权限，只显示本次输入（BR-ID-44 细则所录 BR-ID-06 细则原段落「保存确认里的查看完整号码」）。
+- `user.data_export`：看副本请求列表（不需动态码）；登记与下载都不做二次验证，下载另要 `pii.reveal_phone` 并写审计（04 §11.2，2026-11-23 起）。
 - `pii.reveal_phone`：登记被判为企业微信会话交付时必须持有（否则 10403），下载企业微信路径副本时每次必须持有。
 - 下载只限登记人本人，超管也不能下载别人登记的请求（20001 `fields=[export_id]`，与不存在同样回答；AdmUserDataExportListOther）。
 - 卡片显示：没有对应权限点的账号不显示该卡的按钮（admin-user-detail §5、AdmUserDetailNoPerm）；副本卡在只有 `user.data_export` 时仍显示（可看列表、可登记站内信路径）。
 
 ## 6. 稿上没画、实现要做的
 
-- 动态码时机：沿用现有 StepUpModal——点带盾牌的按钮先弹动态码，拿到凭证再提交；凭证失效时服务端回 10003，再弹一次后自动重放同一请求（表单内容不丢）。每次都验，不做同档 5 分钟免验（§7 第 14 项定 A）。
+- 动态码时机（2026-11-23 起不适用：本页各操作都是 none，带盾牌的按钮直接提交，保存确认框保留；下面是原写法，留作画板对照）：沿用现有 StepUpModal——点带盾牌的按钮先弹动态码，拿到凭证再提交；凭证失效时服务端回 10003，再弹一次后自动重放同一请求（表单内容不丢）。每次都验，不做同档 5 分钟免验（§7 第 14 项定 A）。
 - 实名更正：对话框关闭（含成功）后清空姓名、身份证号输入，不在本地存储或日志里留明文；输入框 `autocomplete="off"`。
 - 实名更正成功后：刷新用户详情；身份证号格用响应的脱敏值，收款账号格加「已失效（实名更正）」（本页会话内由前端按成功响应标注；刷新后回到 adminGetUser 能给的内容，契约按 §7 第 8 项补字段后改读新字段）。
 - 编辑会员信息：只发填了的字段——手机号框、昵称框留空就不发；填了就照发（昵称去首尾空格后发），不在前端与现值比对，与现值相同由服务端当作没改（审查 r2 S2-2 取 ①，与手机号的处理一致）。两项都留空时前端用「请至少修改手机号或昵称中的一项」拦下（汇总稿 20001 `[phone, nickname]` 行）。
@@ -212,4 +212,4 @@
 8. 样例：`sample-additions.md` 合并进 `design-hifi/sample-data.md` §18 时删掉 ④ 那句自相矛盾的括号（审查 r2 S3-1）；若 BR-ID-27 不计调休，副本截止样例 10-29 24:00 改为 10-30 24:00（§7 第 15 项）；`draft-result.md` 注明 PhoneTaken 是手改稿、重跑生成脚本不覆盖（审查 r2 S3-3）。
 
 校验（r2）：`cd design-hifi/project && python3 ../verify-admin.py`（脚本在 design-hifi/ 下；314 张 Adm 画板全部 OK，本组 31 张在内：Realname 9、Edit 8、DataExport 14；草稿写的 32 张有误，审查 r2 S3-2；审查 r2 复跑时全库 332 张 Adm 画板都 OK）；`cd design-hifi && python3 check-samples.py --rules` 0 条提示（r2 新样例尚未合并进 sample-data.md，见 `sample-additions.md`；合并前后都不会触发规则）。
-- 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。实名更正（`user.realname_fix`）与编辑会员信息（`user.phone_change`）不在 sudo、strict 清单内，属 none：§1、§4、§5、§6 与画板里这两项的动态码步骤不实现，保存确认框保留。副本导出的登记与下载照 04 §11.2 `user.data_export` 与 `export` 两行，本页开工前逐处改写正文。
+- 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。实名更正、编辑会员信息、副本登记与下载都属 none：§4 接口表、§5、§6「动态码时机」已改；§1 画板状态表、§2、§7 定稿决定第 10、14 项里的动态码步骤是画板与当时决定的记录，不再实现，保存确认框保留。

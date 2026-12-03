@@ -56,14 +56,14 @@
 | adminRevealUser | 【查看】 | 10003（step-up）、10403 |
 | adminListLedger / Orders / Claims / Withdrawals / RiskHits | 切页签、切页 | 10403（缺对应权限；只持 user.lookup 时内部字段置空而非 10403，见 §5） |
 | adminListInvitees | 直推名单 | 10403 |
-| adminChangeUserLevel | 调等级提交 | 10003、20001 |
-| adminChangeInviter | 改上级提交 | 30409、30401、30403、10003 |
-| adminCreateAdjustment | 调整余额提交 | 10003（短信档）、20001、30416 |
+| adminChangeUserLevel | 调等级提交 | 20001（不做二次验证，不再有 10003） |
+| adminChangeInviter | 改上级提交 | 30409、30401、30403（不做二次验证，不再有 10003） |
+| adminCreateAdjustment | 调整余额提交 | 10003（strict，用本人已开启的任一第二因子）、20001、30416 |
 | union-bindings reset / disable / enable | 联盟授权操作 | 10003、20001（非淘宝调 reset，`data.fields=[platform]`） |
 
 ## 5. 权限点与开关（04 §11.1 / §11.2）
 
-`user.lookup` / `user.list`（看）；`pii.reveal_phone`、`pii.reveal_identity`（查看，sudo）；余额、流水、提现页签：`user.lookup` 只读，内部字段置空（驳回备注、风险标签与阈值、自动审核条件、冻结来源、调账备注等手写文字，D10-1042 / D10-1048 / D10-1049，与 04 §11.1 一致），`withdraw.review` / `fund.view` 看全量；`user.level`、`user.inviter`（不做二次验证）；`fund.adjust`（strict）；`union.binding_reset`（只淘宝）、`union.binding_disable`；`risk.freeze`、`risk.ban`、`risk.blocklist`；`user.realname_fix`、`user.phone_change`、`user.data_export`。短信档按钮在账号未登记验证手机号时置灰并提示（BR-ID-45 细则，2026-10-23 自 BR-ID-34 细则拆出）。
+`user.lookup` / `user.list`（看）；`pii.reveal_phone`、`pii.reveal_identity`（查看，sudo）；余额、流水、提现页签：`user.lookup` 只读，内部字段置空（驳回备注、风险标签与阈值、自动审核条件、冻结来源、调账备注等手写文字，D10-1042 / D10-1048 / D10-1049，与 04 §11.1 一致），`withdraw.review` / `fund.view` 看全量；`user.level`、`user.inviter`（不做二次验证）；`fund.adjust`（strict）；`union.binding_reset`（只淘宝）、`union.binding_disable`；`risk.freeze`、`risk.ban`、`risk.blocklist`；`user.realname_fix`、`user.phone_change`、`user.data_export`。二次验证用本人已开启的任一第二因子，不再有「短信档」，也不因未登记验证手机号置灰按钮（BR-ID-34 细则「第二因子」，2026-11-23）。
 
 ## 6. 稿上没画、实现要做的
 
@@ -76,4 +76,4 @@
 - 注销中 / 已注销保留哪些字段按 BR-ID-28，稿只示意。
 - 调等级的升降级条件在 08 BR-INV，稿不显示；接口与错误码待契约线。
 - 京东 / 拼多多停用 / 恢复返利的完成态未另画，复用 AdmUserUnionDisable 确认稿，平台分支文案由实现按 BR-ID-20 取（Codex 第 1 轮 #27）。
-- 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。调等级、改上级不做二次验证；查看完整手机号与证件号是 sudo，调整余额是 strict。
+- 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。调等级、改上级不做二次验证；查看完整手机号与证件号是 sudo，调整余额是 strict；§1 画板表里的动态码字样是画板记录。
