@@ -19,7 +19,7 @@
 | 邀请奖励活动规则 | HelpArticleInviteReward.dc.html（c6617a3d1fd1） | 邀请页「活动规则」、登录页【规则】 | getArticle；正文待运营起草 |
 | 收不到验证码 | HelpArticleLogin.dc.html（3e6bf4e5f627） | `help_links.login_help` | getArticle；正文待运营提供 |
 | 新手 | HelpArticleNewbie.dc.html（2c29e7105767） | 分类「新手教程」 | getArticle |
-| 分享规则（公开版） | HelpArticleShareRules.dc.html（da26d2afea18） | 分享页、分享赚入口 | getArticle；内测隐藏（TRADE-21） |
+| 分享规则（公开版） | HelpArticleShareRules.dc.html（da26d2afea18） | 分享页（2026-12-06 起经「分享规则」半屏尾句 `share.rule.more` 进入，[app-product-share.md](app-product-share.md)）、分享赚入口 | getArticle；内测隐藏（TRADE-21） |
 | 提现规则 | HelpArticleWithdrawRules-v2.dc.html（a003d149fd6f） | `help_links.withdraw_rules` | getArticle；数值由配置渲染（BR-WDR-04 细则、BR-TEXT-13） |
 | 比价订单说明 | HelpArticlePriceCompare-v2.dc.html（02eb5bf81fde） | `help_links.price_compare`（唯一一篇，淘宝订单详情「查看说明」也打开它） | getArticle；正文由运营定稿 |
 | 深色（首页 / 文章） | HelpDark.dc.html（a341505f6e71）、HelpArticleDark.dc.html（6fd9cc2ecaed） | 系统深色 | 同上；自绘示意图不换色 |

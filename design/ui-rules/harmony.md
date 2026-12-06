@@ -14,23 +14,26 @@
 | 页面与顶栏 | `Navigation` + `NavDestination` 的**系统标题栏**（`.title()`、`.menus()`） | 不再 `hideTitleBar(true)` 后嵌一个空 `Navigation` 充当标题栏 |
 | 返回 | 系统返回手势与标题栏返回 | 只在需要拦截时用 NavDestination 的返回回调 |
 | 半屏 | `bindSheet`（高度档位 `detents`） | 已有 13 处；统一参数放薄封装（审计：CouliSheet 统一参数在业务里 0 处使用） |
-| 弹窗 / 确认 | 系统 `AlertDialog` / UIContext 的弹窗接口 | 替换 22 处自画面板；具体接口以官方文档为准 |
+| 弹窗 / 确认 | 系统 `AlertDialog` / UIContext 的弹窗接口 | 替换 22 处自画面板；具体接口以官方文档为准；三个出路（如带「先不买了」的确认框，D-09）同样用系统弹窗（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
 | 操作菜单 | `ActionSheet` 或 `bindMenu` | — |
-| 轻提示 | 系统 Toast（`promptAction.showToast`，或 UIContext 的 PromptAction 接口，以官方文档为准） | 不自画 ToastView |
+| 轻提示 | 系统 Toast（`promptAction.showToast`，或 UIContext 的 PromptAction 接口，以官方文档为准） | 不自画 ToastView；系统 Toast 只用于不带操作的提示。带【打开微信】这种操作的提示**同样保留按钮**，改用能带一个操作的提示承载、文字和按钮同稿，具体用哪个系统控件**待核实**（总则 §6 V-5），核实结果不影响三端都能点；出现期间不得遮住页面第一行的关键信息（总则 §6 V-2）（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
 | 列表行 / 设置页 | `List` + `ListItem`（分组用 `ListItemGroup`，长列表设 `cachedCount`） | 不用 Scroll + Column 拼长列表 |
 | 开关 | `Toggle({ type: ToggleType.Switch })` | — |
-| 勾选 | `Checkbox`（系统默认外观） | D10-827 ⑥ |
+| 勾选 | `Checkbox`（系统默认外观） | D10-827 ⑥；分享页文案包含项也用 `Checkbox` 加文字横排，是方的勾选框、不是胶囊（改进稿共用组件画板「分享选图与动作栏」三端控件对照，2026-12-06 回写） |
+| 筛选胶囊 | 「只看有券」用 `Toggle({ type: ToggleType.Button })`；价格筛选用系统 `Button` 胶囊类型，点了开 `bindSheet` | 选了条件后换强调色并显示取值；一行放不下用 `Flex` 换行（改进稿共用组件画板「筛选与排序」三端控件对照，2026-12-06 回写） |
 | 单选 | `Radio` | — |
-| 分段 | `SegmentButton`（ArkUI 高级组件，以官方文档为准） | — |
-| 搜索 | `Search` | 替换 TextInput 拼的搜索框 |
-| 菜单 / 长按菜单 | `bindMenu` / `bindContextMenu` | — |
+| 分段 | `SegmentButton`（ArkUI 高级组件，以官方文档为准） | 搜索结果的平台切换用 `Tabs` 顶部样式（系统页签）（改进稿共用组件画板「筛选与排序」三端控件对照，2026-12-06 回写） |
+| 搜索 | `Search` | 替换 TextInput 拼的搜索框；系统样子配主题色，稿上的外框与描边不重画；【粘贴】用系统粘贴控件 `PasteButton`，能不能放进 `Search` 框内**待核实**（总则 §6 V-5），放不进就同 iOS 放在搜索框下面第一行或键盘上方（改进稿共用组件画板「搜索框」三端控件对照，2026-12-06 回写） |
+| 菜单 / 长按菜单 | `bindMenu` / `bindContextMenu` | 排序菜单用 `bindMenu`，按钮显示当前排序名 |
 | 下拉刷新 | `Refresh` | 已在用（6 屏）；数据回来再收起 |
 | 侧滑操作 | `ListItem` 的 `swipeAction` | — |
-| 输入框 | `TextInput` / `TextArea`（`type` 选数字、手机号等） | — |
+| 输入框 | `TextInput` / `TextArea`（`type` 选数字、手机号等） | 价格筛选、提现金额用数字类型；填错的提示关联到输入框，不只靠红边（总则 §6 V-3） |
 | 日期 / 选择器 | `DatePicker` / `DatePickerDialog`、`TextPicker` | — |
 | 空态 / 错误态 | 系统高级组件 `ExceptionPrompt` 能满足时优先（以官方文档为准）；不满足再用 L2 | 目录里写明不用系统件（`CAT:148`），翻新时复核 |
-| 转圈 | `LoadingProgress` | 首屏用骨架 |
-| 图标 | `SymbolGlyph($r('sys.symbol.…'))` | 通用图标不用 Path 手画 |
+| 转圈 | `LoadingProgress` | 首屏用骨架；可取消的加载卡（「正在打开淘宝」等）是 L2 业务件，转圈本身取系统控件 |
+| 大图预览 | 全屏模态 + `Swiper` | 双指缩放、双击放大；用系统返回手势关闭，关闭后回到刚才那一张（改进稿共用组件画板「图片预览」三端控件对照，2026-12-06 回写） |
+| 商品卡 / 价格与返利 | 整卡加 `stateStyles` 按压态；购买按钮用系统 `Button`（列表卡浅色底样式，D-15）；标题前的平台文字标签用 `Span` / `ContainerSpan` | 价格、券标签、平台标签是 L2 业务组件，规则见总则 §2 L2 表（改进稿共用组件画板「商品卡」「价格与返利」三端控件对照，2026-12-06 回写） |
+| 图标 | `SymbolGlyph($r('sys.symbol.…'))` | 通用图标不用 Path 手画；说明 ⓘ、时钟、搜索、粘贴、清除、返回、展开、勾、关闭、复制、文稿、下载 / 保存、分享、编辑、刷新等都取 HarmonyOS Symbol，不照抄稿上的线条 |
 | 图片 | 统一的「商品图」L2 组件：`Image` + `alt` 占位 + 渐显 | 审计：商品图无占位渐显（`DS/components/ProductCard.ets:249-259`） |
 
 ---

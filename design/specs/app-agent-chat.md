@@ -33,7 +33,7 @@
 | 区域 | 组件 | 数据 | 交互 |
 | --- | --- | --- | --- |
 | 消息流 | 文本（03 §7.3）、`AiLabel`、notice 卡；同意用 `AgentConsentSheet` | 流事件 | 【停止】调 cancelAgentRun；点赞 / 点踩、举报 |
-| 商品卡 | `ProductCard`、`PlatformBadge`（标题标签形态：实底文字标签，底色 `color.platform.tag.*`、字 `color.text.inverse`，文案表 C `platform.tag.*`；03 §10.2）、`MatchBadge`、`RebateTag`、`BuyButton`、`DisclaimerFooter` | 卡片事件 | 卡片 → `ProductDetail`；购买见 app-product-buy；下架卡另给【换一批】 |
+| 商品卡 | `ProductCard`（2026-12-06 起用共用组件「商品卡」的「带 AI 提示」形态，返利只写在 `BuyButton` 上、不另放 `RebateTag`，见 §7）、`PlatformBadge`（标题标签形态：实底文字标签，底色 `color.platform.tag.*`、字 `color.text.inverse`，文案表 C `platform.tag.*`；03 §10.2）、`MatchBadge`、`RebateTag`、`BuyButton`、`DisclaimerFooter` | 卡片事件 | 卡片 → `ProductDetail`；购买见 app-product-buy；下架卡另给【换一批】 |
 | 输入区上方胶囊 | iOS UIPasteControl / 鸿蒙 PasteButton【粘贴】+ 旁边说明；Android 自绘胶囊 | — | 手动粘贴任务，结果出查返利卡 |
 
 ## 3. 文案键
@@ -59,3 +59,4 @@
 - 待上游（规划）：03 §7.5 空态胶囊写「粘贴链接查返利」，与 08 `clipboard.paste_hint.agent` 不一致；以 08 为准、画板按 08 画，03 待回写（清单第 6 条）。
 - 待上游（契约）：`texts.default.json` 暂无 `clipboard.paste_hint.agent`。同意文本正文仍待法务（BR-ID-14），画板沿用原稿。
 - 2026-11-05 商品详情 v3 定稿带出的组件改动（`docs/changes/20261105-商品详情v3定稿.md`；负责人「列表卡也统一用这种平台标签」，并定这类改动按规划好的组件为标准）：卡片标题前的平台标识改为实底文字标签（03 §10.2 `PlatformBadge` 标题标签形态，`platform.tag.*`），购买按钮改为一行「购买预估返 ¥x」（`btn.buy.rebate`；拿不到金额「购买可返利」，08 BR-TEXT-12 细则「购买按钮」），卡上不显示「预估返后」（BR-PRICE-09）；券前行等其余写法等列表卡改版时按组件规范统一；列表底部口径句与卡上 i 图标照旧（BR-PRICE-03；列表卡改版时按组件规范复核，变更记录 §7）。本页画板仍是旧写法，按组件实现，画板待同步。Agent 对粘贴链接的查返利结果为无返利时不出 `rebate_quote` 卡，只给提示「这件商品暂无返利」（BR-PRICE-08）。
+- 2026-12-06 App 界面二次改进稿回写（`docs/changes/20261206-App界面二次改进稿回写.md`；负责人 2026-12-04 定 D-13 选 B，不做第 3 批）：AI 找货商品卡这一轮不出画板，开发时直接复用已定稿的共用组件「商品卡」「价格与返利」两张画板（改进稿 `components/product-card`、`components/price-rebate`，私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`）：结果卡用「带 AI 提示」形态（`MatchBadge` 的提示标签跟在价格后面，放不下时换到下一行）；剪贴板查返利卡用「列表形态」，拼多多直链拿不到返利金额时用「拿不到返利金额」形态。卡片写法以这两张为准：券信息只留券标签、不再有「券前 ¥x · 券 ¥y」一行（D-10），返利只写一个金额、只在购买按钮上写一次，购买按钮浅橙底（D-15）；上一条「券前行等其余写法等列表卡改版时按组件规范统一」到此落定。本页画板（如 `AgentResult-v2` 的单独返利标签行、区间写法）或上一条的旧写法和组件画板出现两种写法时，按缺陷处理。

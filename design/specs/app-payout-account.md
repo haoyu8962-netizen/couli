@@ -2,7 +2,7 @@
 
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」
-- 路由：`PayoutAccount`（native，auth realname，入口 in_app / push，params 为空对象、传入参数丢弃并记 `route_params_dropped`，`agent_guide_account` fund）；从哪来：提现页 block_code 30305 与收款账号行、提现记录账号类失败【修改收款账号】；去哪：保存成功回发起页（保留金额、不自动提交）
+- 路由：`PayoutAccount`（native，auth realname，入口 in_app / push，params 为空对象、传入参数丢弃并记 `route_params_dropped`，`agent_guide_account` fund）；从哪来：提现页 block_code 30305 与收款账号行、提现记录账号类失败【修改收款账号】、2026-12-06 起提现页与钱包、「我的」余额卡「还差哪一步」一行里 30305 的【去绑定收款账号】和 30307 的【修改收款账号】（App 界面二次改进稿 D-11，负责人 2026-12-04 定，`docs/changes/20261206-App界面二次改进稿回写.md`；从钱包、「我的」进来的，保存成功回到那一页，那一行换成下一步）；去哪：保存成功回发起页（保留金额、不自动提交）
 - 需求：01 F-WDR-02、F-WDR-12、F-WDR-15；规则只引编号：BR-WDR-02（含细则：规范化、核验次数、唯一）、BR-WDR-32、BR-WDR-33 ②、BR-ID-08 细则「绑定业务摘要」、BR-ID-10 细则「敏感操作的幂等键」、BR-ID-33 细则「收款账号的脱敏格式」、BR-WDR-07 细则「前置步骤的回流」；验收：AC-WDR-02 / 12 / 15（同号）、10 AC-S2-21、AC-S2-54、AC-S2-81；任务：05 APP-09 / HM-08（后端 B1-13；微信零钱随 B2-14）
 - 可参考的已合并页面：无（原生仓库不在本次核对范围）
 - 是否资金或归属页面：是（资金写操作：签名、幂等、二次验证）
