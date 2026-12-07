@@ -16,26 +16,29 @@
 | 返回 | 系统返回 + 预测性返回 | 不常开 `BackHandler`；只在需要拦截时启用（如未保存确认）；预测性返回的清单开关与导航库版本要求以官方文档为准 |
 | 页面转场 | navigation-compose 的 enter / exit / popEnter / popExit 转场 | 用 Material 运动规范的默认值，不设 0 |
 | 半屏 | `ModalBottomSheet` | 已在用（11 处），统一参数放薄封装 |
-| 弹窗 / 确认 | `AlertDialog` | 替换自绘内容的 CouliDialog |
+| 弹窗 / 确认 | `AlertDialog` | 替换自绘内容的 CouliDialog；三个出路（如带「先不买了」的确认框，D-09）同样用 `AlertDialog`（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
 | 操作菜单 | `ModalBottomSheet` 列表或 `DropdownMenu` | — |
-| 轻提示 | `Snackbar`（经 Scaffold 的 `SnackbarHost`） | D10-827 ⑥；替换顶部自画的 CouliToast |
+| 轻提示 | `Snackbar`（经 Scaffold 的 `SnackbarHost`） | D10-827 ⑥；替换顶部自画的 CouliToast；带一个文字操作时用它的 action（如【打开微信】）；位置用系统的，出现期间不得遮住页面第一行的关键信息与底部主按钮（总则 §6 V-2） |
 | 列表行 / 设置页 | `ListItem`（在 `LazyColumn` 内，整行可点） | 开关行用 `ListItem` + trailing `Switch` |
 | 开关 | `Switch` | 品牌色经主题 |
 | 勾选 | `Checkbox`（M3 方形） | D10-827 ⑥：用系统默认，不画圆形 |
 | 单选 | `RadioButton` + `Modifier.selectable` 行 | — |
-| 分段 | `SegmentedButton`（单选行）或 `PrimaryTabRow` | 具体组件名与版本以官方文档为准；不仿 iOS 分段 |
-| 筛选胶囊 | `FilterChip` | — |
-| 搜索 | `SearchBar` / `DockedSearchBar` | 以官方文档为准 |
-| 菜单 | `DropdownMenu` | — |
+| 分段 | `SegmentedButton`（单选行）或 `PrimaryTabRow` | 具体组件名与版本以官方文档为准；不仿 iOS 分段；搜索结果的平台切换用 `PrimaryTabRow`（系统下划线标签）（改进稿共用组件画板「筛选与排序」三端控件对照，2026-12-06 回写） |
+| 筛选胶囊 | `FilterChip` | 「只看有券」；价格筛选用带下拉箭头的 `FilterChip`，选了条件后显示取值；分享页文案包含项也用 `FilterChip`；一行放不下用 `FlowRow` 换行（改进稿共用组件画板「筛选与排序」「分享选图与动作栏」三端控件对照，2026-12-06 回写） |
+| 搜索 | `SearchBar` / `DockedSearchBar` | 以官方文档为准；系统样子配主题色，稿上的外框与描边不重画；【粘贴】放在 `SearchBar` 的 `trailingIcon` 位置，有字时换成清除键，读剪贴板按系统提示处理（改进稿共用组件画板「搜索框」三端控件对照，2026-12-06 回写） |
+| 菜单 | `DropdownMenu` | 排序菜单，按钮显示当前排序名 |
 | 下拉刷新 | `PullToRefreshBox`（M3） | 已在用（5 屏）；数据回来再收起 |
 | 侧滑操作 | `SwipeToDismissBox` | — |
 | 长按菜单 | `combinedClickable(onLongClick = …)` + `DropdownMenu` | 复制订单号等 |
-| 输入框 | `OutlinedTextField` / `TextField` + `KeyboardOptions` | 碰资金的输入页另批迁移（冻结用例） |
+| 输入框 | `OutlinedTextField` / `TextField` + `KeyboardOptions` | 碰资金的输入页另批迁移（冻结用例）；填错用它自带的 `isError` 与说明行，不只靠红边（如搜索结果价格半屏，总则 §6 V-3） |
 | 日期 / 选择器 | `DatePicker` / `DatePickerDialog` | — |
-| 按钮 | `Button` / `FilledTonalButton` / `OutlinedButton` / `TextButton` / `IconButton` | 品牌样式经主题与 `ButtonDefaults` 参数，不用 Box 重画 |
-| 卡片 | `Card` / `ElevatedCard`（`onClick` 重载） | 整卡可点用带 onClick 的卡片，自带涟漪 |
-| 转圈 | `CircularProgressIndicator` | 首屏用骨架 |
+| 按钮 | `Button` / `FilledTonalButton` / `OutlinedButton` / `TextButton` / `IconButton` | 品牌样式经主题与 `ButtonDefaults` 参数，不用 Box 重画；商品详情的购买用 `Button`，列表卡的购买用 `FilledTonalButton`（浅色底，D-15）；分享底栏次要动作 `OutlinedButton`、主按钮 `Button`（改进稿共用组件画板「商品卡」「价格与返利」「分享选图与动作栏」三端控件对照，2026-12-06 回写） |
+| 卡片 | `Card` / `ElevatedCard`（`onClick` 重载） | 整卡可点用带 onClick 的卡片，自带涟漪（商品卡同此）；卡内再嵌的按钮各自独立聚焦（总则 §6 V-3）；标题前的平台文字标签用 `ReplacementSpan` |
+| 转圈 | `CircularProgressIndicator` | 首屏用骨架；可取消的加载卡（「正在打开淘宝」等）是 L2 业务件，转圈本身取系统控件 |
+| 空态 / 错误态 | L2 业务组件 | 四种用法与文案键见总则 §2 L2 表「空状态 / 错误状态」（改进稿共用组件画板「空态与出错态」三端控件对照，2026-12-06 回写） |
+| 大图预览 | 全屏 `Dialog` + `HorizontalPager` | 双指缩放、双击放大；用系统返回关闭，关闭后回到刚才那一张（改进稿共用组件画板「图片预览」三端控件对照，2026-12-06 回写） |
 | 图片 | 统一的「商品图」L2 组件 | 占位 + 渐显 + 缓存 + 失败态；渐显用项目所用图片库的选项（以项目选型为准） |
+| 通用图标 | Material Symbols | 说明 ⓘ、时钟、搜索、粘贴、清除、返回、展开、勾、关闭、复制、文稿、下载 / 保存、分享、编辑、刷新等；不照抄稿上的线条 |
 
 ---
 

@@ -2,7 +2,7 @@
 
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」
-- 路由：`RealName`（native，auth phone，入口 in_app / push，params 为空对象、传入参数丢弃并记 `route_params_dropped`，`agent_guide_account` fund）；从哪来：提现页 block_code 30304、绑定收款账号前（未实名时）；去哪：成功后回到发起页、保留已输入金额，由用户重新提交
+- 路由：`RealName`（native，auth phone，入口 in_app / push，params 为空对象、传入参数丢弃并记 `route_params_dropped`，`agent_guide_account` fund）；从哪来：提现页 block_code 30304、绑定收款账号前（未实名时）、钱包与「我的」余额卡【提现】下面「还差哪一步」一行的【去实名认证】（`withdraw.go_real_name`，2026-12-06 App 界面二次改进稿 D-11，负责人 2026-12-04 定，`docs/changes/20261206-App界面二次改进稿回写.md`；从这里进来的，完成后回钱包或「我的」，那一行换成下一步）；去哪：成功后回到发起页、保留已输入金额，由用户重新提交
 - 需求：01 F-ACC-08；规则只引编号：BR-ID-25（核验方式、证件范围、提交后不能自行修改、次数）、BR-ID-26（年龄）、BR-ID-12（单独同意 id_verification）、BR-WDR-07 细则「前置步骤的回流」；验收：AC-ACC-08（同号）、10 AC-S2-21、AC-S2-45；任务：05 APP-09 / HM-08（后端 B1-13）
 - 可参考的已合并页面：无（原生仓库不在本次核对范围）
 - 是否资金或归属页面：是（提现前置；含个人敏感信息）
