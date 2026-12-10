@@ -29,6 +29,12 @@
 # 第三方平台下载的 SDK 包（与应用、签名绑定），只留本地供查阅
 _vendor-sdk/
 
+# 应用安装包研究资料（含实现细节）：负责人 2026-12-10 定先不公开，只留本机；
+# 提交保存在本机分支 local/apk-practice-20261203，该分支不得推送
+docs/guides/apk-practice/
+site/static/apk-practice/
+site/content/devlog/apk-practice.md
+
 # 看板导出的快照（含本机路径与台账内容），不进仓库
 /board*.html
 /couli-board*.html
@@ -36,3 +42,20 @@ _vendor-sdk/
 # Python 字节码缓存
 __pycache__/
 *.pyc
+
+# OINK / Hugo 本地文档站构建产物、缓存与同步生成目录
+site/public/
+site/resources/
+site/.hugo_build.lock
+site/.hugo_cache/
+site/.sync-oink-docs.lock
+site/static/synced-assets/
+site/content/plan/
+site/content/decisions/
+site/content/design/
+# 开发线总览：scripts/sync-dev-lanes.py 从台账、在途状态与远端主干生成，随时在变，不入库
+site/content/devlog/lanes.md
+# 同步脚本生成：哪些手写页面还不在远端主干上（页面菜单据此不给出 GitHub 的编辑 / 历史链接）
+site/data/mirror.json
+go.work
+go.work.sum
