@@ -1,6 +1,9 @@
 title: 凑狸文档
 baseURL: http://127.0.0.1:1313/
 defaultContentLanguage: zh
+# front matter 里只写日期、不写时区的 date / lastmod 按北京时间读。不设时 Hugo 按 UTC 读，
+# 北京时间 0–8 点写下当天日期的页面会被当成「未来的页面」，整页不构建、链接全断，也没有任何报错。
+timeZone: Asia/Shanghai
 enableGitInfo: true
 enableEmoji: true
 

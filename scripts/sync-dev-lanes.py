@@ -50,6 +50,7 @@ RECENT_NOTICE = timedelta(hours=2)      # an announcement this fresh means someb
 RECENT_DAYS = 7          # window of the "recently merged" table
 RECENT_ROWS = 40         # and its cap; the rest is counted, not listed
 DECISION_ROWS = 10
+OWNER_ROWS = 20          # decisions waiting on the owner that are listed; the rest is counted
 MISSING_ROWS = 20
 DOC_ROWS = 30            # findings of the hand-written page check shown on the page
 STAMP_PREFIX = "> 生成于 "   # the one line that changes on every run; ignored when comparing pages
@@ -104,7 +105,7 @@ def table(header: List[str], rows: List[List[str]], css: str = "wide") -> List[s
     lines = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
     lines += ["| " + " | ".join(row) + " |" for row in rows]
     if css:
-        lines.append("{." + css + "}")
+        lines.append("{" + " ".join("." + name for name in css.split()) + "}")      # "wide compact" -> {.wide .compact}
     return lines
 
 
@@ -217,24 +218,60 @@ FOLD = {ord(wide): chr(ord(wide) - 0xFEE0) for wide in
 MASKS = (
     (re.compile(r"(?i)\b(?:https?|wss?|ssh|ftp)://\S+"), "［网址已隐去］"),
     (re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])"), "［地址已隐去］"),
-    (re.compile(r"(?i)(?<![0-9a-f:])(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}(?![0-9a-f:])"), "［地址已隐去］"),
+    # IPv6 groups may be split by ASCII or full-width colons ("2001：db8：：1"); full-width colons are not
+    # folded above, because ordinary Chinese text uses them and the page shows the text as written. An address
+    # may follow a label and a colon ("IPv6:2001:…") and be followed by one ("…::1：见下"), so a colon only
+    # counts as "more address" when another group comes after it.
+    # With full-width colons only, the same shape is also a Chinese ratio, step list or time ("按 1：1：1：1：1 分配",
+    # "预算 100：50：30：20：10", "评分 a：b：c：d：e", "时间 2026：12：10：08：30"), so such a match is kept unless
+    # it has all eight groups or some group of three or four characters holds a hex letter (db8, 85a3, fe80).
+    (re.compile(r"(?i)(?<![0-9a-z.])(?:[0-9a-f]{1,4}[:：]){4,7}[0-9a-f]{1,4}(?![0-9a-f]|[:：][0-9a-f])"),
+     lambda match: match.group(0) if (":" not in match.group(0) and match.group(0).count("：") < 7
+                                      and not re.search(r"(?i)(?<![0-9a-f])(?=[0-9a-f]*[a-f])[0-9a-f]{3,4}", match.group(0)))
+     else "［地址已隐去］"),
+    # the short form with "::" (2001:db8::1, fe80::1). It needs a digit, so that "::" between two
+    # words — a namespace in a code reference — is left alone; and its two colons are of one kind, so that
+    # "（见上）：:27" — a full-width colon before a line number — is not read as "::27".
+    (re.compile(r"(?i)(?<![0-9a-z.])(?:[0-9a-f]{1,4}(?:[:：][0-9a-f]{1,4}){0,6})?(?:::|：：)"
+                r"(?:[0-9a-f]{1,4}(?:[:：][0-9a-f]{1,4}){0,6})?(?![0-9a-z]|[:：][0-9a-f])"),
+     lambda match: "［地址已隐去］" if re.search(r"\d", match.group(0)) else match.group(0)),
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "［邮箱已隐去］"),
-    # a host name without a scheme, by top-level domain; file names (.sh .ts .md .yaml …) are not hosts
-    (re.compile(r"(?i)(?<![\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-                r"(?:com|cn|net|org|io|wang|top|xyz|dev|cloud|site|info|cc|co|tech|vip|shop|ltd|store|online)"
-                r"(?![\w-])(?:[:/]\S*)?"), "［网址已隐去］"),
+    # a host name without a scheme, by top-level domain. File names (.sh .ts .md .yaml …) are not hosts, and
+    # neither is a dotted name that goes on after the domain (taobao.tbk.item.info.get, foo.dev.ts) — except a
+    # country code after com/net/org (example.com.au). Both ends are checked against ASCII only, so a host glued to
+    # Chinese text ("访问shop.example.co.uk见下") is still masked whole; an underscore ends a host only where it does
+    # not join it to an identifier, so "_api.example.cn_" in italics is masked and "example.cn_backup" is not.
+    (re.compile(r"(?i)(?<![a-z0-9.-])(?<![a-z0-9]_)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+                r"(?:(?:com|net|org|co|edu|gov|ac)\.[a-z]{2}"
+                r"|com|cn|net|org|io|wang|top|xyz|dev|cloud|site|info|cc|co|tech|vip|shop|ltd|store|online)"
+                r"(?![a-z0-9-]|_[a-z0-9])(?!\.[a-z0-9])(?:[:/]\S*)?"), "［网址已隐去］"),
+    # a machine on a private network (nas.local, build.lan, db.internal); "settings.local.json" is a file name
+    (re.compile(r"(?i)(?<![a-z0-9.-])(?<![a-z0-9]_)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:local|lan|internal|intranet|corp|localdomain|home\.arpa)"
+                r"(?![a-z0-9-]|_[a-z0-9])(?!\.[a-z0-9])(?:[:/]\S*)?"), "［网址已隐去］"),
     (re.compile(r"(?<!\d)1[3-9]\d(?:[ -]?\d{4}){2}(?!\d)"), "［号码已隐去］"),
-    (re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+    # "sk-" must start a word ("risk-wdr-…" is a file name, not a key); the other prefixes are distinctive
+    # enough to be masked even when glued to the word before them
+    (re.compile(r"(?:(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
                 r"|AKIA[0-9A-Z]{16}|LTAI[0-9A-Za-z]{12,}|xox[baprs]-[A-Za-z0-9-]{10,})"), "［令牌已隐去］"),
 )
 
 
-def mask(text: str) -> str:
+# Deliberately conservative: a lone name shaped exactly like a host (item.info) is masked, since it cannot be told apart.
+def mask(text: object) -> str:
     """Addresses, links, contact details and tokens never reach the page, whatever a notice or a title says."""
-    text = text.translate(FOLD)
+    text = ("" if text is None else str(text)).translate(FOLD)
     for pattern, label in MASKS:
         text = pattern.sub(label, text)
     return text
+
+
+def free_cell(text: object, limit: int = 0) -> str:
+    """A table cell for text somebody typed — a title, a notice, a reason: masked first, then made safe.
+
+    Every such field goes through here, so that what mask() promises does not depend on which column
+    a writer happened to put an address in.
+    """
+    return md_cell(mask(text), limit)
 
 
 def read_epoch(path: Path) -> Optional[int]:
@@ -519,11 +556,14 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
                 "same": local and differs is not None and name not in differs,
             })
 
-    owner_open: Dict[str, int] = {}
+    owner_items = []
     for item in data["open_items"]:
         if (item["kind"] == "decision" and item["status"] in ACTIVE and not item.get("same_as")
                 and str(item.get("owner") or "").startswith("负责人")):
-            owner_open[item["group"]] = owner_open.get(item["group"], 0) + 1
+            source = str((item.get("src") or {}).get("file") or "")
+            owner_items.append({"id": item["id"], "title": item["title"], "group": item["group"],
+                                "due": item.get("due_short") or item.get("due") or "", "overdue": bool(item.get("overdue")),
+                                "site": urls.get(source), "github": github_blob(web, source) if source else None})
 
     sources = data["sources"]
     metrics = data["ledger"]["metrics"]
@@ -547,7 +587,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(),
         "lines": lines, "running": running, "todo": todo,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
-        "decisions": decisions, "decision_urls": urls, "owner_open": owner_open,
+        "decisions": decisions, "decision_urls": urls, "owner_items": owner_items,
         "operations": metrics.get("operations"), "acceptance": metrics.get("acceptance"),
         "warnings": list(data["warnings"]), "code_web": sources["ledger"].get("web_url"), "plan_web": web,
     }
@@ -558,7 +598,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
 FRONT_MATTER = """---
 title: 开发线总览（自动生成）
 linkTitle: 开发线总览
-description: 各开发线的任务进度、在途与待开工任务、近期合并、最新决定，以及本站镜像是否落后远端主干；由脚本从工程台账、在途状态与远端主干生成。
+description: 等负责人拍板的事项、各开发线的状态与任务进度、在途与待开工任务、近期合并、最新决定，以及本站镜像是否落后远端主干；由脚本从工程台账、在途状态与远端主干生成。
 weight: 5
 generated_by: scripts/sync-dev-lanes.py
 search_keywords: [开发线, 在途, 台账, 进度, 冻结, 放行, 基线, lanes]
@@ -575,41 +615,78 @@ def link(label: str, site: Optional[str], github: Optional[str]) -> str:
     return "[" + label.replace("[", "\\[").replace("]", "\\]") + f"]({target})"      # a bracket in a title must not end the label
 
 
+def task_cell(ident: object, line: object) -> str:
+    """`B1-13o`; the line is written after it only when the id does not start with it."""
+    ident, line = md_cell(ident), md_cell(line)
+    return f"`{ident}`" if not line or ident.startswith(f"{line}-") else f"`{ident}`（{line} 线）"
+
+
+def details(title: str, body: List[str]) -> List[str]:
+    """A block that starts folded: rows the reader opens only when they matter."""
+    return [f"> [!DETAILS] {title}", ">", *[("> " + line) if line else ">" for line in body], ""]
+
+
 def render(data: Dict[str, object]) -> str:
+    """The page. What needs somebody's attention comes first; reference material (baseline, notes) comes last."""
     base = data["baseline"]
     remote = base.get("remote")
     urls = data.get("decision_urls") or {}
-    out: List[str] = [FRONT_MATTER]
+    now: Dict[str, str] = {}        # one line per section for the summary at the top, keyed by section
 
-    out += [
+    head: List[str] = [
+        FRONT_MATTER,
         "> [!NOTE] 本页由 `scripts/sync-dev-lanes.py` 生成，不要手改",
         STAMP_PREFIX + data["generated_at"].strftime("%Y-%m-%d %H:%M")
         + (f"，远端主干拉取于 {data['fetched_at']}" if data.get("fetched_at") else "，本次没有拉取远端")
         + "。",
-        "> 这是一张视图，不是状态的来源：任务状态以代码仓库 `ops/tasks/` 台账为准，在途以运行目录的认领为准，"
-        "决定以规划仓库已合并的 `docs/changes/` 与 `规划/` 为准。",
         "",
     ]
 
     behind = base.get("behind")
     if remote is None:
-        out += ["> [!WARNING] 无法判断本站镜像是否落后",
-                "> 本机没有规划仓库远端 `main` 的提交。`/plan/`、`/decisions/`、`/design/` 读的是本机工作树，可能落后或含未合并内容。", ""]
+        head += ["> [!WARNING] 无法判断本站镜像是否落后",
+                 "> 本机没有规划仓库远端 `main` 的提交。`/plan/`、`/decisions/`、`/design/` 读的是本机工作树，可能落后或含未合并内容。", ""]
     elif behind:
-        out += [f"> [!WARNING] 本站镜像落后远端主干 {behind} 个提交",
-                "> `/plan/`、`/decisions/`、`/design/` 读的是本机工作树，下面这些已合并的提交还不在本机，"
-                "站内对应页面是旧文字："]
+        head += [f"> [!WARNING] 本站镜像落后远端主干 {behind} 个提交",
+                 "> `/plan/`、`/decisions/`、`/design/` 读的是本机工作树，下面这些已合并的提交还不在本机，"
+                 "站内对应页面是旧文字："]
         commits = base["missing_commits"]
-        out += [f"> - `{sha}` {md_cell(title, 110)}" for sha, title in commits[:MISSING_ROWS]]
+        head += [f"> - `{sha}` {free_cell(title, 110)}" for sha, title in commits[:MISSING_ROWS]]
         if len(commits) > MISSING_ROWS:
-            out.append(f"> - 另有 {len(commits) - MISSING_ROWS} 个提交未列出")
+            head.append(f"> - 另有 {len(commits) - MISSING_ROWS} 个提交未列出")
         if base["missing_changes"]:
-            out.append("> ")
-            out.append("> 站内缺的已合并变更记录：" + "、".join(f"`{Path(name).name}`" for name in base["missing_changes"]) + "。")
-        out += ["> ", f"> 处理：在规划仓库把远端主干合进本机分支（`{PULL_ADVICE}`），文档站会自动重新同步。", ""]
+            head.append("> ")
+            head.append("> 站内缺的已合并变更记录：" + "、".join(f"`{Path(name).name}`" for name in base["missing_changes"]) + "。")
+        head += ["> ", f"> 处理：在规划仓库把远端主干合进本机分支（`{PULL_ADVICE}`），文档站会自动重新同步。", ""]
 
     for text in data["warnings"]:
-        out += ["> [!CAUTION] 数据源告警", "> " + md_cell(text), ""]
+        head += ["> [!CAUTION] 数据源告警", "> " + md_cell(text), ""]
+
+    # ---- owner decisions
+    items = data.get("owner_items") or []
+    owner_part = ["## 等负责人拍板或确认 {#owner-open}", ""]
+    if items:
+        overdue = sum(bool(item.get("overdue")) for item in items)
+        has_due = lambda item: bool(str(item.get("due") or "").strip("— "))
+        # past their date first, then those with a date; the sort is stable, so each group keeps the order of its source
+        ordered = sorted(items, key=lambda item: (not item.get("overdue"), not has_due(item)))
+        rows = []
+        for item in ordered[:OWNER_ROWS]:
+            due = md_cell(item.get("due")) if has_due(item) else "—"
+            rows.append([md_cell(item["id"]), free_cell(item["title"], 110),
+                         f"**{due}（已过）**" if item.get("overdue") else due,
+                         link(md_cell(item["group"]), item.get("site"), item.get("github"))])
+        owner_part += [f"规划文档里还有 {len(items)} 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发）"
+                       + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
+                       + "。每一项的背景和现在按什么默认做法处理，写在出处那一页里；也可以用看板逐项看：`python3 scripts/kanban.py`。", "",
+                       *table(["编号", "事项", "期限", "出处"], rows), ""]
+        if len(items) > OWNER_ROWS:
+            owner_part += [f"另有 {len(items) - OWNER_ROWS} 项没有列出。", ""]
+        now["owner"] = (f"**等负责人拍板或确认 {len(items)} 项**" + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
+                        + "，都已有默认做法，不阻塞开发。[逐项看](#owner-open)")
+    else:
+        owner_part += ["规划文档里没有等负责人拍板的事项。", ""]
+        now["owner"] = "规划文档里没有等负责人拍板的事项。"
 
     # ---- baseline
     planning, ledger, spec = data["planning"], data["ledger"], data["spec_ref"]
@@ -637,129 +714,175 @@ def render(data: Dict[str, object]) -> str:
     if acceptance is not None:
         rows.append(["验收记录", f"{acceptance.get('passed', 0)} / {acceptance.get('rows', 0)} 条通过"
                      if acceptance.get("exists") else "代码仓库主干上还没有验收记录文件（0 条）"])
-    out += ["## 基线 {#baseline}", "", *table(["项目", "现状"], rows, "fields"), ""]
+    baseline_part = ["## 基线 {#baseline}", "", *table(["项目", "现状"], rows, "fields"), ""]
+    now["baseline"] = ("**本站镜像**：" + ("本机没有规划仓库远端主干的提交，无法判断是否落后" if remote is None
+                                        else f"本机规划工作树{drift}" + (f"，另有 {base['dirty']} 个文件未提交" if base.get("dirty") else ""))
+                       + "。[基线](#baseline)")
 
     # ---- freeze
     freeze = data["freeze"]
-    out += ["## 冻结与放行 {#freeze}", ""]
+    freeze_part = ["## 冻结与放行 {#freeze}", ""]
     if not freeze["known"]:
-        out += ["本机没有编排目录，读不到冻结开关。", ""]
+        freeze_part += ["本机没有编排目录，读不到冻结开关。", ""]
+        now["freeze"] = "**冻结开关**：本机没有编排目录，读不到。"
     elif freeze["on"]:
         lanes = "、".join(f"`{md_cell(name)}`" for name in freeze["lanes"]) or "（名单为空）"
-        out += [f"冻结开关**开着**，编排只拉起放行名单里的线：{lanes}。", ""]
+        freeze_part += [f"冻结开关**开着**，编排只拉起放行名单里的线：{lanes}。", ""]
         if freeze["reason"]:
-            out += ["> " + md_cell(freeze["reason"]), ""]
-        out += ["放行范围与刹车规则见 " + link("首单闭环聚焦与冻结", urls.get(FREEZE_SOURCE), github_blob(data.get("plan_web"), FREEZE_SOURCE))
-                + "；解冻只由负责人决定。", ""]
+            freeze_part += ["> " + free_cell(freeze["reason"]), ""]
+        freeze_part += ["放行范围与刹车规则见 " + link("首单闭环聚焦与冻结", urls.get(FREEZE_SOURCE), github_blob(data.get("plan_web"), FREEZE_SOURCE))
+                        + "；解冻只由负责人决定。", ""]
+        now["freeze"] = f"**冻结开关开着**，只放行 {len(freeze['lanes'])} 条线：{lanes}。[冻结与放行](#freeze)"
     else:
-        out += ["冻结开关**没有打开**，编排按常规拉起各线。", ""]
+        freeze_part += ["冻结开关**没有打开**，编排按常规拉起各线。", ""]
+        now["freeze"] = "**冻结开关没有打开**，编排按常规拉起各线。"
 
-    # ---- orchestration lanes
-    out += ["## 编排线现状 {#orch-lanes}", ""]
+    # ---- orchestration lanes: the ones the freeze lets run are shown, the ones it holds back are folded
+    orch_part = ["## 编排线现状 {#orch-lanes}", ""]
     if data["orch_lanes"]:
-        rows = []
+        shown, parked = [], []
         elsewhere = 0       # lanes whose registered session is gone but which announced something lately
         for lane in data["orch_lanes"]:
             alive = {True: "**在跑**", False: "没在跑", None: "查不到"}[lane["alive"]]
+            rank = 0 if lane["alive"] is True else 2
             if lane["alive"] is False and announced_lately(lane, data["generated_at"]):
-                alive, elsewhere = "登记的会话没在跑，近 2 小时有公告", elsewhere + 1
+                alive, elsewhere, rank = "登记的会话没在跑，近 2 小时有公告", elsewhere + 1, 1
             hold = ("长期停放" if lane["held_until"] and lane["held_until"] - data["generated_at"].timestamp() > 365 * 86400
                     else f"暂停到 {stamp(lane['held_until'])}" if lane["held_until"] else "到点可拉起")
-            rows.append([f"`{md_cell(lane['name'])}`", "放行" if lane["allowed"] else "冻结", alive,
-                         stamp(lane["seen"]), hold if lane["allowed"] else "—", md_cell(lane["last_notice"] or "—")])
+            name, seen, notice = f"`{md_cell(lane['name'])}`", stamp(lane["seen"]), md_cell(lane["last_notice"] or "—")
+            if lane["allowed"]:
+                shown.append((rank, [name, alive, seen, hold, notice]))
+            else:
+                parked.append([name, alive, seen, notice])
         running_now = sum(lane["alive"] is True for lane in data["orch_lanes"])
-        out += [f"编排登记了 {len(data['orch_lanes'])} 条线，其中 {running_now} 条登记的会话在跑。"
-                + (f"另有 {elsewhere} 条线近 2 小时内发过公告：它们由别的会话在推进，「会话进程」一列只认拉起脚本登记的那个会话。"
-                   if elsewhere else "")
-                + "「上次在跑」是自动拉起守护最后一次看到该会话进程的时间；「最近公告」只统计公告日志末尾一段。", "",
-                *table(["线", "冻结期", "会话进程", "上次在跑", "自动拉起", "最近公告"], rows), ""]
+        active = (f"编排登记了 {len(data['orch_lanes'])} 条线，其中 {running_now} 条登记的会话在跑。"
+                  + (f"另有 {elsewhere} 条线近 2 小时内发过公告：它们由别的会话在推进，「会话进程」一列只认拉起脚本登记的那个会话。"
+                     if elsewhere else ""))
+        orch_part += [active + "「上次在跑」是自动拉起守护最后一次看到该会话进程的时间；「最近公告」只统计公告日志末尾一段。", ""]
+        if shown:
+            if parked:
+                orch_part += [f"冻结期放行的 {len(shown)} 条线，在跑的和刚发过公告的排在前面：", ""]
+            # the sort is stable: within one rank the lanes keep the order of the registry
+            orch_part += [*table(["线", "会话进程", "上次在跑", "自动拉起", "最近公告"],
+                                 [row for _, row in sorted(shown, key=lambda pair: pair[0])]), ""]
+        if parked:
+            orch_part += details(f"冻结期内停着的 {len(parked)} 条线", table(["线", "会话进程", "上次在跑", "最近公告"], parked))
+        now["orch"] = (f"编排登记了 {len(data['orch_lanes'])} 条线：{running_now} 条登记的会话在跑"
+                       + (f"，另有 {elsewhere} 条近 2 小时内发过公告（由别的会话在推进）" if elsewhere else "") + "。[编排线现状](#orch-lanes)")
     else:
-        out += ["本机没有读到编排的开发线清单。", ""]
+        orch_part += ["本机没有读到编排的开发线清单。", ""]
+
+    # ---- running
+    running_part = ["## 在途任务 {#inflight}", ""]
+    if data["running"]:
+        rows = []
+        for item in data["running"]:
+            times = [text for text in (item["acquired"], item["heartbeat"]) if text and text != "—"]
+            # claimed at / last heartbeat; one time when they are the same minute
+            beat = (" / ".join(dict.fromkeys(times)) or "—") + ("（已过期）" if item["expired"] else "")
+            rows.append([task_cell(item["id"], item["line"]), free_cell(item["title"], 70), md_cell(item["step"]),
+                         md_cell(item["session"] or "—"), beat])
+        running_part += [*table(["任务", "标题", "步骤", "会话", "认领于 / 最近心跳"], rows), ""]
+        expired = sum(bool(item["expired"]) for item in data["running"])
+        if expired:
+            running_part += ["认领过期表示那个会话已停止续期，任务没有人在做，其他会话可以接手。", ""]
+        now["running"] = (f"**在途任务 {len(data['running'])} 个**" + (f"，其中 {expired} 个认领已过期（没有人在做）" if expired else "")
+                          + "。[在途任务](#inflight)")
+    else:
+        running_part += ["现在没有会话认领任务。", ""]
+        now["running"] = "现在没有会话认领任务。"
 
     # ---- open pull requests
-    out += ["## 在途 PR {#open-prs}", ""]
+    prs_part = ["## 在途 PR {#open-prs}", ""]
+    counts = []
     for label, web, answer in (("代码仓库", data.get("code_web"), data.get("code_prs")),
                                ("规划仓库", data.get("plan_web"), data.get("plan_prs"))):
         prs, asked = answer if isinstance(answer, tuple) else (answer, None)
         when = f"（查询于 {asked.strftime('%H:%M')}）" if asked else ""
+        counts.append(f"{label}没有查到" if prs is None else f"{label} {len(prs)} 个")
         if prs is None:
-            out += [f"{label}：没有查到最新的列表（需要本机已登录 `gh` 且联网；超过 {PR_MAX_AGE // 60} 分钟没有新结果就不再显示旧的）。", ""]
+            prs_part += [f"{label}：没有查到最新的列表（需要本机已登录 `gh` 且联网；超过 {PR_MAX_AGE // 60} 分钟没有新结果就不再显示旧的）。", ""]
         elif not prs:
-            out += [f"{label}：没有打开的 PR{when}。", ""]
+            prs_part += [f"{label}：没有打开的 PR{when}。", ""]
         else:
-            rows = [[f"[#{pr['number']}]({web}/pull/{pr['number']})", md_cell(mask(pr["title"]), 90), iso_stamp(pr["created"]),
+            rows = [[f"[#{pr['number']}]({web}/pull/{pr['number']})", free_cell(pr["title"], 90), iso_stamp(pr["created"]),
                      "、".join(f"`{md_cell(name)}`" for name in pr["labels"]) or "—", "草稿" if pr["draft"] else "—"]
                     for pr in sorted(prs, key=lambda pr: pr["number"] or 0)]
-            out += [f"{label}有 {len(prs)} 个打开的 PR{when}：", "", *table(["PR", "标题", "创建于", "标签", "草稿"], rows), ""]
+            prs_part += [f"{label}有 {len(prs)} 个打开的 PR{when}：", "", *table(["PR", "标题", "创建于", "标签", "草稿"], rows), ""]
+    now["prs"] = "**在途 PR**：" + "，".join(counts) + "。[在途 PR](#open-prs)"
 
     # ---- notices
-    out += ["## 最近公告 {#notices}", ""]
+    notices_part = ["## 最近公告 {#notices}", ""]
     if data["notices"]:
-        rows = [[item["when"], md_cell(item["route"] or item["sender"] or "—", 40), md_cell(mask(item["headline"]), 130)]
+        rows = [[item["when"], free_cell(item["route"] or item["sender"] or "—", 40), free_cell(item["headline"], 130)]
                 for item in data["notices"]]
-        out += ["各线与编排之间的公告日志，最新在前；只列标题的前一段，网址、地址与联系方式已隐去，全文在运行目录的公告日志里。", "",
-                *table(["时间", "发出方 → 接收方", "标题"], rows), ""]
+        notices_part += ["各线与编排之间的公告日志，最新在前；只列标题的前一段，网址、地址与联系方式已隐去，全文在运行目录的公告日志里。", "",
+                         *table(["时间", "发出方 → 接收方", "标题"], rows), ""]
     else:
-        out += ["没有读到公告日志。", ""]
+        notices_part += ["没有读到公告日志。", ""]
 
-    # ---- lines
-    rows = []
+    # ---- lines: one table per source, so that neither needs more columns than the page is wide
+    plan_rows, ledger_rows = [], []
     for line in data["lines"]:
-        rows.append([
-            f"**{line['id']}**", md_cell(line["name"]), str(line["total"]), str(line["merged"]), str(line["in_progress"]),
-            str(line["todo"]), str(line["planned"]), str(line["parked"]),
-            f"{line['subs_done']} / {line['subs_total']}" if line["subs_total"] else "—",
-            str(line["subs_running"]), str(line["subs_todo"]), stamp(line["last_merge"]),
-        ])
-    out += [
+        plan_rows.append([f"**{line['id']}** {md_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line["in_progress"]),
+                          str(line["todo"]), str(line["planned"]), str(line["parked"])])
+        ledger_rows.append([f"**{line['id']}**", f"{line['subs_done']} / {line['subs_total']}" if line["subs_total"] else "—",
+                            str(line["subs_running"]), str(line["subs_todo"]), stamp(line["last_merge"])])
+    lines_part = [
         "## 各线进度 {#lines}", "",
         "规划任务取自 `规划/05` 任务表；台账拆分取自代码仓库 `ops/tasks/`。台账不记录一个任务是否已拆完，"
         "所以「已合并」只表示已拆出的子任务都合并了。", "",
-        *table(["线", "名称", "规划任务", "已合并", "进行中", "待开工", "未拆入台账", "远期 / 作废",
-                "台账子任务（已合并 / 总数）", "在途", "台账待开工", "最近一次合并"], rows), "",
+        "规划任务（`规划/05` 任务表）：", "",
+        *table(["线", "规划任务", "已合并", "进行中", "待开工", "未拆入台账", "远期 / 作废"], plan_rows, "wide compact"), "",
+        "台账子任务（代码仓库 `ops/tasks/`）：", "",
+        *table(["线", "已合并 / 总数", "在途", "待开工", "最近一次合并"], ledger_rows, "wide compact"), "",
     ]
+    if data["lines"]:
+        total = lambda key: sum(line[key] for line in data["lines"])
+        now["lines"] = (f"**进度**：规划任务 {total('total')} 个，已合并 {total('merged')} 个、进行中 {total('in_progress')} 个；"
+                        f"台账子任务已合并 {total('subs_done')} / {total('subs_total')}。[各线进度](#lines)")
 
-    # ---- running
-    out += ["## 在途任务 {#inflight}", ""]
-    if data["running"]:
-        rows = [[f"`{item['id']}`", item["line"], md_cell(item["title"], 70), md_cell(item["step"]),
-                 md_cell(item["session"] or "—"), item["acquired"],
-                 item["heartbeat"] + ("（已过期）" if item["expired"] else "")] for item in data["running"]]
-        out += [*table(["任务", "线", "标题", "步骤", "会话", "认领于", "最近心跳"], rows), ""]
-        if any(item["expired"] for item in data["running"]):
-            out += ["认领过期表示那个会话已停止续期，任务没有人在做，其他会话可以接手。", ""]
-    else:
-        out += ["现在没有会话认领任务。", ""]
-
-    # ---- todo
-    out += ["## 台账里待开工的任务 {#todo}", ""]
+    # ---- todo: what somebody can act on is shown, what waits for another task is folded
+    todo_part = ["## 台账里待开工的任务 {#todo}", ""]
     if data["todo"]:
-        rows = []
+        act, wait = [], []
         for item in data["todo"]:
             deps = "、".join(
                 f"`{dep['id']}`" if dep["done"] else f"**`{dep['id']}`**"
                 + ("（已作废）" if dep.get("void") else "" if dep.get("known", True) else "（台账里没有）")
                 for dep in item["deps"]) or "—"
-            rows.append([f"`{item['id']}`", item["line"], md_cell(item["type"]), md_cell(item["title"], 70), deps,
-                         "可开工" if item["ready"] else "**卡住，要改依赖**" if item.get("stuck") else "等依赖"])
+            row = [task_cell(item["id"], item["line"]), md_cell(item["type"]), free_cell(item["title"], 70), deps]
+            if item["ready"] or item.get("stuck"):
+                act.append(row + ["可开工" if item["ready"] else "**卡住，要改依赖**"])
+            else:
+                wait.append(row)                            # the folded block's title says what they all wait for
+        act.sort(key=lambda row: row[-1] == "可开工")       # stuck ones first; stable within each kind
         ready = sum(item["ready"] for item in data["todo"])
         stuck = sum(bool(item.get("stuck")) for item in data["todo"])
-        out += [f"共 {len(data['todo'])} 个，其中 {ready} 个依赖已齐" + (f"，{stuck} 个卡在不会再合并的依赖上" if stuck else "")
-                + "。加粗的依赖还没有合并；标了「已作废」或「台账里没有」的不会再合并，要改依赖。"
-                "冻结期内是否开工看放行范围，不看这张表。", "",
-                *table(["任务", "线", "类型", "标题", "依赖", "依赖情况"], rows), ""]
+        header = ["任务", "类型", "标题", "依赖"]
+        todo_part += [f"共 {len(data['todo'])} 个，其中 {ready} 个依赖已齐" + (f"，{stuck} 个卡在不会再合并的依赖上" if stuck else "")
+                      + "。加粗的依赖还没有合并；标了「已作废」或「台账里没有」的不会再合并，要改依赖。"
+                      "冻结期内是否开工看放行范围，不看这张表。"
+                      + ("下面先列现在能处理的（依赖已齐，或卡住要改依赖），还在等依赖的收在折叠块里。" if act and wait else ""), ""]
+        if act:
+            todo_part += [*table(header + ["依赖情况"], act), ""]
+        if wait:
+            todo_part += details(f"还在等依赖的 {len(wait)} 个任务", table(header, wait))
+        now["todo"] = (f"**台账里待开工 {len(data['todo'])} 个**，其中 {ready} 个依赖已齐"
+                       + (f"，{stuck} 个卡住要改依赖" if stuck else "") + "。[待开工的任务](#todo)")
     else:
-        out += ["台账里没有待开工的任务。", ""]
+        todo_part += ["台账里没有待开工的任务。", ""]
+        now["todo"] = "台账里没有待开工的任务。"
 
     # ---- recent merges
-    out += [f"## 近 {RECENT_DAYS} 天合并到代码仓库主干 {{#merged}}", ""]
+    recent_part = [f"## 近 {RECENT_DAYS} 天合并到代码仓库主干 {{#merged}}", ""]
     if data["recent"]:
         rows = []
         for item in data["recent"][:RECENT_ROWS]:
             pr = (f"[#{item['pr']}]({data['code_web']}/pull/{item['pr']})" if item["pr"] and data.get("code_web")
                   else f"#{item['pr']}" if item["pr"] else "—")
-            rows.append([stamp(item["when"]), f"`{item['task']}`" if item["task"] else "—", md_cell(item["title"], 90), pr])
-        out += [*table(["合并时间", "任务", "标题", "PR"], rows), ""]
+            rows.append([stamp(item["when"]), f"`{item['task']}`" if item["task"] else "—", free_cell(item["title"], 90), pr])
+        recent_part += [*table(["合并时间", "任务", "标题", "PR"], rows), ""]
         rest = len(data["recent"]) - RECENT_ROWS
         tail = []
         if rest > 0:
@@ -767,72 +890,74 @@ def render(data: Dict[str, object]) -> str:
         if data["recent_chores"]:
             tail.append(f"同期还有 {data['recent_chores']} 个台账维护提交（`chore(ops)`）没有列在表里")
         if tail:
-            out += ["；".join(tail) + "。", ""]
+            recent_part += ["；".join(tail) + "。", ""]
+        now["recent"] = f"近 {RECENT_DAYS} 天有 {len(data['recent'])} 个功能提交合并到代码仓库主干。[近期合并](#merged)"
     else:
-        out += [f"近 {RECENT_DAYS} 天没有功能提交合并到主干"
-                + (f"（只有 {data['recent_chores']} 个台账维护提交）" if data["recent_chores"] else "") + "。", ""]
+        recent_part += [f"近 {RECENT_DAYS} 天没有功能提交合并到主干"
+                        + (f"（只有 {data['recent_chores']} 个台账维护提交）" if data["recent_chores"] else "") + "。", ""]
+        now["recent"] = f"近 {RECENT_DAYS} 天没有功能提交合并到代码仓库主干。"
 
     # ---- decisions
-    out += ["## 最新决定 {#decisions}", "",
-            "取自规划仓库远端主干的 `docs/changes/`，按日期倒序。这里只列标题，正文与取值以变更记录和 `规划/08` 为准。", ""]
+    decisions_part = ["## 最新决定 {#decisions}", "",
+                      "取自规划仓库远端主干的 `docs/changes/`，按日期倒序。这里只列标题，正文与取值以变更记录和 `规划/08` 为准。", ""]
     if data["decisions"]:
         rows = []
         for item in data["decisions"]:
             same = item.get("same", True)
             # a local copy that differs from the merged record is not linked: the title on this row is remote main's
-            rows.append([item["date"], link(md_cell(item["title"], 80), item["site"] if same else None, item["github"]),
+            rows.append([item["date"], link(free_cell(item["title"], 80), item["site"] if same else None, item["github"]),
                          "**本机缺这份文件，本站没有**" if not item["local"]
                          else "**站内是本机版本，与远端主干不同**" if not same and item["site"]
                          else "**本机文件与远端主干不同**（不在本站收录范围）" if not same
                          else "已同步" if item["site"] else "本机有文件，但不在本站收录范围"])
-        out += [*table(["日期", "变更记录", "本站镜像"], rows), ""]
+        decisions_part += [*table(["日期", "变更记录", "本站镜像"], rows), ""]
+        latest = data["decisions"][0]
+        now["decisions"] = f"最新一份已合并的变更记录：{latest['date']}「{free_cell(latest['title'], 60)}」。[最新决定](#decisions)"
     else:
-        out += ["没有读到远端主干上的变更记录。", ""]
-
-    # ---- owner decisions
-    out += ["## 等负责人拍板或确认 {#owner-open}", ""]
-    total = sum(data["owner_open"].values())
-    if total:
-        rows = [[md_cell(group), str(count)] for group, count in sorted(data["owner_open"].items())]
-        out += [f"规划文档里还有 {total} 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发）。"
-                "逐项内容用看板看：`python3 scripts/kanban.py`。", "",
-                *table(["出处", "项数"], rows, "fields"), ""]
-    else:
-        out += ["规划文档里没有等负责人拍板的事项。", ""]
+        decisions_part += ["没有读到远端主干上的变更记录。", ""]
 
     # ---- health of the hand-written pages
     docs = data.get("docs") or {"error": "没有运行", "findings": [], "dated": []}
-    out += ["## 开发文档体检 {#doc-health}", ""]
+    docs_part = ["## 开发文档体检 {#doc-health}", ""]
     if docs["error"]:
-        out += [f"这次没能检查手写页面（{md_cell(docs['error'], 120)}）。", ""]
+        docs_part += [f"这次没能检查手写页面（{md_cell(docs['error'], 120)}）。", ""]
+        now["docs"] = "**文档体检**：这次没能检查手写页面。[开发文档体检](#doc-health)"
     else:
         errors = sum(item["level"] == "ERROR" for item in docs["findings"])
         notes = len(docs["findings"]) - errors
-        out += ["`scripts/check-devlog.py` 检查手写页面里脚本能判定的问题：写成未合并但已合并的 PR、不在远端主干上的基线提交、"
-                "缺少的强制区、失效的站内链接、放了太久的草稿、公开库不该出现的路径与地址。", ""]
+        docs_part += ["`scripts/check-devlog.py` 检查手写页面里脚本能判定的问题：写成未合并但已合并的 PR、不在远端主干上的基线提交、"
+                      "缺少的强制区、失效的站内链接、放了太久的草稿、公开库不该出现的路径与地址。", ""]
         if docs["findings"]:
             rows = [["**错误**" if item["level"] == "ERROR" else "提醒", f"[{md_cell(item['path'])}]({item['url']})", str(item["line"]),
                      md_cell(item["message"], 120)] for item in docs["findings"][:DOC_ROWS]]
-            out += [f"现在有 {errors} 个错误、{notes} 个提醒：", "", *table(["级别", "页面", "行", "问题"], rows), ""]
+            docs_part += [f"现在有 {errors} 个错误、{notes} 个提醒：", "", *table(["级别", "页面", "行", "问题"], rows), ""]
             if len(docs["findings"]) > DOC_ROWS:
-                out += [f"另有 {len(docs['findings']) - DOC_ROWS} 条没有列出，运行 `python3 scripts/check-devlog.py` 看全部。", ""]
+                docs_part += [f"另有 {len(docs['findings']) - DOC_ROWS} 条没有列出，运行 `python3 scripts/check-devlog.py` 看全部。", ""]
         else:
-            out += ["现在没有查出问题。", ""]
+            docs_part += ["现在没有查出问题。", ""]
         if docs["dated"]:
             rows = [[row["date"], f"[{md_cell(row['title'], 60)}]({row['url']})", md_cell(row["status"]) or "**没有写**",
                      "草稿" if row["draft"] else "—"] for row in docs["dated"]]
-            out += ["带日期的记录各自声明的状态（现行的要保持与现状一致；快照不改正文，后来的变化写在文首的「后续进展」里）：", "",
-                    *table(["日期", "页面", "状态", "草稿"], rows), ""]
+            docs_part += ["带日期的记录各自声明的状态（现行的要保持与现状一致；快照不改正文，后来的变化写在文首的「后续进展」里）：", "",
+                          *table(["日期", "页面", "状态", "草稿"], rows), ""]
+        now["docs"] = (f"**文档体检**：手写页面有 {errors} 个错误、{notes} 个提醒。[开发文档体检](#doc-health)" if docs["findings"]
+                       else "**文档体检**：手写页面没有查出问题。")
 
-    out += [
+    notes_part = [
         "## 口径 {#notes}", "",
-        "- 两个仓库都读远端主干，不读本机检出的分支；只有「本机规划工作树」一行和文首的落后提示说的是本机。",
+        "- 这是一张视图，不是状态的来源：任务状态以代码仓库 `ops/tasks/` 台账为准，在途以运行目录的认领为准，"
+        "决定以规划仓库已合并的 `docs/changes/` 与 `规划/` 为准。",
+        "- 两个仓库都读远端主干，不读本机检出的分支；只有「基线」里「本机规划工作树」一行和文首的落后提示说的是本机。",
         "- 「在途」只对台账里仍是待开工的任务生效：有会话认领，或状态文件已离开排队。合并后遗留的状态文件不计。",
         "- 开发线的放行名单在编排目录里，不在仓库里；本页只读取、不修改。",
         "- 本页随 `python3 scripts/sync-oink-docs.py` 的每次同步重新生成；`--serve` 运行期间约每分钟刷新一次。",
         "",
     ]
-    return "\n".join(out)
+
+    order = ("owner", "freeze", "orch", "running", "prs", "todo", "lines", "recent", "decisions", "docs", "baseline")
+    now_part = ["## 现在的情况 {#now}", "", *[f"- {now[key]}" for key in order if key in now], ""]
+    return "\n".join(head + now_part + owner_part + freeze_part + orch_part + running_part + prs_part + notices_part
+                     + lines_part + todo_part + recent_part + decisions_part + docs_part + baseline_part + notes_part)
 
 
 def same_page(old: str, new: str) -> bool:

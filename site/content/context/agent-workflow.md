@@ -15,13 +15,13 @@ OINK 在构建和本地预览时会自动把整套站点发布成机器友好的
 
 1. **看基线与镜像是否落后**：读 [`/devlog/lanes/index.md`](/devlog/lanes/index.md) 的「基线」一节，确认本机规划工作树是否落后远端主干、代码仓库对齐到哪个规划版本。
 2. **定位页面**：用 [`/navigation.json`](/navigation.json) 查全站五个分区的逐页目录树（`/llms.txt` 另列 `/plan/` 全部规则页与各分区全文包入口）。
-3. **读已合并决议**：读 [`/decisions/llms-full.txt`](/decisions/llms-full.txt)。它镜像的是本机工作树，只有页首没有「落后远端主干」或「源文件未合入」提示时才等于已合并基线；有提示时以 `git show origin/main:<路径>` 为准。
+3. **读已合并决议**：读 [`/decisions/llms-full.txt`](/decisions/llms-full.txt)。它镜像的是本机工作树，只有页首没有「落后远端主干」「源文件未合入」或「无法核对」提示时才等于已合并基线；有提示时以 `git show origin/main:<路径>` 为准。
 4. **按需读单页**：核对具体业务规则、数据契约或页面规格时，读对应页面的 `/<路径>/index.md`，同样先看页首有没有镜像提示。
 5. **报告只作背景**：`/devlog/` 下的报告、评审与方案只作背景，先看 front matter 的 `doc_status`（现行 / 快照 / 已被取代）与 `draft`；报告里写成「待合并」的提案在合入主干前不算已生效的放行范围。
 {.steps}
 
 > [!IMPORTANT] 站内镜像不等于远端主干
-> `/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树 `HEAD`，只有它与 `origin/main` 同步时才等于已合并基线。同步脚本每次都拿本机工作树与规划仓库远端主干比较：本机落后时，三个分区首页出现「本站镜像落后远端主干 N 个提交」的提示；某一页的源文件在远端主干上有更新版本、含有未合入的改动、或远端主干上还没有这份文件，该页页首各有提示（front matter 带 `mirror_drift` / `unmerged_source`）；被 `.gitignore` 排除、只留本机的资料（如应用安装包研究）页首写的是「本机专有资料，不进远端主干」。现状见[开发线总览](/devlog/lanes/#baseline)。
+> `/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树 `HEAD`，只有它与 `origin/main` 同步时才等于已合并基线。同步脚本每次都拿本机工作树与规划仓库远端主干比较：本机落后时，三个分区首页出现「本站镜像落后远端主干 N 个提交」的提示；某一页的源文件在远端主干上有更新版本、含有未合入的改动、或远端主干上还没有这份文件，该页页首各有提示（front matter 带 `mirror_drift` / `unmerged_source`）；被 `.gitignore` 排除、只留本机的资料（如应用安装包研究）页首写的是「本机专有资料，不进远端主干」；本机没有远端主干的提交、比较不了时，每一页页首都写「无法核对这一页是不是已合并的基线」。现状见[开发线总览](/devlog/lanes/#baseline)。
 
 ## 机器可读端点一览 {#endpoints}
 
@@ -77,7 +77,7 @@ OINK 在构建和本地预览时会自动把整套站点发布成机器友好的
 1. 终端保持运行 `python3 scripts/sync-oink-docs.py --serve`（默认监听 `http://127.0.0.1:1313/`）。
 2. 架构方案、对抗评审、验收台账与阶段总结不再散落为终端长文本，按[目录路由表](/devlog/workflow/#where-to-write)写入 `site/content/devlog/` 对应子目录。
 3. 重要任务完成后由 Gemini 4 Neon 撰写或更新伴生文档，调用命令（含 PATH 与 `--add-dir`）见[交付规范 §三](/devlog/workflow/#gemini-doc-writer)，必备项见[硬标准](/devlog/workflow/#doc-quality-bar)（含反向质疑区与证据边界表）。
-4. 文件落盘后 Hugo 自动内存重建并刷新浏览器，负责人只需扫一眼左侧目录、右侧大纲、中间对比表与架构图即可定夺或直接打回重写，无需逐行翻代码。
+4. 文件落盘后 Hugo 在内存里重建，打开着的页面不会自己刷新：负责人手动刷新一下，再看左侧目录、右侧大纲、中间对比表与架构图定夺或打回，无需逐行翻代码。想让页面自动刷新，启动时加 `--live-reload`。
 {.steps}
 
 ### 3. 单页复制给网页版对话助手 {#copy-markdown}

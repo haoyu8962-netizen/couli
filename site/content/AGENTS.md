@@ -1,7 +1,8 @@
 ---
 title: AGENTS.md — 凑狸（Couli）项目 AI 上下文入口
 description: 凑狸项目给编程 Agent 的一页纸入口：读取顺序要点、权威边界与各项规则的出处指针。
-lastmod: 2026-12-10
+lastmod: 2026-12-11
+type: docs
 toc_hide: true
 hide_summary: true
 ---

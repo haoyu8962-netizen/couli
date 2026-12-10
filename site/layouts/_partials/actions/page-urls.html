@@ -24,19 +24,25 @@
 {{- $branch := $p.Param "github_branch" | default "main" -}}
 {{- $explicitSource := $p.Params.source_path | default "" -}}
 {{- $isSynthetic := $p.Params.synthetic_section | default false -}}
+{{- $mirror := hugo.Data.mirror | default dict -}}
+{{- /* `remote` is null in data/mirror.json when the sync script had no remote-main commit to compare with. */ -}}
+{{- $remoteKnown := index $mirror "remote" -}}
 
 {{- if and $p.File $repo -}}
   {{- if $explicitSource -}}
     {{- /* A source that is not on remote main yet (`unmerged_source`, set by the sync script) has no
-           page on GitHub: Edit / History would be 404 links, so they are left out. */ -}}
-    {{- if not ($p.Params.unmerged_source | default false) -}}
+           page on GitHub: Edit / History would be 404 links, so they are left out. The same goes for
+           a source the script could not compare with remote main (`source_unverified`): the links
+           are shown only for a path known to exist there. */ -}}
+    {{- if not (or ($p.Params.unmerged_source | default false) ($p.Params.source_unverified | default false)) -}}
       {{- $repoPath = printf "%s/%s" $branch $explicitSource | replaceRE "//+" "/" -}}
       {{- $editURL = printf "%s/edit/%s" $repo $repoPath -}}
       {{- $historyURL = printf "%s/commits/%s" $repo $repoPath -}}
     {{- end -}}
-  {{- else if and (not $isSynthetic) (not (in (index (hugo.Data.mirror | default dict) "native_unmerged" | default slice) $p.File.Path)) -}}
+  {{- else if and (not $isSynthetic) $remoteKnown (not (in (index $mirror "native_unmerged" | default slice) $p.File.Path)) -}}
     {{- /* Hand-written pages that remote main does not have yet are listed in data/mirror.json by the
-           sync script; for them there is nothing on GitHub to edit or to show history of. */ -}}
+           sync script; for them there is nothing on GitHub to edit or to show history of. When the
+           script could not tell (`remote` is null), no page gets the links. */ -}}
     {{- $sourcePath := partial "actions/source-path.html" (dict
           "filename" $p.File.Filename "workingDir" hugo.WorkingDir
           "pathBase" ($p.Param "path_base_for_github_subdir")) -}}

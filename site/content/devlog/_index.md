@@ -21,7 +21,7 @@ cascade:
 ```mermaid
 flowchart LR
   A["任务 / 需求输入\n(读 /decisions/ 与 /plan/，先确认镜像不落后)"] --> B["方案与实现\n(Claude 编排与编码)"]
-  B --> C["对抗把关\nCodex: 安全与测试\nGemini 4 Neon: 防飘逸与审美\n(轮次待负责人裁定，见交付规范)"]
+  B --> C["对抗把关\n实现方之外的一家（默认 Codex）: 安全与测试\nGemini 4 Neon: 防飘逸与审美\n(轮次按 规划/11 §3.5 分档)"]
   C --> D["Gemini 4 Neon 撰稿\n按目录树写入 site/content/devlog/"]
   D --> E["负责人浏览器随时审阅\n(127.0.0.1:1313)"]
   E -->|"思路不对 / 打回"| B

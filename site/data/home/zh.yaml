@@ -15,7 +15,7 @@ hero:
     - words:
         - { text: 低噪阅读，精准喂给 Agent。 }
   lead: 自动同步当前生效的 <code>规划/</code>、ADR、近期变更与设计规范，过滤历史流水噪音，并提供原生可写的开发文档与 AI 工作报告栏目。
-  note: 高信噪比现行模式（完整保留 规划/00 §7 生效资料，加 --include-archive 可随时还原全量历史）
+  note: 高信噪比现行模式（完整保留 规划/00 §7 生效资料，加 `--include-archive` 可随时还原全量历史）
   note_icon: fa-solid fa-circle-check
   actions:
     - { label: 规划与业务规则, url: plan/, icon: fa-solid fa-compass, style: primary }
@@ -110,7 +110,7 @@ steps:
       cmd:
         code: python3 scripts/sync-oink-docs.py --serve
     - title: 完成后由 Gemini 4 Neon 撰稿落盘
-      desc: '架构方案、审计评审、验收台账与阶段报告按目录树写入 site/content/devlog/（未定稿标 draft: true），保存即刷新。'
+      desc: '架构方案、审计评审、验收台账与阶段报告按目录树写入 site/content/devlog/（未定稿标 draft: true）；保存后站点自动重建，浏览器要手动刷新（启动时加 `--live-reload` 才自动刷新）。'
     - title: 先核对基线再按需喂给 AI
       desc: 先看 /devlog/lanes/ 确认镜像没有落后远端主干，再用 /navigation.json 定位、读 /decisions/llms-full.txt 与具体规则页的 index.md；完整读取顺序见 /context/agent-workflow/。
 

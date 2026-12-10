@@ -19,14 +19,20 @@ repository's remote main shows decisions that are no longer the merged ones. Eve
 therefore compares the checkout with remote main and says so on the page itself — a banner
 on the three section indexes, a callout on each page whose source is behind remote main,
 carries unmerged edits, or does not exist there yet — and --check fails while the checkout
-is behind. Each sync also regenerates the dev-lane overview (scripts/sync-dev-lanes.py ->
-site/content/devlog/lanes.md), and --check runs scripts/check-devlog.py over the
-hand-written pages.
+is behind. When this machine has no remote-main commit to compare with, every mirrored page
+says that it could not be checked. Each sync also regenerates the dev-lane overview
+(scripts/sync-dev-lanes.py -> site/content/devlog/lanes.md); a build stops when that fails,
+and --check fails while the page is missing. --check also runs scripts/check-devlog.py over
+the hand-written pages.
+
+What --check writes: no site file. It does ask the remote for its main and stores the answer in
+a private ref inside .git (refs/kanban/main); with --no-fetch it writes nothing at all, and it
+then also runs on a checkout it may not write to.
 
 Usage (from repository root):
   python3 scripts/sync-oink-docs.py                 # Sync high-signal active docs
   python3 scripts/sync-oink-docs.py --include-archive # Sync full historical archive
-  python3 scripts/sync-oink-docs.py --check         # Verify sync, baseline drift, tables & hand-written pages
+  python3 scripts/sync-oink-docs.py --check         # Verify sync, baseline drift, tables, the overview & hand-written pages
   python3 scripts/sync-oink-docs.py --build         # Sync + Hugo production build
   python3 scripts/sync-oink-docs.py --serve         # Sync + live watch + hugo serve (pages do not refresh themselves)
   python3 scripts/sync-oink-docs.py --serve --live-reload   # ... and let Hugo refresh open pages on every rebuild
@@ -55,7 +61,7 @@ import time
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = REPO_ROOT / "site"
@@ -69,6 +75,7 @@ MANAGED_SECTIONS = ("plan", "decisions", "design")
 MIRROR_DIRS = ("规划", "docs", "design")            # working-tree folders the three sections are generated from
 SECTION_SOURCE = {"plan": "规划", "decisions": "docs", "design": "design"}
 SCRIPTS_DIR = Path(__file__).resolve().parent
+LANES_PAGE = CONTENT_DIR / "devlog" / "lanes.md"    # written by sync-dev-lanes.py; hand-written pages link to it
 LANES_REFRESH_SECONDS = 60.0                        # --serve: how often the dev-lane overview is regenerated
 LANES_FETCH_SECONDS = 300.0                         # --serve: how often it asks the remotes for new commits
 REFS_POLL_SECONDS = 5.0                             # --serve: how often HEAD and remote main are looked at
@@ -77,14 +84,18 @@ REFS_POLL_SECONDS = 5.0                             # --serve: how often HEAD an
 PULL_ADVICE = "git pull --no-rebase origin main"
 MIRROR_DATA = SITE_DIR / "data" / "mirror.json"     # generated: which hand-written pages are not on remote main
 
-# Change records kept on the site after they age out of the default window: the two the
-# first-loop scope hangs on. The list is hand-picked on purpose — 规划/10 and 规划/11 cite
-# some fifty older records, several of them reversed since, and pinning every cited record
-# would bring superseded decisions back into the "current" view. Other cited records are
-# linked to GitHub instead. A name here that no longer exists is reported on every sync.
+# Change records kept on the site after they age out of the default window: the ones the
+# first-loop scope hangs on, which the standing acceptance pages point at as their source. The
+# list is hand-picked on purpose — 规划/10 and 规划/11 cite some fifty older records, several of
+# them reversed since, and pinning every cited record would bring superseded decisions back into
+# the "current" view. Other cited records are linked to GitHub instead. A name here that no
+# longer exists is reported on every sync; scripts/check-devlog.py warns when a standing page
+# links to a record that is on the site only because of the window.
 PINNED_ACTIVE_CHANGES: Set[str] = {
     "docs/changes/20261114-提现免二次验证.md",
     "docs/changes/20261202-首单闭环聚焦与冻结.md",
+    "docs/changes/20261203-后台运营增强排期.md",       # the 28 back-office items and their three batches (frozen list C1)
+    "docs/changes/20261205-生产内测起单机.md",         # production beta on one machine (acceptance items A6, A7)
 }
 
 IMAGE_EXTS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
@@ -156,10 +167,27 @@ class DocSpec:
 
 
 @contextlib.contextmanager
-def sync_process_lock() -> Iterator[None]:
-    """Cross-process exclusive lock covering sync, cleanup, and production build."""
-    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with open(LOCK_FILE, "a+", encoding="utf-8") as fh:
+def sync_process_lock(read_only: bool = False) -> Iterator[None]:
+    """Cross-process exclusive lock covering sync, cleanup, and production build.
+
+    `read_only` is for a check, which writes nothing, the lock file included: it opens the file a
+    sync left behind and waits for a running sync like any other caller, but where there is no such
+    file yet, or it cannot be read, it goes on without the lock instead of creating one — nothing on
+    this side can be half-written by it. (A check that starts while the first sync ever is still
+    writing can therefore report a mismatch; running it again settles that.)
+    """
+    try:
+        if read_only:
+            fh = open(LOCK_FILE, "r", encoding="utf-8")
+        else:
+            LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+            fh = open(LOCK_FILE, "a+", encoding="utf-8")
+    except OSError:
+        if not read_only:
+            raise
+        yield
+        return
+    with fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try:
             yield
@@ -282,17 +310,32 @@ def extract_title_and_body(content: str, fallback_title: str) -> Tuple[str, str]
     return title, body
 
 
-def clean_markdown_inline(text: str) -> str:
-    """Strip Markdown inline formatting while strictly preserving underscores inside identifiers."""
+# `code`, or ``code with a ` in it``. A backtick after a backslash is text and opens no span.
+CODE_SPAN = re.compile(r"(?<![`\\])(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+
+
+def as_code(text: str) -> str:
+    """`text` written as a Markdown code span, fenced with one backtick more than it holds in a row."""
+    fence = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+    pad = " " if text[:1] == "`" or text[-1:] == "`" else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def clean_markdown_inline(text: str, keep_code: Optional[Callable[[str], bool]] = None) -> str:
+    """Strip Markdown inline formatting while strictly preserving underscores inside identifiers. A code span
+    loses its backticks too, unless `keep_code` says of its text that it has to stay code."""
     # Park inline code spans behind placeholders: snake_case / ENV_VARS / operators stay intact, and a
     # link or bold run that contains code is still seen whole by the patterns below.
     spans: List[str] = []
 
     def _park(match: "re.Match[str]") -> str:
-        spans.append(match.group(0)[1:-1])
+        inner = match.group(2)
+        if inner[:1] == " " and inner[-1:] == " " and inner.strip():
+            inner = inner[1:-1]                 # the one space each side that makes room for a backtick at the edge
+        spans.append(as_code(inner) if keep_code is not None and keep_code(inner) else inner)
         return f"\x00{len(spans) - 1}\x00"
 
-    s = re.sub(r"`[^`]+`", _park, text)
+    s = CODE_SPAN.sub(_park, text)
     s = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
     # Only strip paired Markdown emphasis / strikethrough markers (never intra-word underscores)
@@ -306,9 +349,13 @@ def clean_markdown_inline(text: str) -> str:
 
 
 def fence_marker(stripped: str) -> Optional[str]:
-    """The run of backticks or tildes that opens a fenced code block on this (left-stripped) line."""
+    """The run of backticks or tildes that opens a fenced code block on this (left-stripped) line. A line that
+    opens with backticks and has more of them further on ("```a``` 说明") is a paragraph that starts with a
+    code span, not a fence."""
     match = re.match(r"^(`{3,}|~{3,})", stripped)
-    return match.group(1) if match else None
+    if not match or match.group(1)[0] == "`" and "`" in stripped[match.end():]:
+        return None
+    return match.group(1)
 
 
 def closes_fence(stripped: str, opener: str) -> bool:
@@ -318,15 +365,20 @@ def closes_fence(stripped: str, opener: str) -> bool:
 
 
 def extract_description(body: str, fallback: str) -> str:
-    in_fence = False
+    fence: Optional[str] = None
     in_details = False
     para_lines: List[str] = []
     for line in body.splitlines():
         stripped = line.strip()
-        if stripped.startswith("```") or stripped.startswith("~~~"):
-            in_fence = not in_fence
+        if fence is not None:
+            if closes_fence(stripped, fence):
+                fence = None
             continue
-        if in_fence:
+        opener = fence_marker(stripped)
+        if opener is not None:                  # a code block is no summary, and the paragraph above it ends here
+            if para_lines:
+                break
+            fence = opener
             continue
         if stripped.startswith("> [!DETAILS]"):
             in_details = True
@@ -363,9 +415,19 @@ def extract_description(body: str, fallback: str) -> str:
 
     if not para_lines:
         return fallback
-    desc = clean_markdown_inline(" ".join(para_lines))
+    # The theme renders a description as Markdown (page lead, section cards) and hands it out as it is in
+    # llms.txt, index.md and navigation.json. Code that holds an angle bracket keeps its backticks: bare,
+    # `convert.enabled.<platform>` would be read as an HTML tag and its text not shown, and written as an entity
+    # it would show as "&lt;" in the plain-text outputs. Code that holds a backtick keeps them too: bare, that
+    # backtick would pair with the next one and turn the text between them into code.
+    desc = clean_markdown_inline(" ".join(para_lines), keep_code=lambda code: "<" in code or "`" in code)
     if len(desc) > 120:
-        desc = desc[:117].rstrip("，。；：、 ") + "…"
+        cut = 117
+        for span in CODE_SPAN.finditer(desc):
+            if span.start() < cut < span.end():
+                cut = span.start()              # not through a code span: without its closing backticks it is no code
+                break
+        desc = desc[:cut].rstrip("，。；：、 ") + "…"
     return desc or fallback
 
 
@@ -1407,6 +1469,15 @@ def check_table_column_mismatches(source_rel: str, raw_text: str) -> List[str]:
     return issues
 
 
+def check_swallowed_tags(source_rel: str, raw_text: str, lint: object) -> List[str]:
+    """Angle-bracket text outside backticks that a browser reads as an HTML tag ("<platform>"), as sync notes.
+
+    The reading is check-devlog.py's (`lint`), which applies the same rule to the hand-written pages.
+    """
+    page = lint.parse_page(source_rel, raw_text)
+    return [f"{LOST_PREFIX}{source_rel}:{number} {message}" for number, message in lint.swallowed_tags(page.body())]
+
+
 def render_front_matter(fm: Dict[str, object]) -> str:
     lines = ["---"]
     for key, val in fm.items():
@@ -1463,6 +1534,7 @@ GIT_LOCATION_ENV = (
 )
 REMOTE_MAIN_REFS = ("refs/kanban/main", "refs/remotes/origin/main")     # the board's private fetch ref, then origin's
 WARN_PREFIX = "WARN: "          # a sync note that is a warning in its own right, not an over-wide table row
+LOST_PREFIX = "LOST: "          # a sync note about source text the browser would read as an HTML tag and not show
 
 
 def git_read(*args: str, timeout: int = 30) -> Optional[str]:
@@ -1559,9 +1631,16 @@ def mirror_safe(text: str) -> str:
 
 
 def mirror_page_note(source_rel: str, state: MirrorState) -> Tuple[str, Dict[str, object]]:
-    """Callout and front matter for one mirrored page whose source is not what remote main holds."""
+    """Callout and front matter for one mirrored page whose source is not what remote main holds.
+
+    A page without a callout is the merged baseline. That only holds if "could not compare" is said
+    too: someone who opens one page directly never sees the banner on the section index.
+    """
     if not state.known:
-        return "", {}
+        return ("> [!WARNING] 无法核对这一页是不是已合并的基线\n"
+                "> 本机没有规划仓库远端 `main` 的提交，比较不了。这一页读的是本机工作树，可能落后，也可能含未合并的内容；"
+                "要当依据，先让本机拿到远端主干（联网后重新同步）。\n\n",
+                {"source_unverified": True, "mirror_drift": "unknown"})
     if source_rel in state.removed:
         return ("> [!WARNING] 远端主干已经删除或改名了这一页\n"
                 f"> 本机还留着旧文件，所以它仍出现在本站；已合并的基线里没有这个路径。先在规划仓库执行 `{PULL_ADVICE}` 再看。\n\n",
@@ -1635,6 +1714,11 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
     git_lastmod = extract_git_lastmod()
     rendered: Dict[str, str] = {}
     referenced_assets: Set[str] = set()
+    try:
+        lint = load_sibling("check_devlog", "check-devlog.py")
+    except Exception as exc:        # the mirror still syncs; a check that could not run is said out loud
+        lint = None
+        notes.append(f"{WARN_PREFIX}没能检查源文件里会被浏览器当成 HTML 标签的文字（check-devlog.py 载入失败：{type(exc).__name__}）")
 
     for target_rel, meta in synthetic_sections.items():
         if target_rel in seen_targets:
@@ -1649,10 +1733,17 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
         src_path = REPO_ROOT / spec.source_rel
         raw = src_path.read_text(encoding="utf-8")
         notes.extend(check_table_column_mismatches(spec.source_rel, raw))
+        if lint is not None:
+            notes.extend(check_swallowed_tags(spec.source_rel, raw, lint))
         title, raw_body = extract_title_and_body(raw, fallback_title=src_path.stem)
         body = transform_body(raw_body, spec.source_rel, source_to_url, opts, referenced_assets)
         link_title = spec.link_title or make_short_link_title(src_path.stem, title, spec.date)
         description = extract_description(body, fallback=title)
+        if lint is not None and description != title and lint.swallowed_tags([(1, description)]):
+            # The source reads right and its first paragraph does not survive being cut down to one line (a code
+            # span cut open, a tag left without its end): the title is a summary that loses nothing.
+            notes.append(f"{WARN_PREFIX}{spec.source_rel} 的摘要里有会被浏览器当成 HTML 标签的文字，改用标题作摘要：{description}")
+            description = title
 
         lastmod = git_lastmod.get(spec.source_rel)
         if not lastmod:
@@ -1768,7 +1859,7 @@ def apply_sync(
     check_only: bool = False,
     _already_locked: bool = False,
 ) -> Tuple[int, int, int, List[str], Dict[str, int]]:
-    ctx = contextlib.nullcontext() if _already_locked else sync_process_lock()
+    ctx = contextlib.nullcontext() if _already_locked else sync_process_lock(read_only=check_only)
     with ctx:
         rendered, referenced_assets, notes, skipped_counts = build_target_files(opts)
         written = 0
@@ -1970,39 +2061,43 @@ def run_serve(opts: SyncOptions, bind: str, port: int) -> int:
     hugo = find_hugo()
     stop_event = threading.Event()
     watcher = threading.Thread(target=watch_sources_loop, args=(opts, stop_event), daemon=False)
-    watcher.start()
-    if opts.lanes:
-        threading.Thread(target=lanes_loop, args=(opts, stop_event), daemon=True).start()
-
     base_url = f"http://{bind}:{port}/"
     cmd = hugo_serve_command(hugo, bind, port, opts.live_reload)
     print(f"[oink] Watching 规划/, docs/, design/ and starting Hugo on {base_url}"
           + ("" if opts.live_reload else " (open pages are not refreshed automatically; pass --live-reload to turn that on)"))
-    proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=build_env())
+    proc: Optional[subprocess.Popen] = None
 
     def _handle_sig(signum: int, _frame: object) -> None:
         stop_event.set()
-        if proc.poll() is None:
+        if proc is not None and proc.poll() is None:
             proc.terminate()
 
-    signal.signal(signal.SIGINT, _handle_sig)
-    signal.signal(signal.SIGTERM, _handle_sig)
-
+    # Hugo first: if it cannot be started, no watcher is left running to keep this process alive.
+    # Whatever happens after that, the finally below stops the watcher and Hugo together.
     try:
+        proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=build_env())
+        signal.signal(signal.SIGINT, _handle_sig)
+        signal.signal(signal.SIGTERM, _handle_sig)
+        watcher.start()
+        if opts.lanes:
+            threading.Thread(target=lanes_loop, args=(opts, stop_event), daemon=True).start()
         return proc.wait()
     finally:
         stop_event.set()
-        if proc.poll() is None:
+        if proc is not None and proc.poll() is None:
             proc.terminate()
             with contextlib.suppress(subprocess.TimeoutExpired):
                 proc.wait(timeout=5)
-        watcher.join(timeout=10)
+        if watcher.is_alive():
+            watcher.join(timeout=10)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Couli docs into the OINK Hugo site.")
     mode_group = parser.add_mutually_exclusive_group()
-    mode_group.add_argument("--check", action="store_true", help="Check if synced files are up to date without writing.")
+    mode_group.add_argument("--check", action="store_true",
+                            help="Check that synced files, the dev-lane overview and hand-written pages are in order. Writes no "
+                                 "site file; unless --no-fetch is given it fetches remote main into a private ref inside .git.")
     mode_group.add_argument("--build", action="store_true", help="Sync and run a production Hugo build into site/public/.")
     mode_group.add_argument("--serve", action="store_true", help="Sync, watch source dirs, and run hugo serve in memory.")
     parser.add_argument(
@@ -2050,15 +2145,19 @@ def main() -> int:
 
     # Learn where remote main is before rendering: the drift notes on the pages are computed from it.
     # A check only refreshes the private ref; every other mode regenerates the dev-lane overview too.
-    fetched = True
+    fetched = lanes_ok = True
     if args.check:
         if opts.fetch:
             fetched = fetch_remote_main()
     else:
-        refresh_lanes(fetch=opts.fetch, opts=opts)
+        lanes_ok = refresh_lanes(fetch=opts.fetch, opts=opts)
 
     try:
         if args.build:
+            if not lanes_ok:        # hand-written pages link to the overview; a build without a fresh one is not a build
+                print("[oink] ERROR: 开发线总览没有生成，正式构建不继续（原因见上一行；可单独运行 "
+                      "python3 scripts/sync-dev-lanes.py 复现）。", file=sys.stderr)
+                return 1
             # Hold process lock across BOTH sync and production build (fixes P0-04)
             with sync_process_lock():
                 written, unchanged, removed, notes, skipped = apply_sync(
@@ -2092,8 +2191,13 @@ def main() -> int:
         elif not fetched:
             print(f"[oink] NOTE: remote main could not be fetched; compared with the commit this machine has ({state.remote}).")
         if dropped_cells:
-            print(f"[oink] Check failed: {dropped_cells} table row(s) lose cells when rendered — "
-                  "escape the extra `|` or widen the header in the source file.", file=sys.stderr)
+            print(f"[oink] Check failed: {dropped_cells} place(s) in the source files lose text when rendered (see the WARN "
+                  "lines above) — for a table row, escape the extra `|` or widen the header; for text in angle brackets, "
+                  "put it in backticks.", file=sys.stderr)
+            failed = True
+        if not LANES_PAGE.is_file():
+            print("[oink] Check failed: the dev-lane overview (site/content/devlog/lanes.md) is missing, so every link to "
+                  "/devlog/lanes/ is broken — run `python3 scripts/sync-oink-docs.py` to generate it.", file=sys.stderr)
             failed = True
         if lint_pages():
             print("[oink] Check failed: hand-written pages have errors (see [devlog] lines above).", file=sys.stderr)
@@ -2101,8 +2205,13 @@ def main() -> int:
         return 1 if failed else 0
 
     if args.serve:
+        if not lanes_ok and not LANES_PAGE.is_file():
+            print("[oink] WARN: 开发线总览还没有生成，/devlog/lanes/ 暂时打不开；预览期间约每分钟重试一次。", file=sys.stderr)
         return run_serve(opts, args.bind, args.port)
 
+    if not lanes_ok:            # the mirror is synced, but the run did not do all it is for
+        print("[oink] ERROR: 镜像已同步，但开发线总览没有生成（原因见上面的 WARN）。", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -2141,7 +2250,8 @@ def _print_sync_summary(
     notes: List[str],
     show_notes: bool,
 ) -> int:
-    """Print what the sync did and what it noticed; returns the number of table rows that lose cells."""
+    """Print what the sync did and what it noticed; returns the number of places where source text is lost when
+    rendered (table rows with more cells than the header, angle-bracket text read as an HTML tag)."""
     total = written + unchanged
     profile = "ARCHIVE" if opts.include_archive else f"ACTIVE(changes<={opts.changes_days}d,rev<={opts.max_revisions})"
     skipped_total = sum(skipped.values())
@@ -2163,7 +2273,8 @@ def _print_sync_summary(
             print(f"[oink] WARN: the mirror is {state.behind} commit(s) behind remote main; affected pages carry a notice. "
                   f"Run `{PULL_ADVICE}` in this checkout to clear it.")
     warnings = [note[len(WARN_PREFIX):] for note in notes if note.startswith(WARN_PREFIX)]
-    tables = [note for note in notes if not note.startswith(WARN_PREFIX)]
+    swallowed = [note[len(LOST_PREFIX):] for note in notes if note.startswith(LOST_PREFIX)]
+    tables = [note for note in notes if not note.startswith((WARN_PREFIX, LOST_PREFIX))]
     for text in warnings:
         print(f"[oink] WARN: {text}")
     if show_notes and tables:
@@ -2171,7 +2282,14 @@ def _print_sync_summary(
               "the renderer drops the extra cells:")
         for n in tables[:10]:
             print(f"  - {n}")
-    return len(tables)
+    if show_notes and swallowed:
+        print(f"[oink] WARN: {len(swallowed)} piece(s) of source text in angle brackets sit outside backticks; "
+              "the browser reads them as HTML tags:")
+        for n in swallowed[:10]:
+            print(f"  - {n}")
+        if len(swallowed) > 10:
+            print(f"  - ... and {len(swallowed) - 10} more")
+    return len(tables) + len(swallowed)
 
 
 if __name__ == "__main__":

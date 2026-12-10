@@ -24,7 +24,7 @@
 
 # 任务 <编号>：<标题>
 
-- 仓库：<rebate-platform / ios / android / harmony>；分支：`task/<编号>`；第 <n> 次尝试
+- 仓库：<rebate-platform / ios / android / harmony>；分支：`task/<编号>`；第 \<n> 次尝试
 - 规格版本：`SPEC_REF=<提交号>`
 - 阶段：<测试 / 实现 / 评审>
 - 风险级：<RV0 / RV1 / RV2>；实现：<claude / codex>；规则测试作者：<另一家，默认 codex>

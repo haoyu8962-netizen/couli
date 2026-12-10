@@ -85,6 +85,11 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertTrue(any(k.startswith("decisions/templates/") for k in rendered))
         self.assertTrue(any("20261114-" in k for k in rendered), "pinned 20261114 change missing")
         self.assertTrue(any("20261202-" in k for k in rendered), "pinned 20261202 change missing")
+        # the records the standing acceptance pages point at stay when the window has moved past them
+        narrow, _, _, _ = mod.build_target_files(mod.SyncOptions(include_archive=False, changes_days=1))
+        kept = sorted(Path(name).name[:8] for name in narrow if name.startswith("decisions/changes/") and not name.endswith("_index.md"))
+        for day in ("20261114", "20261202", "20261203", "20261205"):
+            self.assertIn(day, kept, f"pinned {day} change missing")
 
     def test_p1_04_link_rewriter_safety_and_assets(self) -> None:
         s2u = {
@@ -176,6 +181,10 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertFalse(mod.closes_fence("```", "````"))
         self.assertFalse(mod.closes_fence("```python", "```"))
         self.assertFalse(mod.closes_fence("~~~", "```"))
+        self.assertEqual(mod.fence_marker("```python {title=\"x\"}"), "```")
+        self.assertEqual(mod.fence_marker("~~~ `x`"), "~~~")
+        self.assertIsNone(mod.fence_marker("```a``` 开头的一段话"))       # a code span, not a fence
+        self.assertIsNone(mod.fence_marker("```` ```mermaid ```` 围栏"))
 
     def test_table_check_survives_a_nested_fence(self) -> None:
         raw = "````\n```\n| a | b |\n| --- | --- |\n| 1 | 2 | 3 |\n```\n````\n| a | b |\n| --- | --- |\n| 1 | 2 | 3 |\n"
@@ -319,8 +328,21 @@ class SyncOinkDocsTests(unittest.TestCase):
             with mock.patch.object(mod, "REPO_ROOT", origin):         # a repository that has no remote main ref
                 state = mod.mirror_state()
         self.assertFalse(state.known)
-        self.assertEqual(mod.mirror_page_note("规划/00.md", state), ("", {}))
+        # "no callout" must keep meaning "merged baseline", so a page that could not be compared says so itself:
+        # whoever opens it directly never sees the banner on the section index
+        note, front = mod.mirror_page_note("规划/00.md", state)
+        self.assertIn("> [!WARNING] 无法核对这一页是不是已合并的基线", note)
+        self.assertEqual(front, {"source_unverified": True, "mirror_drift": "unknown"})
         self.assertIn("无法核对远端主干", mod.mirror_section_note("plan", state))
+        with mock.patch.object(mod, "mirror_state", return_value=state):
+            rendered, _, _, _ = mod.build_target_files(mod.SyncOptions())
+        leaves = [name for name in rendered if name.startswith(("plan/", "decisions/", "design/")) and "source_path:" in rendered[name]]
+        self.assertTrue(leaves)
+        self.assertEqual([name for name in leaves if "source_unverified: true" not in rendered[name]
+                          or "无法核对这一页是不是已合并的基线" not in rendered[name]], [])
+        # the page menu leaves out "edit" and "history" for such a page: the path may not exist on GitHub
+        menu = (mod.SITE_DIR / "layouts" / "_partials" / "actions" / "page-urls.html").read_text(encoding="utf-8")
+        self.assertIn("$p.Params.source_unverified", menu)
 
     def test_pages_and_section_indexes_say_when_they_are_not_the_merged_baseline(self) -> None:
         specs, _, _ = mod.collect_doc_specs(mod.SyncOptions())
@@ -380,14 +402,38 @@ class SyncOinkDocsTests(unittest.TestCase):
         try:
             with contextlib.redirect_stdout(buffer):
                 dropped = mod._print_sync_summary("CHECK", mod.SyncOptions(), 0, 5, 0, {}, [
-                    f"{mod.WARN_PREFIX}置顶名单里的变更记录不存在：docs/changes/x.md", "规划/00.md:475 表格列数(4)超出表头(3)"], show_notes=True)
+                    f"{mod.WARN_PREFIX}置顶名单里的变更记录不存在：docs/changes/x.md", "规划/00.md:475 表格列数(4)超出表头(3)",
+                    f"{mod.LOST_PREFIX}规划/10.md:291 「<platform>」写在反引号外面"], show_notes=True)
         finally:
             mod.LAST_MIRROR_STATE[0] = None
         text = buffer.getvalue()
-        self.assertEqual(dropped, 1)
+        self.assertEqual(dropped, 2)        # both lose source text when rendered, so both fail --check
         self.assertIn("[oink] BASE: HEAD=def5678 remote-main=abc1234 ahead=1 behind=2", text)
         self.assertIn("[oink] WARN: 置顶名单里的变更记录不存在", text)
         self.assertIn("1 source table row(s) have more cells", text)
+        self.assertIn("1 piece(s) of source text in angle brackets sit outside backticks", text)
+        self.assertIn("  - 规划/10.md:291 「<platform>」写在反引号外面", text)
+
+    def test_angle_bracket_text_is_kept_as_text(self) -> None:
+        # a description is rendered as Markdown by the theme and handed out as it is in llms.txt, index.md and
+        # navigation.json: code that holds an angle bracket keeps its backticks, other code loses them as before
+        self.assertEqual(mod.extract_description("按平台开关 `convert.enabled.<platform>` 放量，见 `a_b`，a < b。\n", "t"),
+                         "按平台开关 `convert.enabled.<platform>` 放量，见 a_b，a < b。")
+        self.assertEqual(mod.extract_description("写法 ``x`<n>`` 与 `` `<m>` ``。\n", "t"), "写法 ``x`<n>`` 与 `` `<m>` ``。")
+        # a description is cut at 117 characters, but never through such a span
+        long = mod.extract_description("字" * 100 + " `handoff/<YYYYMMDD-HHMM>.md` 之后的字。\n", "t")
+        self.assertEqual(long, "字" * 100 + "…")
+        fits = mod.extract_description("字" * 80 + " `handoff/<YYYYMMDD-HHMM>.md` " + "后" * 40 + "\n", "t")
+        self.assertEqual(fits, "字" * 80 + " `handoff/<YYYYMMDD-HHMM>.md` " + "后" * 7 + "…")
+        for made in (long, fits):
+            self.assertNotIn("&lt;", made)
+        # in the body of a source file the same text outside backticks is reported, with its line
+        lint = mod.load_sibling("check_devlog", "check-devlog.py")
+        raw = "# 标题\n\n开关 watch.enabled.<platform>=on，见 `x.<platform>`。\n\n```\npath/<platform>/\n```\n\n换行<br>可以。\n"
+        notes = mod.check_swallowed_tags("规划/10.md", raw, lint)
+        self.assertEqual(len(notes), 1, notes)
+        self.assertTrue(notes[0].startswith(f"{mod.LOST_PREFIX}规划/10.md:3 「<platform>」"), notes)
+        # (whether the sources of this repository carry any is for `--check` to say, not for this test)
 
     def test_watcher_resyncs_when_a_ref_moves_and_keeps_trying_until_it_succeeds(self) -> None:
         stop_event = threading.Event()
@@ -436,7 +482,8 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertEqual(seen, [{"fetch": False, "quiet": True, "opts": quiet}])          # --no-fetch is honoured
 
     def _run_check(self, argv: "list[str]", state: object, written: int = 0, dropped: int = 0, lint: int = 0,
-                   fetched: bool = True) -> "tuple[int, mock.Mock, mock.Mock]":
+                   fetched: bool = True, overview: bool = True, lanes_ok: bool = True,
+                   extra: "tuple[object, ...]" = ()) -> "tuple[int, mock.Mock, mock.Mock]":
         def fake_apply(*_args: object, **_kwargs: object) -> tuple[int, int, int, list[str], dict[str, int]]:
             mod.LAST_MIRROR_STATE[0] = state
             return (written, 5, 0, [], {})
@@ -447,8 +494,12 @@ class SyncOinkDocsTests(unittest.TestCase):
                 mock.patch.object(mod, "_print_sync_summary", return_value=dropped), \
                 mock.patch.object(mod, "lint_pages", return_value=lint), \
                 mock.patch.object(mod, "fetch_remote_main", return_value=fetched) as fetch, \
-                mock.patch.object(mod, "refresh_lanes", return_value=True) as lanes, \
+                mock.patch.object(mod, "refresh_lanes", return_value=lanes_ok) as lanes, \
+                mock.patch.object(mod, "LANES_PAGE", Path(__file__) if overview else Path(__file__).with_name("no-such-page.md")), \
+                contextlib.ExitStack() as stack, \
                 contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            for patch in extra:
+                stack.enter_context(patch)
             return mod.main(), fetch, lanes
 
     def test_check_fails_on_each_of_its_conditions(self) -> None:
@@ -462,6 +513,94 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertEqual(self._run_check(["--check"], mod.MirrorState(remote="abc1234", head="def5678", ahead=3))[0], 0)
         self.assertEqual(self._run_check(["--check"], mod.MirrorState())[0], 1)             # unknown is not a pass
         self.assertEqual(self._run_check(["--check"], None)[0], 1)
+        # the overview is part of the site: without it every link to /devlog/lanes/ is broken
+        self.assertEqual(self._run_check(["--check"], level, overview=False)[0], 1)
+        self.assertEqual(self._run_check(["--check", "--no-fetch"], level, overview=False)[0], 1)
+
+    def test_a_failed_overview_stops_the_build_and_fails_the_sync(self) -> None:
+        level = mod.MirrorState(remote="abc1234", head="abc1234")
+        build = mock.patch.object(mod, "run_build", return_value=0)
+        lock = mock.patch.object(mod, "sync_process_lock", return_value=contextlib.nullcontext())
+        with build as ran:
+            self.assertEqual(self._run_check(["--build", "--no-fetch"], level, lanes_ok=False, extra=(lock,))[0], 1)
+            self.assertEqual(ran.call_count, 0)                         # no production build without the overview
+            self.assertEqual(self._run_check(["--build", "--no-fetch"], level, extra=(lock,))[0], 0)
+            self.assertEqual(ran.call_count, 1)
+        self.assertEqual(self._run_check(["--no-fetch"], level, lanes_ok=False)[0], 1)      # a plain sync says so too
+        # the preview goes on: its loop retries the overview about once a minute
+        serve = mock.patch.object(mod, "run_serve", return_value=0)
+        with serve as served:
+            self.assertEqual(self._run_check(["--serve", "--no-fetch"], level, lanes_ok=False, overview=False, extra=())[0], 0)
+            self.assertEqual(served.call_count, 1)
+
+    def test_a_check_runs_where_it_cannot_write(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "a-file"
+            blocker.write_text("x", encoding="utf-8")
+            with mock.patch.object(mod, "LOCK_FILE", blocker / "site" / ".lock"):       # its folder cannot be created
+                with mod.sync_process_lock(read_only=True):
+                    pass                                                # a check goes on without the lock
+                with self.assertRaises(OSError):
+                    with mod.sync_process_lock():                       # a sync that writes must not
+                        pass
+            lock = Path(tmp) / "site" / ".lock"
+            with mock.patch.object(mod, "LOCK_FILE", lock):
+                with mod.sync_process_lock(read_only=True):             # a check creates nothing, the lock file included
+                    pass
+                self.assertFalse(lock.exists())
+                self.assertFalse(lock.parent.exists())
+
+    def test_a_check_still_waits_for_a_sync_that_is_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = Path(tmp) / "site" / ".lock"
+            entered = threading.Event()
+
+            def check() -> None:
+                with mod.sync_process_lock(read_only=True):
+                    entered.set()
+
+            with mock.patch.object(mod, "LOCK_FILE", lock):
+                with mod.sync_process_lock():                           # a sync holds the lock (and created the file)
+                    waiter = threading.Thread(target=check)
+                    waiter.start()
+                    self.assertFalse(entered.wait(0.3))                 # the check is kept out while it writes
+                self.assertTrue(entered.wait(5))                        # and gets in once the sync is done
+                waiter.join(5)
+            self.assertFalse(waiter.is_alive())
+
+    def test_the_preview_leaves_no_watcher_behind_when_hugo_cannot_start(self) -> None:
+        started = []
+
+        def fake_watch(_opts: object, stop_event: threading.Event) -> None:
+            started.append(stop_event)
+            stop_event.wait(5)
+
+        class FakeHugo:
+            def poll(self) -> int:
+                return 0
+
+            def wait(self, timeout: "float | None" = None) -> int:
+                return 0
+
+            def terminate(self) -> None:
+                pass
+
+        common = (mock.patch.object(mod, "find_hugo", return_value="hugo"), mock.patch.object(mod.signal, "signal"),
+                  mock.patch.object(mod, "watch_sources_loop", side_effect=fake_watch),
+                  mock.patch.object(mod, "lanes_loop"), contextlib.redirect_stdout(io.StringIO()))
+        before = threading.active_count()
+        with contextlib.ExitStack() as stack:
+            for patch in common:
+                stack.enter_context(patch)
+            with mock.patch.object(mod.subprocess, "Popen", side_effect=OSError("exec format error")):
+                with self.assertRaises(OSError):
+                    mod.run_serve(mod.SyncOptions(lanes=True, fetch=False), "127.0.0.1", 1313)
+            self.assertEqual(started, [])                               # nothing was started that could outlive the failure
+            self.assertEqual(threading.active_count(), before)
+            with mock.patch.object(mod.subprocess, "Popen", return_value=FakeHugo()):
+                self.assertEqual(mod.run_serve(mod.SyncOptions(lanes=False, fetch=False), "127.0.0.1", 1313), 0)
+            self.assertEqual(len(started), 1)
+            self.assertTrue(started[0].is_set())                        # Hugo exited: the watcher was told to stop
 
     def test_check_fetches_unless_told_not_to_and_never_writes_the_overview(self) -> None:
         level = mod.MirrorState(remote="abc1234", head="abc1234")

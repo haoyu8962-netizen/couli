@@ -52,7 +52,7 @@ def page_data(**over):
                      "ahead": 0, "behind": 0, "missing_commits": [], "missing_changes": [], "dirty": 0},
         "freeze": {"known": True, "on": False, "reason": "", "lanes": []}, "orch_lanes": [], "notices": [],
         "code_prs": [], "plan_prs": None, "lines": [], "running": [], "todo": [], "recent": [], "recent_chores": 0,
-        "decisions": [], "decision_urls": {}, "owner_open": {}, "operations": None, "acceptance": None,
+        "decisions": [], "decision_urls": {}, "owner_items": [], "operations": None, "acceptance": None,
         "warnings": [], "code_web": "https://github.com/o/code", "plan_web": "https://github.com/o/plan",
     }
     data.update(over)
@@ -72,12 +72,30 @@ class CellTests(unittest.TestCase):
 
     def test_mask_hides_addresses_links_and_contacts(self) -> None:
         text = lanes.mask("默认连 203.0.113.7，见 https://console.example.com/a?b=1 ，联系 ops@example.com 或 13800138000")
-        for leaked in ("203.0.113.7", "console.example.com", "ops@example.com", "13800138000"):
+        for leaked in ("203.0.113.7", "console.example.com", "ops@", "13800138000"):
             self.assertNotIn(leaked, text)
+        self.assertIn("［邮箱已隐去］", text)
+        # the e-mail rule itself must hide the local part, even where the domain is not a known top-level domain
+        self.assertNotIn("alice", lanes.mask("联系 alice@example.de"))
         # version numbers, commit prefixes, file names, times and long branch names are left alone
         for kept in ("OINK v1.8.0，头 f6a5e8706adf", "见 staging-build-ship.sh 与 identity-admin.module.ts、notices.md",
-                     "12-05 10:38:00 起跑", "分支 ops/B1-26a-entry-with-a-very-long-descriptive-name-20261207"):
+                     "12-05 10:38:00 起跑", "分支 ops/B1-26a-entry-with-a-very-long-descriptive-name-20261207",
+                     "见 .claude/settings.local.json 与 .env.local、auth.internal.ts", "调用 kb::Repo 与 std::vector、face::add",
+                     "类型标注 a :: b，区间 10:30–11:45", "按 1：1：1：1：1 分配", "分成 5：3：1：1：0",
+                     "步骤 1：2：3：4：5：6", "评分 a：b：c：d：e", "按 100：200：300：400：500 分配", "预算 100：50：30：20：10",
+                     "时间 2026：12：10：08：30", "比例 1000：500：250：125：60", "见 example.cn_backup 与 x_example.com、foo_bar.cc",
+                     "见settings.local.json 与 foo.dev.ts"):
             self.assertEqual(lanes.mask(kept), kept)
+
+    def test_mask_leaves_api_names_file_names_code_and_times_alone(self) -> None:
+        # a dotted name that goes on after the domain is an API or a file, and a token never starts mid-word
+        for kept in ("B2-07 接 taobao.tbk.item.info.get 与 taobao.top.auth.token.refresh", "见 foo.dev.ts 与 app.io.ts",
+                     "见 risk-wdr-sublines-four-states.png 与 risk-baseline-30201f0.json",
+                     "kb::Repo、std::vector、a::b、face::add、c0ffee::1、v1::2", "区间 10:30–11:45，12-05 10:38:00 起，耗时 00:07:22",
+                     "**粗体** 与 _斜体_，任务 B1-13o 与 CT-06", "（+4 / −3）：:27 改断言"):
+            self.assertEqual(lanes.mask(kept), kept)
+        # a lone name shaped exactly like a host cannot be told from one, so it is masked on purpose
+        self.assertEqual(lanes.mask("item.info 无结果"), "［网址已隐去］ 无结果")
 
     def test_mask_is_not_fooled_by_other_spellings(self) -> None:
         samples = {
@@ -85,6 +103,28 @@ class CellTests(unittest.TestCase):
             "大写 HTTPS://Console.Example.COM/a": "Console.Example",
             "不带协议 api-stg.example.cn:8443/v1 与 pay.example.wang": "example",
             "六版 2001:db8:85a3:0:0:8a2e:370:7334": "8a2e",
+            "六版缩写 2001:db8::1 与 fe80::a1b2%en0": "db8",
+            "紧跟冒号 IPv6:2001:db8::1": "db8",
+            "紧跟冒号 addr:fe80::1": "fe80",
+            "紧跟冒号 地址:fe80::1": "fe80",
+            "全角冒号 2001：db8：：1": "db8",
+            "全角冒号 2001：db8：85a3：0：0：8a2e：370：7334": "8a2e",
+            "冒号前缀 addr:2001:db8:85a3:0:0:8a2e:370:7334": "8a2e",
+            "后跟全角冒号 fe80::1：见下": "fe80",
+            "后跟全角冒号 2001:db8:85a3:0:0:8a2e:370:7334：见下": "8a2e",
+            "后跟冒号 2001:db8:85a3:0:0:8a2e:370:7334: 见下": "8a2e",
+            "紧跟字母 a 2001:db8:1:2:3:4:5:6x": "db8",
+            "国家码紧跟中文 shop.example.co.uk见下": "example",
+            "国家码紧跟中文 example.com.au的接口": "example",
+            "国家码后跟下划线 shop.example.co.uk_": "example",
+            "前面紧跟中文 访问shop.example.com 与 连nas.local失败": "example",
+            "斜体 _api.example.cn_ 说明": "example",
+            "内网主机紧跟中文 nas.local上": "nas",
+            "令牌紧贴前一个词 xghp_abcdefghijklmnopqrstuvwx12": "abcdefghijkl",
+            "令牌紧贴前一个词 xAKIAABCDEFGHIJKLMNOP 与 xLTAIabcdefghijkl": "ABCDEFGHIJ",
+            "国家码 www.example.com.au/x 与 shop.example.co.uk": "example",
+            "令牌在括号里 (sk-abcdefghijklmnopqrstuvwx)": "abcdefghijkl",
+            "内网主机 fixture.local 与 build-box.lan:8080/x、db.internal": "fixture",
             "手机 138-0013-8000 或 138 0013 8000": "0013",
             "令牌 sk-abcdefghijklmnopqrstuvwx 与 ghp_abcdefghijklmnopqrstuvwxyz0123456789": "abcdefghijkl",
         }
@@ -238,12 +278,41 @@ class RenderTests(unittest.TestCase):
                 "last_notice": "12-10 14:20", "last_notice_at": "2026-12-10 14:20"}
         stale = dict(lane, name="be", last_notice="12-10 09:00", last_notice_at="2026-12-10 09:00")
         page = lanes.render(page_data(orch_lanes=[lane, stale]))      # generated at 15:00
-        self.assertIn("| `ops` | 放行 | 登记的会话没在跑，近 2 小时有公告 |", page)
-        self.assertIn("| `be` | 放行 | 没在跑 |", page)
+        self.assertIn("| `ops` | 登记的会话没在跑，近 2 小时有公告 |", page)
+        self.assertIn("| `be` | 没在跑 |", page)
         self.assertIn("编排登记了 2 条线，其中 0 条登记的会话在跑。另有 1 条线近 2 小时内发过公告", page)
         self.assertFalse(lanes.announced_lately({"last_notice_at": None}, datetime(2026, 12, 10, 15, 0, tzinfo=lanes.TZ)))
         self.assertFalse(lanes.announced_lately({"last_notice_at": "2026-12-10 16:00"}, datetime(2026, 12, 10, 15, 0, tzinfo=lanes.TZ)))
         self.assertEqual(lanes.parse_notice("- 2026-12-10 14:20 | ops → 编排：起实现")["at"], "2026-12-10 14:20")
+
+    def test_every_typed_field_is_masked_whichever_column_it_lands_in(self) -> None:
+        # what a writer typed can carry an address in any field: the route of a notice, the reason of the
+        # freeze, the title of a task — the promise on the page is about all of them, not about one column
+        page = lanes.render(page_data(
+            freeze={"known": True, "on": True, "reason": "冻结期生效，详见 ops-box.lan:9000/freeze", "lanes": ["ops"]},
+            notices=[{"when": "12-09 06:35", "sender": "ops@198.51.100.7", "route": "ops@198.51.100.7 → 编排（2001:db8::1）",
+                      "headline": "连 fixture.local 复现"},
+                     {"when": "12-09 06:40", "sender": "be@build.internal", "route": "", "headline": "无路由的一条"}],
+            running=[{"id": "B1-13o", "line": "B1", "title": "实名适配器，回调 203.0.113.9", "step": "已认领", "session": "orchestrator",
+                      "expired": False, "acquired": "12-05 10:25", "heartbeat": "12-05 10:25"}],
+            todo=[{"id": "B2-07h", "line": "B2", "title": "对账，见 nas.local/share", "type": "impl", "ready": True, "stuck": False, "deps": []}],
+            recent=[{"sha": "ea8d5fa", "when": 1796399092, "task": "B2-19c", "title": "B2-19c：接 api-stg.example.cn", "pr": 1142}],
+            baseline={"head": "1111111", "branch": "main", "ahead": 0, "behind": 1, "missing_changes": [], "dirty": 0,
+                      "remote": {"ref": "refs/remotes/origin/main", "sha": "2222222", "committed_at": 1796437812},
+                      "missing_commits": [("abc1234", "同步 见 docs-box.lan/x")]},
+            code_prs=([{"number": 1153, "title": "接 192.0.2.44 的回调", "created": "2026-12-05T02:38:00Z", "draft": False,
+                        "labels": []}], datetime(2026, 12, 10, 14, 55, tzinfo=lanes.TZ)),
+            decisions=[{"path": "docs/changes/20261210-x.md", "date": "2026-12-10", "title": "决定：回调 198.51.100.8",
+                        "site": None, "github": None, "local": True, "same": True}],
+            owner_items=[{"id": "Q-A1", "title": "回调地址用 198.51.100.99 还是域名", "group": "06 A 节", "due": "", "overdue": False,
+                          "site": None, "github": None}],
+        ))
+        # one distinct address per call site of free_cell() in render(), so that turning any one of them
+        # back into a plain cell leaks its own address and fails here
+        for leaked in ("198.51.100.7", "2001:db8", "fixture.local", "build.internal", "ops-box.lan", "203.0.113.9", "nas.local",
+                       "example.cn", "docs-box.lan", "192.0.2.44", "198.51.100.8", "198.51.100.99"):
+            self.assertNotIn(leaked, page, leaked)
+        self.assertGreaterEqual(page.count("已隐去］"), 12)
 
     def test_sections_render_their_rows(self) -> None:
         page = lanes.render(page_data(
@@ -275,19 +344,37 @@ class RenderTests(unittest.TestCase):
                        {"path": "docs/changes/20261201-戊.md", "date": "2026-12-01", "title": "戊（更正）", "local": True,
                         "site": "/decisions/changes/2026-12/20261201-e/", "same": False,
                         "github": "https://github.com/o/plan/blob/main/docs/changes/e.md"}],
-            owner_open={"06 A 节": 3, "00 §3.2": 2},
+            owner_items=[
+                {"id": "Q-A12", "title": "字号封顶", "group": "06 A 节", "due": "DSX-85 开工前", "overdue": False,
+                 "site": "/plan/06-open-questions/", "github": "https://github.com/o/plan/blob/main/06.md"},
+                {"id": "活动 #1", "title": "扣回的细节 | 怎么办", "group": "06 [活动] 待确认", "due": "", "overdue": False,
+                 "site": None, "github": "https://github.com/o/plan/blob/main/06.md"},
+                {"id": "Q-A13", "title": "商店截图里的平台标识", "group": "06 A 节", "due": "W7 提审前", "overdue": True,
+                 "site": "/plan/06-open-questions/", "github": None},
+                {"id": "C-30", "title": "拼多多自购系数", "group": "08 §14.3", "due": "—", "overdue": False, "site": None, "github": None},
+                {"id": "C-33", "title": "钱包预估合计", "group": "08 §14.3", "due": "", "overdue": False, "site": None, "github": None},
+            ],
             operations={"total": 318, "planned": 13}, acceptance={"exists": False, "rows": 0, "passed": 0},
         ))
         self.assertIn("冻结开关**开着**，编排只拉起放行名单里的线：`ops`、`be`。", page)
-        self.assertIn("| `ops` | 放行 | 没在跑 | 12-02 06:13 | 暂停到 12-31 08:00 | 12-09 06:35 |", page)
-        self.assertIn("| `content` | 冻结 | 查不到 | — | — | — |", page)
+        self.assertIn("| `ops` | 没在跑 | 12-02 06:13 | 暂停到 12-31 08:00 | 12-09 06:35 |", page)
+        # the lane the freeze holds back is in a folded block, without the columns that say nothing about it
+        self.assertIn("> [!DETAILS] 冻结期内停着的 1 条线\n>\n> | 线 | 会话进程 | 上次在跑 | 最近公告 |", page)
+        self.assertIn("> | `content` | 查不到 | — | — |", page)
         self.assertIn("[#1152](https://github.com/o/code/pull/1152)", page)
         self.assertNotIn("10.0.0.8", page)
         self.assertNotIn("x.example", page)
-        self.assertIn("| **B1** | 交易后端 | 37 | 24 | 5 | 0 | 6 | 2 | 691 / 696 | 1 | 4 | 12-01 19:10 |", page)
-        self.assertIn("12-05 10:25（已过期）", page)
-        self.assertIn("`B2-07g`、**`B2-07x`** | 等依赖", page)
-        self.assertIn("**`B2-08a`**（已作废）、**`ZZ-99`**（台账里没有） | **卡住，要改依赖**", page)
+        # one table per source: twelve columns in one table do not fit the page
+        self.assertIn("| **B1** 交易后端 | 37 | 24 | 5 | 0 | 6 | 2 |", page)
+        self.assertIn("| **B1** | 691 / 696 | 1 | 4 | 12-01 19:10 |", page)
+        self.assertIn("{.wide .compact}", page)
+        # in-flight work and the backlog fit the page: five columns at most, the line only where the id does not say it
+        self.assertIn("| 任务 | 标题 | 步骤 | 会话 | 认领于 / 最近心跳 |", page)
+        self.assertIn("| `B1-13o` | 实名适配器 | 已认领 | orchestrator | 12-05 10:25（已过期） |", page)
+        self.assertIn("> [!DETAILS] 还在等依赖的 1 个任务\n>\n> | 任务 | 类型 | 标题 | 依赖 |", page)
+        self.assertIn("> | `B2-07h` | impl | 对账 | `B2-07g`、**`B2-07x`** |", page)
+        self.assertIn("| 任务 | 类型 | 标题 | 依赖 | 依赖情况 |", page)
+        self.assertIn("| `B2-08g` | impl | 月结 | **`B2-08a`**（已作废）、**`ZZ-99`**（台账里没有） | **卡住，要改依赖** |", page)
         self.assertIn("共 2 个，其中 0 个依赖已齐，1 个卡在不会再合并的依赖上", page)
         self.assertIn("代码仓库有 1 个打开的 PR（查询于 14:55）", page)
         self.assertIn("[戊（更正）](https://github.com/o/plan/blob/main/docs/changes/e.md) | **站内是本机版本，与远端主干不同**", page)
@@ -296,18 +383,137 @@ class RenderTests(unittest.TestCase):
         self.assertIn("同期还有 3 个台账维护提交", page)
         self.assertIn("**本机缺这份文件，本站没有**", page)
         self.assertIn("[丁](/decisions/changes/2026-12/20261202-d/) | 已同步", page)
-        self.assertIn("规划文档里还有 5 项", page)
+        self.assertIn("规划文档里还有 5 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发），其中 1 项已过登记的期限。", page)
+        # each item is named and says where it is written; the one past its date comes first, then the one with a date
+        owner = [line for line in page.split("\n") if line.startswith(("| Q-", "| C-", "| 活动"))]
+        self.assertEqual(owner, [
+            "| Q-A13 | 商店截图里的平台标识 | **W7 提审前（已过）** | [06 A 节](/plan/06-open-questions/) |",
+            "| Q-A12 | 字号封顶 | DSX-85 开工前 | [06 A 节](/plan/06-open-questions/) |",
+            "| 活动 #1 | 扣回的细节 \\| 怎么办 | — | [06 \\[活动\\] 待确认](https://github.com/o/plan/blob/main/06.md) |",
+            "| C-30 | 拼多多自购系数 | — | 08 §14.3 |",
+            "| C-33 | 钱包预估合计 | — | 08 §14.3 |"])
         self.assertIn("305 / 318 个已实现", page)
         self.assertIn("还没有验收记录文件", page)
         # every table row has as many cells as its header
-        header = None
+        header, tables = None, 0
         for line in page.split("\n"):
+            line = line[2:] if line.startswith("> |") else line            # a table inside a folded block
             if line.startswith("| "):
                 cells = len(line.replace("\\|", "").strip().strip("|").split("|"))
+                tables += header is None
                 header = header or cells
                 self.assertEqual(cells, header, line)
             else:
                 header = None
+        self.assertEqual(tables, 13)           # owner, 2 lane tables, running, PRs, notices, 2 progress tables, 2 backlog tables, merges, decisions, baseline
+
+    def test_what_needs_attention_comes_first(self) -> None:
+        page = lanes.render(page_data())
+        titles = [line.split(" {#")[0] for line in page.split("\n") if line.startswith("## ")]
+        self.assertEqual(titles, ["## 现在的情况", "## 等负责人拍板或确认", "## 冻结与放行", "## 编排线现状", "## 在途任务", "## 在途 PR",
+                                  "## 最近公告", "## 各线进度", "## 台账里待开工的任务", "## 近 7 天合并到代码仓库主干", "## 最新决定",
+                                  "## 开发文档体检", "## 基线", "## 口径"])
+        # every anchor other pages link to is still there
+        for anchor in ("baseline", "freeze", "orch-lanes", "open-prs", "notices", "lines", "inflight", "todo", "merged", "decisions",
+                       "owner-open", "doc-health", "notes", "now"):
+            self.assertEqual(page.count("{#" + anchor + "}"), 1, anchor)
+        # the summary says one thing per section and links to it; an empty state says so in words
+        summary = page.split("## 现在的情况 {#now}")[1].split("## ")[0].strip().split("\n")
+        self.assertEqual(summary, [
+            "- 规划文档里没有等负责人拍板的事项。",
+            "- **冻结开关没有打开**，编排按常规拉起各线。",
+            "- 现在没有会话认领任务。",
+            "- **在途 PR**：代码仓库 0 个，规划仓库没有查到。[在途 PR](#open-prs)",
+            "- 台账里没有待开工的任务。",
+            "- 近 7 天没有功能提交合并到代码仓库主干。",
+            "- **文档体检**：这次没能检查手写页面。[开发文档体检](#doc-health)",
+            "- **本站镜像**：本机规划工作树与远端主干一致。[基线](#baseline)"])
+
+    def test_the_summary_counts_what_the_sections_show(self) -> None:
+        lane = lambda name, alive, notice=None: {"name": name, "allowed": True, "alive": alive, "seen": None, "held_until": None,
+                                                 "last_notice": notice and notice[5:], "last_notice_at": notice}
+        page = lanes.render(page_data(
+            freeze={"known": True, "on": True, "reason": "", "lanes": ["idle", "busy", "run"]},
+            orch_lanes=[lane("idle", False), lane("busy", False, "2026-12-10 14:20"), lane("run", True),
+                        dict(lane("off", False), allowed=False)],
+            running=[{"id": "B1-13o", "line": "B1", "title": "甲", "step": "已认领", "session": None, "expired": True,
+                      "acquired": "12-05 10:25", "heartbeat": "12-05 10:25"}],
+            code_prs=([], datetime(2026, 12, 10, 14, 55, tzinfo=lanes.TZ)),
+            plan_prs=([{"number": 55, "title": "乙", "created": "2026-12-10T02:38:00Z", "draft": False, "labels": []}],
+                      datetime(2026, 12, 10, 14, 55, tzinfo=lanes.TZ)),
+            todo=[{"id": "B2-07h", "line": "B2", "title": "丙", "type": "impl", "ready": True, "stuck": False, "deps": []},
+                  {"id": "B2-07i", "line": "B2", "title": "丁", "type": "impl", "ready": False, "stuck": True,
+                   "deps": [{"id": "ZZ-99", "done": False, "void": False, "known": False}]}],
+            lines=[{"id": "B1", "name": "交易后端", "total": 37, "merged": 24, "in_progress": 5, "todo": 0, "planned": 6, "parked": 2,
+                    "subs_done": 691, "subs_total": 696, "subs_running": 1, "subs_todo": 4, "last_merge": None},
+                   {"id": "B2", "name": "资金后端", "total": 3, "merged": 1, "in_progress": 1, "todo": 1, "planned": 0, "parked": 0,
+                    "subs_done": 9, "subs_total": 10, "subs_running": 0, "subs_todo": 1, "last_merge": None}],
+            recent=[{"sha": "ea8d5fa", "when": 1796399092, "task": "B2-19c", "title": "戊", "pr": 1142}],
+            decisions=[{"path": "docs/changes/20261210-x.md", "date": "2026-12-10", "title": "己", "site": None, "github": None,
+                        "local": True, "same": True}],
+            docs={"error": None, "dated": [], "findings": [
+                {"level": "ERROR", "check": "links", "path": "devlog/a.md", "url": "/devlog/a/", "line": 3, "message": "链接失效"},
+                {"level": "WARN", "check": "draft-age", "path": "devlog/b.md", "url": "/devlog/b/", "line": 1, "message": "草稿放了很久"}]},
+            baseline=dict(page_data()["baseline"], behind=0, ahead=4, dirty=5),
+        ))
+        summary = page.split("## 现在的情况 {#now}")[1].split("## ")[0].strip().split("\n")
+        self.assertEqual(summary, [
+            "- 规划文档里没有等负责人拍板的事项。",
+            "- **冻结开关开着**，只放行 3 条线：`idle`、`busy`、`run`。[冻结与放行](#freeze)",
+            "- 编排登记了 4 条线：1 条登记的会话在跑，另有 1 条近 2 小时内发过公告（由别的会话在推进）。[编排线现状](#orch-lanes)",
+            "- **在途任务 1 个**，其中 1 个认领已过期（没有人在做）。[在途任务](#inflight)",
+            "- **在途 PR**：代码仓库 0 个，规划仓库 1 个。[在途 PR](#open-prs)",
+            "- **台账里待开工 2 个**，其中 1 个依赖已齐，1 个卡住要改依赖。[待开工的任务](#todo)",
+            "- **进度**：规划任务 40 个，已合并 25 个、进行中 6 个；台账子任务已合并 700 / 706。[各线进度](#lines)",
+            "- 近 7 天有 1 个功能提交合并到代码仓库主干。[近期合并](#merged)",
+            "- 最新一份已合并的变更记录：2026-12-10「己」。[最新决定](#decisions)",
+            "- **文档体检**：手写页面有 1 个错误、1 个提醒。[开发文档体检](#doc-health)",
+            "- **本站镜像**：本机规划工作树落后 0 个提交，领先 4 个提交，另有 5 个文件未提交。[基线](#baseline)"])
+        # lanes the freeze lets run: the running one first, then the one that announced lately, then the idle one
+        shown = [line.split(" | ")[0] for line in page.split("\n") if line.startswith("| `")
+                 and line.split(" | ")[0] in ("| `idle`", "| `busy`", "| `run`")]
+        self.assertEqual(shown, ["| `run`", "| `busy`", "| `idle`"])
+        self.assertIn("冻结期放行的 3 条线，在跑的和刚发过公告的排在前面：", page)
+        self.assertIn("> | `off` | 没在跑 | — | — |", page)
+        # work somebody can act on now is shown, the stuck one first; nothing waits, so nothing is folded
+        todo = [line.split(" | ")[0] for line in page.split("\n") if line.startswith("| `B2-07")]
+        self.assertEqual(todo, ["| `B2-07i`", "| `B2-07h`"])
+        self.assertNotIn("还在等依赖的", page)
+
+    def test_a_long_list_for_the_owner_is_cut_and_says_so(self) -> None:
+        many = [{"id": f"Q-{number}", "title": "题", "group": "06", "due": "", "overdue": False, "site": None, "github": None}
+                for number in range(lanes.OWNER_ROWS + 3)]
+        page = lanes.render(page_data(owner_items=many))
+        self.assertIn(f"规划文档里还有 {lanes.OWNER_ROWS + 3} 项", page)
+        self.assertEqual(sum(line.startswith("| Q-") for line in page.split("\n")), lanes.OWNER_ROWS)
+        self.assertIn("另有 3 项没有列出。", page)
+
+    def test_without_a_freeze_no_lane_is_folded(self) -> None:
+        lane = {"name": "ops", "allowed": True, "alive": True, "seen": None, "held_until": None, "last_notice": None}
+        page = lanes.render(page_data(orch_lanes=[lane]))
+        self.assertIn("| `ops` | **在跑** | — | 到点可拉起 | — |", page)
+        self.assertNotIn("[!DETAILS]", page)
+        self.assertNotIn("冻结期放行的", page)
+        # and a backlog where everything waits has no table outside the folded block
+        waiting = {"id": "B2-07h", "line": "B2", "title": "对账", "type": "impl", "ready": False, "stuck": False,
+                   "deps": [{"id": "B2-07g", "done": False, "void": False, "known": True}]}
+        page = lanes.render(page_data(todo=[waiting]))
+        self.assertIn("> | `B2-07h` | impl | 对账 | **`B2-07g`** |", page)
+        self.assertNotIn("\n| `B2-07h`", page)
+        self.assertNotIn("下面先列现在能处理的", page)
+        # a task filed under a line its id does not start with says so; claim and heartbeat times are both shown when they differ
+        page = lanes.render(page_data(
+            running=[{"id": "FU-12", "line": "B3", "title": "补测", "step": "实现中", "session": None, "expired": False,
+                      "acquired": "12-10 23:45", "heartbeat": "12-10 23:59"},
+                     {"id": "B1-26a", "line": "B1", "title": "环境", "step": "实现中", "session": None, "expired": False,
+                      "acquired": "—", "heartbeat": "—"}],
+            todo=[dict(waiting, id="FU-13", line="B3")]))
+        self.assertIn("| `FU-12`（B3 线） | 补测 | 实现中 | — | 12-10 23:45 / 12-10 23:59 |", page)
+        self.assertIn("| `B1-26a` | 环境 | 实现中 | — | — |", page)
+        self.assertIn("> | `FU-13`（B3 线） | impl | 对账 | **`B2-07g`** |", page)
+        # the note at the top is the stamp alone; what the page is, is said once, under the notes at the end
+        self.assertEqual(page.split("\n\n")[1].count("\n"), 1, page.split("\n\n")[1])
+        self.assertIn("## 口径 {#notes}\n\n- 这是一张视图，不是状态的来源", page)
 
 
 class WriteTests(unittest.TestCase):
@@ -381,7 +587,17 @@ class CollectTests(unittest.TestCase):
         board_data = {
             "tasks": [{"id": "B3-03", "line": "B3", "ledger": entries}],
             "lines": [{"id": "B3", "name": "Agent 后端", "total": 1, "states": {"in_progress": 1}}],
-            "ledger": {"entries": [*entries, orphan], "metrics": {}}, "open_items": [], "warnings": [],
+            "ledger": {"entries": [*entries, orphan], "metrics": {}}, "warnings": [],
+            "open_items": [
+                {"id": "Q-A13", "kind": "decision", "status": "open", "owner": "负责人", "group": "06 A 节", "title": "商店截图",
+                 "due": "W7 提审前（长说明）", "due_short": "W7 提审前", "overdue": True, "src": {"file": "规划/06_待补信息清单.md", "line": 113}},
+                {"id": "C-30", "kind": "decision", "status": "open", "owner": "负责人（资金口径）", "group": "08 §14.3", "title": "系数",
+                 "due": "", "due_short": "", "overdue": False, "src": {"file": "规划/08_业务规则/14_待决策汇总.md", "line": 262}},
+                {"id": "Q-B1", "kind": "decision", "status": "open", "owner": "编排", "group": "06 B 节", "title": "不归负责人"},
+                {"id": "Q-A2", "kind": "decision", "status": "done", "owner": "负责人", "group": "06 A 节", "title": "已定"},
+                {"id": "Q-A3", "kind": "decision", "status": "open", "owner": "负责人", "group": "06 A 节", "title": "重复登记", "same_as": "Q-A13"},
+                {"id": "M-1", "kind": "material", "status": "open", "owner": "负责人", "group": "06 C 节", "title": "资料不是决定"},
+            ],
             "sources": {"planning": {}, "ledger": {"web_url": None, "available": True}, "runs": {"available": True}, "spec_ref": {}},
         }
         board = SimpleNamespace(plan=kb.Repo(self.plan), code=kb.Repo(self.code), runs=root / "runs",
@@ -389,7 +605,8 @@ class CollectTests(unittest.TestCase):
         key = (str(self.code), str(root / "runs"))
         patches = [mock.patch.object(kb, "ROOT", self.plan), mock.patch.dict(lanes.BOARDS, {key: board}),
                    mock.patch.object(lanes, "doc_health", return_value={"error": None, "findings": [], "dated": []}),
-                   mock.patch.object(lanes, "site_urls", return_value={"docs/changes/20261201-甲.md": "/decisions/changes/2026-12/20261201-a/"})]
+                   mock.patch.object(lanes, "site_urls", return_value={"docs/changes/20261201-甲.md": "/decisions/changes/2026-12/20261201-a/",
+                                                                       "规划/06_待补信息清单.md": "/plan/06-open-questions/"})]
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
@@ -412,6 +629,16 @@ class CollectTests(unittest.TestCase):
                           ("QA-01a", True, False, True)])
         self.assertEqual((data["code_prs"], data["plan_prs"]), ((None, None), (None, None)))
         self.assertIn("## 各线进度", lanes.render(data))             # the collected data is what render() takes
+
+    def test_decisions_that_wait_on_the_owner_are_listed_with_their_source(self) -> None:
+        # only open decisions whose owner is the owner; a duplicate entry, a settled one and a material request are not counted
+        items = self.collect()["owner_items"]
+        self.assertEqual([(item["id"], item["due"], item["overdue"], item["site"]) for item in items],
+                         [("Q-A13", "W7 提审前", True, "/plan/06-open-questions/"), ("C-30", "", False, None)])
+        self.assertIsNone(items[1]["github"])                       # this repository has no web address in the test
+        page = lanes.render(self.collect())
+        self.assertIn("| Q-A13 | 商店截图 | **W7 提审前（已过）** | [06 A 节](/plan/06-open-questions/) |", page)
+        self.assertIn("| C-30 | 系数 | — | 08 §14.3 |", page)
 
     def test_a_decision_is_synced_only_when_the_local_copy_is_the_merged_one(self) -> None:
         only = lambda data: {item["path"].split("-")[-1]: (item["local"], item["same"]) for item in data["decisions"]}
