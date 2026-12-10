@@ -188,7 +188,27 @@ class SyncOinkDocsTests(unittest.TestCase):
 
     def test_table_check_survives_a_nested_fence(self) -> None:
         raw = "````\n```\n| a | b |\n| --- | --- |\n| 1 | 2 | 3 |\n```\n````\n| a | b |\n| --- | --- |\n| 1 | 2 | 3 |\n"
-        self.assertEqual(mod.check_table_column_mismatches("x.md", raw), ["x.md:10 表格列数(3)超出表头(2)"])
+        lint = mod.load_sibling("check_devlog", "check-devlog.py")
+        self.assertEqual(mod.check_table_column_mismatches("x.md", raw, lint), ["x.md:10 表格列数(3)超出表头(2)"])
+
+    def test_table_check_reads_tables_the_way_hugo_does(self) -> None:
+        lint = mod.load_sibling("check_devlog", "check-devlog.py")
+
+        def lines(raw: str):
+            return [note.split(" ")[0] for note in mod.check_table_column_mismatches("x.md", raw, lint)]
+
+        self.assertEqual(lines("| a | b |\n| --- | --- |\n| one | two | THREE |\n"), ["x.md:3"])           # outer pipes
+        self.assertEqual(lines("a | b\n--- | ---\none | two | THREE\n"), ["x.md:3"])                      # none
+        self.assertEqual(lines("> | a | b |\n> | --- | --- |\n> | one | two | THREE |\n"), ["x.md:3"])     # a quote
+        self.assertEqual(lines("- | a | b |\n  | - | - |\n  | one | two | THREE |\n"), ["x.md:3"])         # a list item
+        self.assertEqual(lines("text\n\n    | a | b |\n    | - | - |\n    | one | two | THREE |\n"), [])    # indented code
+        self.assertEqual(lines("```\n| a | b |\n| - | - |\n| one | two | THREE |\n```\n"), [])                # a fence
+        self.assertEqual(lines("| a | b |\n| - | - |\n| one | two \\| x |\n"), [])                         # an escaped pipe
+        self.assertEqual(lines("| a | b |\n| - | - |\n| one | `two | x` |\n"), ["x.md:3"])                  # a code span splits
+        self.assertEqual(lines("| a | b |\n| - | - |\n| one | two | |\n"), [])                              # an empty extra cell
+        self.assertEqual(lines("| a | b | c |\n| - | - |\n| one | two | THREE |\n"), [])                    # no table at all
+        self.assertEqual(mod.check_table_column_mismatches("x.md", "a | b\n--- | ---\none | two | THREE\n", lint),
+                         ["x.md:3 表格列数(3)超出表头(2)"])
 
     def test_nested_record_folders_are_not_published_as_guides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

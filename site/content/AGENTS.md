@@ -13,7 +13,7 @@ hide_summary: true
 
 先看[开发线总览](/devlog/lanes/)确认本机镜像是否落后远端主干，再用 `/navigation.json` 定位、读 `/decisions/llms-full.txt`、按需读单页，`/devlog/` 报告只作背景；五步全文与端点表见 [Agent 接入指南 · 读取顺序](/context/agent-workflow/#read-order)。
 
-- 站内 `/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树，不是远端主干：页首没有「落后远端主干」或「源文件未合入」提示时才等于已合并基线，有提示时以 `git show origin/main:<路径>` 为准。
+- 站内 `/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树，不是远端主干：页首没有「落后远端主干」或「源文件未合入」提示时，才等于本机最近一次取到的远端主干（什么时候取的、有没有取到，看[开发线总览](/devlog/lanes/)页首），有提示时以 `git show origin/main:<路径>` 为准。
 - `/decisions/llms-full.txt` 收录已锁定 ADR、置顶的 `20261202-首单闭环聚焦与冻结.md` 与窗口内的近期变更（窗口按最新一份变更记录的日期往前 14 天算）。
 - 本机实时预览（`--serve`，带 `-D`）会把 `draft: true` 的页面一并放进 `llms-full.txt` 和 `navigation.json`，页面上不显示草稿标识；`--build` 产物不含草稿。引用 devlog 结论前先看该页 front matter 的 `doc_status` 与 `draft`。报告里写成「待合并」的提案在合入主干前不算已生效的放行范围。
 - 仓库边界与「查什么去哪」见[项目权威地图](/context/project-map/)（全文包：[`/context/llms-full.txt`](/context/llms-full.txt)）。

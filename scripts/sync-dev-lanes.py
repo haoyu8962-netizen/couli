@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib.util
+import ipaddress
 import json
 import os
 import re
@@ -212,47 +213,121 @@ NOTICE_SENDER = re.compile(r"([^\s|*：:（(→]+)\s*→")
 NOTICE_ROUTE = re.compile(r"([^：:|]{1,30}→[^：:|]{1,40})[：:]\s*(.+)\Z", re.S)
 NOTICE_TAIL_BYTES = 400_000
 NOTICE_ROWS = 8
+
+
+def short_ipv6(match: "re.Match[str]") -> str:
+    """An IPv6 match (the short form, or the full one) is masked when the standard library reads it as an address
+    and it holds a group.
+
+    Full-width colons are folded to ASCII only for this test; the page keeps the text as written. A bare "::"
+    holds no group and stays. Two words made only of the hex letters a to f around "::" (a::b, face::add) are
+    valid addresses and are masked on purpose, since they cannot be told apart from one.
+    """
+    found = match.group(0)
+    try:
+        ipaddress.IPv6Address(found.replace("：", ":"))
+    except ValueError:
+        return found
+    return "［地址已隐去］" if re.search(r"(?i)[0-9a-f]", found) else found
+
+
+# Where a link ends: at white space, or at the Chinese or full-width punctuation that closes the clause it stands
+# in. Chinese text has no spaces, so a link that ran to the next one would take the rest of the sentence with it.
+# A link also ends at a backtick and before a "**" or "~~" that closes it (LINK_PATH), so that the Markdown around it
+# stays closed; one followed by a letter or digit ("https://**x.example.com", "/a**b**") is inside the link.
+LINK_END = r"\s，。；：！？、（）【】《》「」『』“”‘’`"
+LINK_PATH = r"(?:(?!(?:\*\*|~~)(?![A-Za-z0-9]))[^" + LINK_END + r"])"
+HOST_LEAD = r"(?i)(?<![a-z0-9.-])(?<![a-z0-9]_)"
+HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\."
+HOST_TAIL = r"(?![a-z0-9-]|_[a-z0-9])(?!\.[a-z0-9])(?:[:/]" + LINK_PATH + r"*)?"
+# Suffixes a host is recognised by with two labels or more ("example.com", "api.example.cn").
+SUFFIXES = "com|cn|net|org|io|wang|top|xyz|dev|cloud|site|info|cc|co|tech|vip|shop|ltd|store|online"
+# Country codes and rarer generic suffixes: only with three labels or more ("shop.example.de"), because with two
+# they are everyday names in code and prose ("i18n.de", "zh.tw", "index.club"). Left out whatever the number of
+# labels: suffixes that are file extensions or property names in this project's own text, such as app
+# (com.couli.app, worker.app, Xcode.app), pro (proguard-rules.pro), ai, pub, biz, red, tv, and the country codes
+# that double as such names (br ca tr th pt es ch se fi il ie ro ua).
+RARE_SUFFIXES = "de|fr|jp|uk|eu|ru|kr|tw|hk|sg|nl|au|nz|za|mx|ae|vn|ph|cz|dk|hu|gr|icu|club|mobi|asia|wiki|ren|kim"
+
+
+def hidden_link(match: "re.Match[str]") -> str:
+    """The label for a link, with the closing punctuation the match ran into put back: "(见 example.com/a)." keeps ").".
+
+    A Markdown closer it ran into (*, _, ~) is put back the same way.
+    """
+    found = match.group(0)
+    return "［网址已隐去］" + found[len(found.rstrip(".,;:!?)]}>'\"*_~")):]
+
+
+IMAGE_EXT = "png|jpe?g|gif|svg|webp|avif|ico|pdf"
 # Applied in order; the text is first folded to half-width so full-width digits and letters cannot slip past.
 FOLD = {ord(wide): chr(ord(wide) - 0xFEE0) for wide in
         "０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ．／＠"}
 MASKS = (
-    (re.compile(r"(?i)\b(?:https?|wss?|ssh|ftp)://\S+"), "［网址已隐去］"),
-    (re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])"), "［地址已隐去］"),
+    # no word boundary before the scheme: Chinese text, "_" or a letter glued to it ("见https://…") still counts
+    (re.compile(r"(?i)(?:https?|wss?|ssh|ftp)://" + LINK_PATH + r"+"), hidden_link),
+    # a period after the address ends the sentence ("bind to 10.0.0.5."); a further number (1.2.3.4.5) or a further
+    # label (203.0.113.12.example.com, 1.2.3.4.md) does not: such a host is left to the host rules, which take it whole
+    (re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?!\d|\.[A-Za-z0-9])"), "［地址已隐去］"),
     # IPv6 groups may be split by ASCII or full-width colons ("2001：db8：：1"); full-width colons are not
     # folded above, because ordinary Chinese text uses them and the page shows the text as written. An address
     # may follow a label and a colon ("IPv6:2001:…") and be followed by one ("…::1：见下"), so a colon only
     # counts as "more address" when another group comes after it.
-    # With full-width colons only, the same shape is also a Chinese ratio, step list or time ("按 1：1：1：1：1 分配",
-    # "预算 100：50：30：20：10", "评分 a：b：c：d：e", "时间 2026：12：10：08：30"), so such a match is kept unless
-    # it has all eight groups or some group of three or four characters holds a hex letter (db8, 85a3, fe80).
-    (re.compile(r"(?i)(?<![0-9a-z.])(?:[0-9a-f]{1,4}[:：]){4,7}[0-9a-f]{1,4}(?![0-9a-f]|[:：][0-9a-f])"),
-     lambda match: match.group(0) if (":" not in match.group(0) and match.group(0).count("：") < 7
-                                      and not re.search(r"(?i)(?<![0-9a-f])(?=[0-9a-f]*[a-f])[0-9a-f]{3,4}", match.group(0)))
-     else "［地址已隐去］"),
-    # the short form with "::" (2001:db8::1, fe80::1). It needs a digit, so that "::" between two
-    # words — a namespace in a code reference — is left alone; and its two colons are of one kind, so that
-    # "（见上）：:27" — a full-width colon before a line number — is not read as "::27".
+    # The same shape is also a ratio, step list or time ("按 1：1：1：1：1 分配", "按 1:1:1:1:1 分配",
+    # "预算 100：50：30：20：10", "时间 2026：12：10：08：30"), so a match is masked only when the standard library reads
+    # it (full-width colons folded) as an address: all eight groups. Fewer groups followed by "::" ("2001:db8:0:0:0::1")
+    # are left to the short-form rule below, which takes the address whole. A match may start inside a word
+    # ("vfe80:0:0:0:0:0:0:1"), since only a valid address is masked.
+    (re.compile(r"(?i)(?<!\.)(?:[0-9a-f]{1,4}[:：]){4,7}[0-9a-f]{1,4}(?![0-9a-f]|[:：][0-9a-f])"),
+     short_ipv6),
+    # the short form with "::" (2001:db8::1, fe80::1, dead::beef), decided by short_ipv6(). A name before "::"
+    # that is glued to a letter (std::move, Foo::class) never starts a match; and the two colons are of one
+    # kind, so that "（见上）：:27" — a full-width colon before a line number — is not read as "::27".
     (re.compile(r"(?i)(?<![0-9a-z.])(?:[0-9a-f]{1,4}(?:[:：][0-9a-f]{1,4}){0,6})?(?:::|：：)"
                 r"(?:[0-9a-f]{1,4}(?:[:：][0-9a-f]{1,4}){0,6})?(?![0-9a-z]|[:：][0-9a-f])"),
-     lambda match: "［地址已隐去］" if re.search(r"\d", match.group(0)) else match.group(0)),
-    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "［邮箱已隐去］"),
-    # a host name without a scheme, by top-level domain. File names (.sh .ts .md .yaml …) are not hosts, and
+     short_ipv6),
+    # a MAC address (00:1A:2B:3C:4D:5E; six to eight pairs, which covers EUI-64) split by ASCII colons; the IPv6
+    # rules above do not take it, since the standard library does not read it as an address. It may follow a label
+    # and a colon ("MAC:00:1A:…", "eth0:00:1a:…", "网卡地址：00:1A:…"): two hex letters that end a word ("AC" of
+    # "MAC:") are that label and stay. With full-width colons the same shape is a ratio of two-digit numbers
+    # ("预算 10：20：30：40：50：60") and is kept.
+    (re.compile(r"(?i)(?<![0-9a-f])(?P<label>[a-f]{2}:(?<=[g-z][a-f]{2}:))?[0-9a-f]{2}(?::[0-9a-f]{2}){5,7}(?![0-9a-f]|:[0-9a-f])"),
+     lambda match: (match.group("label") or "") + "［地址已隐去］"),
+    # an e-mail address, in ASCII classes only: Chinese text glued to it stays ("发至ops@example.com确认"), and a
+    # match starts only where a run of address characters does, which keeps a long line linear. The last label is
+    # letters (or punycode, xn--…) and no image or document extension, so react@18.3.1, buffers@0.1.1 and
+    # logo@2x.png are no address, while ops@51x.example.cn is one.
+    (re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@(?!\d+(?:\.\d+)?x\.(?:" + IMAGE_EXT + r")(?![A-Za-z0-9-]))"
+                r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?!(?:" + IMAGE_EXT + r")(?![A-Za-z0-9-]))"
+                r"(?:[A-Za-z]{2,}|xn--[A-Za-z0-9-]+)(?![A-Za-z0-9-]|\.[A-Za-z0-9])"), "［邮箱已隐去］"),
+    # an e-mail address under a Chinese top-level domain (ops@例子.中国); only these listed endings are taken, so the
+    # Chinese text after the address stays ("ops@例子.中国确认" keeps "确认")
+    (re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@(?:[\w-]+\.)+(?:中国|中國|公司|网络|網絡|在线|集团|香港|台湾|台灣)"),
+     "［邮箱已隐去］"),
+    # a host name without a scheme, by top-level domain (SUFFIXES, RARE_SUFFIXES). Country codes and generic
+    # suffixes are listed only when they are neither a file extension (md py sh rs pl so ps ml mm) nor an English
+    # word or a common property name (id in it is to do no at be by my me us as am): a host under such a suffix
+    # written without a scheme is not recognised here, while with a scheme (https://…) the first rule masks every
+    # link. File names (.sh .ts .md .yaml …) are not hosts, and
     # neither is a dotted name that goes on after the domain (taobao.tbk.item.info.get, foo.dev.ts) — except a
     # country code after com/net/org (example.com.au). Both ends are checked against ASCII only, so a host glued to
     # Chinese text ("访问shop.example.co.uk见下") is still masked whole; an underscore ends a host only where it does
     # not join it to an identifier, so "_api.example.cn_" in italics is masked and "example.cn_backup" is not.
-    (re.compile(r"(?i)(?<![a-z0-9.-])(?<![a-z0-9]_)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-                r"(?:(?:com|net|org|co|edu|gov|ac)\.[a-z]{2}"
-                r"|com|cn|net|org|io|wang|top|xyz|dev|cloud|site|info|cc|co|tech|vip|shop|ltd|store|online)"
-                r"(?![a-z0-9-]|_[a-z0-9])(?!\.[a-z0-9])(?:[:/]\S*)?"), "［网址已隐去］"),
+    (re.compile(HOST_LEAD + r"(?:" + HOST_LABEL + r")+(?:(?:com|net|org|co|edu|gov|ac)\.[a-z]{2}|" + SUFFIXES + r")" + HOST_TAIL),
+     hidden_link),
+    (re.compile(HOST_LEAD + r"(?:" + HOST_LABEL + r"){2,}(?:" + RARE_SUFFIXES + r")" + HOST_TAIL), hidden_link),
     # a machine on a private network (nas.local, build.lan, db.internal); "settings.local.json" is a file name
-    (re.compile(r"(?i)(?<![a-z0-9.-])(?<![a-z0-9]_)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:local|lan|internal|intranet|corp|localdomain|home\.arpa)"
-                r"(?![a-z0-9-]|_[a-z0-9])(?!\.[a-z0-9])(?:[:/]\S*)?"), "［网址已隐去］"),
-    (re.compile(r"(?<!\d)1[3-9]\d(?:[ -]?\d{4}){2}(?!\d)"), "［号码已隐去］"),
+    (re.compile(HOST_LEAD + r"(?:" + HOST_LABEL + r")+(?:local|lan|internal|intranet|corp|localdomain|home\.arpa)" + HOST_TAIL),
+     hidden_link),
+    # a mainland mobile number, with or without the country code in front (+86, 86, 0086); the groups may be split
+    # by a space or by an ASCII, full-width or typographic hyphen (free_cell() has collapsed white space already)
+    (re.compile(r"(?<!\d)(?:(?:\+|00)?86[ \-－‐‑–—]?)?1[3-9]\d(?:[ \-－‐‑–—]?\d{4}){2}(?!\d)"), "［号码已隐去］"),
     # "sk-" must start a word ("risk-wdr-…" is a file name, not a key); the other prefixes are distinctive
     # enough to be masked even when glued to the word before them
     (re.compile(r"(?:(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
-                r"|AKIA[0-9A-Z]{16}|LTAI[0-9A-Za-z]{12,}|xox[baprs]-[A-Za-z0-9-]{10,})"), "［令牌已隐去］"),
+                r"|AKIA[0-9A-Z]{16}|LTAI[0-9A-Za-z]{12,}|xox[baprs]-[A-Za-z0-9-]{10,}"
+                r"|(?<![A-Za-z0-9])sk_(?:live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{30,}|glpat-[A-Za-z0-9_-]{20,}"
+                r"|eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+)"), "［令牌已隐去］"),
 )
 
 
@@ -269,9 +344,10 @@ def free_cell(text: object, limit: int = 0) -> str:
     """A table cell for text somebody typed — a title, a notice, a reason: masked first, then made safe.
 
     Every such field goes through here, so that what mask() promises does not depend on which column
-    a writer happened to put an address in.
+    a writer happened to put an address in. White space is collapsed before masking, as md_cell() would
+    collapse it after: the masks see the text in the form in which it reaches the page ("138  1234\t5678").
     """
-    return md_cell(mask(text), limit)
+    return md_cell(mask(re.sub(r"\s+", " ", "" if text is None else str(text))), limit)
 
 
 def read_epoch(path: Path) -> Optional[int]:
@@ -431,7 +507,8 @@ def doc_health() -> Dict[str, object]:
         found = lint.run(pages, lint.gather_facts())
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "findings": [], "dated": []}
-    url = lambda rel: "/agents/" if rel == "AGENTS.md" else lint.page_url(rel)
+    addresses = lint.site_addresses(pages)[0]        # url, slug and the slugs of the sections above a page count
+    url = lambda rel: addresses.get(rel) or lint.page_url(rel)
     return {
         "error": None,
         "findings": [{"level": item.level, "check": item.check, "path": item.path, "url": url(item.path),
@@ -583,6 +660,9 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "generated_at": now, "planning": sources["planning"], "ledger": sources["ledger"],
         "runs_available": sources["runs"]["available"], "spec_ref": sources.get("spec_ref") or {},
         "fetched_at": sources["planning"].get("fetched_at"),
+        # kanban's Repo.fetch() leaves its note when a fetch failed and keeps it until one succeeds, so a refresh
+        # under --serve that does not fetch still says that the last fetch failed, as the data-source warning does
+        "fetch_failed": bool(sources["planning"].get("note")), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
         "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(),
         "lines": lines, "running": running, "todo": todo,
@@ -626,6 +706,18 @@ def details(title: str, body: List[str]) -> List[str]:
     return [f"> [!DETAILS] {title}", ">", *[("> " + line) if line else ">" for line in body], ""]
 
 
+def fetch_note(data: Dict[str, object]) -> str:
+    """What the header says about the remote: fetched (and when), tried and failed (now or on an earlier refresh
+    of --serve), or not tried (--no-fetch)."""
+    if data.get("fetch_failed"):
+        earlier = f"（本进程上次拉取于 {data['fetched_at']}）" if data.get("fetched_at") else ""
+        when = "本次" if data.get("fetch_tried", True) else "最近一次"
+        return f"，{when}拉取远端失败，用的是本机已有的提交" + earlier
+    if data.get("fetched_at"):
+        return f"，远端主干拉取于 {data['fetched_at']}"
+    return "，本次没有拉取远端"
+
+
 def render(data: Dict[str, object]) -> str:
     """The page. What needs somebody's attention comes first; reference material (baseline, notes) comes last."""
     base = data["baseline"]
@@ -636,9 +728,7 @@ def render(data: Dict[str, object]) -> str:
     head: List[str] = [
         FRONT_MATTER,
         "> [!NOTE] 本页由 `scripts/sync-dev-lanes.py` 生成，不要手改",
-        STAMP_PREFIX + data["generated_at"].strftime("%Y-%m-%d %H:%M")
-        + (f"，远端主干拉取于 {data['fetched_at']}" if data.get("fetched_at") else "，本次没有拉取远端")
-        + "。",
+        STAMP_PREFIX + data["generated_at"].strftime("%Y-%m-%d %H:%M") + fetch_note(data) + "。",
         "",
     ]
 
@@ -660,7 +750,7 @@ def render(data: Dict[str, object]) -> str:
         head += ["> ", f"> 处理：在规划仓库把远端主干合进本机分支（`{PULL_ADVICE}`），文档站会自动重新同步。", ""]
 
     for text in data["warnings"]:
-        head += ["> [!CAUTION] 数据源告警", "> " + md_cell(text), ""]
+        head += ["> [!CAUTION] 数据源告警", "> " + free_cell(text), ""]
 
     # ---- owner decisions
     items = data.get("owner_items") or []
@@ -672,10 +762,10 @@ def render(data: Dict[str, object]) -> str:
         ordered = sorted(items, key=lambda item: (not item.get("overdue"), not has_due(item)))
         rows = []
         for item in ordered[:OWNER_ROWS]:
-            due = md_cell(item.get("due")) if has_due(item) else "—"
+            due = free_cell(item.get("due")) if has_due(item) else "—"
             rows.append([md_cell(item["id"]), free_cell(item["title"], 110),
                          f"**{due}（已过）**" if item.get("overdue") else due,
-                         link(md_cell(item["group"]), item.get("site"), item.get("github"))])
+                         link(free_cell(item["group"]), item.get("site"), item.get("github"))])
         owner_part += [f"规划文档里还有 {len(items)} 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发）"
                        + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
                        + "。每一项的背景和现在按什么默认做法处理，写在出处那一页里；也可以用看板逐项看：`python3 scripts/kanban.py`。", "",
@@ -696,11 +786,11 @@ def render(data: Dict[str, object]) -> str:
     drift = "与远端主干一致" if behind == 0 and base.get("ahead") == 0 else (
         f"落后 {behind} 个提交，领先 {base.get('ahead')} 个提交" if behind is not None else "无法比较")
     rows.append(["本机规划工作树（本站镜像的来源）",
-                 f"`{base.get('head') or '—'}`（{md_cell(base.get('branch') or '—')}），{drift}"
+                 f"`{base.get('head') or '—'}`（{free_cell(base.get('branch') or '—')}），{drift}"
                  + (f"，另有 {base['dirty']} 个文件未提交" if base.get("dirty") else "")])
     if ledger.get("available"):
         rows.append(["代码仓库远端主干", f"`{ledger.get('sha')}`，提交于 {ledger.get('committed_at')}"
-                     + (f"（{md_cell(ledger['note'])}）" if ledger.get("note") else "")])
+                     + (f"（{free_cell(ledger['note'])}）" if ledger.get("note") else "")])
         if spec.get("sha"):
             lag = spec.get("behind")
             rows.append(["代码仓库对齐到的规划版本（`SPEC_REF`）",
@@ -726,7 +816,7 @@ def render(data: Dict[str, object]) -> str:
         freeze_part += ["本机没有编排目录，读不到冻结开关。", ""]
         now["freeze"] = "**冻结开关**：本机没有编排目录，读不到。"
     elif freeze["on"]:
-        lanes = "、".join(f"`{md_cell(name)}`" for name in freeze["lanes"]) or "（名单为空）"
+        lanes = "、".join(f"`{free_cell(name)}`" for name in freeze["lanes"]) or "（名单为空）"
         freeze_part += [f"冻结开关**开着**，编排只拉起放行名单里的线：{lanes}。", ""]
         if freeze["reason"]:
             freeze_part += ["> " + free_cell(freeze["reason"]), ""]
@@ -749,7 +839,7 @@ def render(data: Dict[str, object]) -> str:
                 alive, elsewhere, rank = "登记的会话没在跑，近 2 小时有公告", elsewhere + 1, 1
             hold = ("长期停放" if lane["held_until"] and lane["held_until"] - data["generated_at"].timestamp() > 365 * 86400
                     else f"暂停到 {stamp(lane['held_until'])}" if lane["held_until"] else "到点可拉起")
-            name, seen, notice = f"`{md_cell(lane['name'])}`", stamp(lane["seen"]), md_cell(lane["last_notice"] or "—")
+            name, seen, notice = f"`{free_cell(lane['name'])}`", stamp(lane["seen"]), free_cell(lane["last_notice"] or "—")
             if lane["allowed"]:
                 shown.append((rank, [name, alive, seen, hold, notice]))
             else:
@@ -780,8 +870,8 @@ def render(data: Dict[str, object]) -> str:
             times = [text for text in (item["acquired"], item["heartbeat"]) if text and text != "—"]
             # claimed at / last heartbeat; one time when they are the same minute
             beat = (" / ".join(dict.fromkeys(times)) or "—") + ("（已过期）" if item["expired"] else "")
-            rows.append([task_cell(item["id"], item["line"]), free_cell(item["title"], 70), md_cell(item["step"]),
-                         md_cell(item["session"] or "—"), beat])
+            rows.append([task_cell(item["id"], item["line"]), free_cell(item["title"], 70), free_cell(item["step"]),
+                         free_cell(item["session"] or "—"), beat])
         running_part += [*table(["任务", "标题", "步骤", "会话", "认领于 / 最近心跳"], rows), ""]
         expired = sum(bool(item["expired"]) for item in data["running"])
         if expired:
@@ -806,7 +896,7 @@ def render(data: Dict[str, object]) -> str:
             prs_part += [f"{label}：没有打开的 PR{when}。", ""]
         else:
             rows = [[f"[#{pr['number']}]({web}/pull/{pr['number']})", free_cell(pr["title"], 90), iso_stamp(pr["created"]),
-                     "、".join(f"`{md_cell(name)}`" for name in pr["labels"]) or "—", "草稿" if pr["draft"] else "—"]
+                     "、".join(f"`{free_cell(name)}`" for name in pr["labels"]) or "—", "草稿" if pr["draft"] else "—"]
                     for pr in sorted(prs, key=lambda pr: pr["number"] or 0)]
             prs_part += [f"{label}有 {len(prs)} 个打开的 PR{when}：", "", *table(["PR", "标题", "创建于", "标签", "草稿"], rows), ""]
     now["prs"] = "**在途 PR**：" + "，".join(counts) + "。[在途 PR](#open-prs)"
@@ -824,7 +914,7 @@ def render(data: Dict[str, object]) -> str:
     # ---- lines: one table per source, so that neither needs more columns than the page is wide
     plan_rows, ledger_rows = [], []
     for line in data["lines"]:
-        plan_rows.append([f"**{line['id']}** {md_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line["in_progress"]),
+        plan_rows.append([f"**{line['id']}** {free_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line["in_progress"]),
                           str(line["todo"]), str(line["planned"]), str(line["parked"])])
         ledger_rows.append([f"**{line['id']}**", f"{line['subs_done']} / {line['subs_total']}" if line["subs_total"] else "—",
                             str(line["subs_running"]), str(line["subs_todo"]), stamp(line["last_merge"])])
@@ -851,7 +941,7 @@ def render(data: Dict[str, object]) -> str:
                 f"`{dep['id']}`" if dep["done"] else f"**`{dep['id']}`**"
                 + ("（已作废）" if dep.get("void") else "" if dep.get("known", True) else "（台账里没有）")
                 for dep in item["deps"]) or "—"
-            row = [task_cell(item["id"], item["line"]), md_cell(item["type"]), free_cell(item["title"], 70), deps]
+            row = [task_cell(item["id"], item["line"]), free_cell(item["type"]), free_cell(item["title"], 70), deps]
             if item["ready"] or item.get("stuck"):
                 act.append(row + ["可开工" if item["ready"] else "**卡住，要改依赖**"])
             else:
@@ -920,7 +1010,7 @@ def render(data: Dict[str, object]) -> str:
     docs = data.get("docs") or {"error": "没有运行", "findings": [], "dated": []}
     docs_part = ["## 开发文档体检 {#doc-health}", ""]
     if docs["error"]:
-        docs_part += [f"这次没能检查手写页面（{md_cell(docs['error'], 120)}）。", ""]
+        docs_part += [f"这次没能检查手写页面（{free_cell(docs['error'], 120)}）。", ""]
         now["docs"] = "**文档体检**：这次没能检查手写页面。[开发文档体检](#doc-health)"
     else:
         errors = sum(item["level"] == "ERROR" for item in docs["findings"])
@@ -929,14 +1019,14 @@ def render(data: Dict[str, object]) -> str:
                       "缺少的强制区、失效的站内链接、放了太久的草稿、公开库不该出现的路径与地址。", ""]
         if docs["findings"]:
             rows = [["**错误**" if item["level"] == "ERROR" else "提醒", f"[{md_cell(item['path'])}]({item['url']})", str(item["line"]),
-                     md_cell(item["message"], 120)] for item in docs["findings"][:DOC_ROWS]]
+                     free_cell(item["message"], 120)] for item in docs["findings"][:DOC_ROWS]]
             docs_part += [f"现在有 {errors} 个错误、{notes} 个提醒：", "", *table(["级别", "页面", "行", "问题"], rows), ""]
             if len(docs["findings"]) > DOC_ROWS:
                 docs_part += [f"另有 {len(docs['findings']) - DOC_ROWS} 条没有列出，运行 `python3 scripts/check-devlog.py` 看全部。", ""]
         else:
             docs_part += ["现在没有查出问题。", ""]
         if docs["dated"]:
-            rows = [[row["date"], f"[{md_cell(row['title'], 60)}]({row['url']})", md_cell(row["status"]) or "**没有写**",
+            rows = [[row["date"], f"[{free_cell(row['title'], 60)}]({row['url']})", free_cell(row["status"]) or "**没有写**",
                      "草稿" if row["draft"] else "—"] for row in docs["dated"]]
             docs_part += ["带日期的记录各自声明的状态（现行的要保持与现状一致；快照不改正文，后来的变化写在文首的「后续进展」里）：", "",
                           *table(["日期", "页面", "状态", "草稿"], rows), ""]
@@ -951,6 +1041,12 @@ def render(data: Dict[str, object]) -> str:
         "- 「在途」只对台账里仍是待开工的任务生效：有会话认领，或状态文件已离开排队。合并后遗留的状态文件不计。",
         "- 开发线的放行名单在编排目录里，不在仓库里；本页只读取、不修改。",
         "- 本页随 `python3 scripts/sync-oink-docs.py` 的每次同步重新生成；`--serve` 运行期间约每分钟刷新一次。",
+        "- 公告、标题、备注这类手写的文字，上页面之前会隐去网址、IP 与网卡地址、邮箱、手机号和几种常见令牌。这只是兜底，认得的写法有限："
+        "不带 `https://` 的主机名只认常见后缀（`.com`、`.cn`、`.net` 这类两段起认，`.de`、`.jp` 这类国家后缀三段起才认）；"
+        "`.app`、`.ai`、`.pro`、`.id`、`.me` 这类同时是文件扩展名或属性名的后缀不认，带下划线的主机名、用中文句号隔开的写法、"
+        "中文域名（邮箱只认 `.中国`、`.公司` 这几种结尾）和名单之外的令牌格式也不认。反过来也会多隐："
+        "四段点分的章节号或版本号（`5.2.1.3`）和地址分不开，紧跟在网址后面、中间没有空格的中文会一起隐去。"
+        "真实的后台地址、账号和密钥不要写进公告和标题。",
         "",
     ]
 

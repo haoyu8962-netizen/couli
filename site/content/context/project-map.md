@@ -46,6 +46,6 @@ lastmod: 2026-12-10
 ## 修改文档的三条铁律 {#hard-rules}
 
 1. **业务规则单一源、04 管形状 / 08 管取值等修改硬约定**：见根目录 `CLAUDE.md`「修改文档的硬约定」与 08 README §0。
-2. **站内镜像不等于远端主干**：`/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树，页首没有镜像提示时才等于已合并基线，判断方法见[读取顺序](/context/agent-workflow/#read-order)。
+2. **站内镜像不等于远端主干**：`/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树，页首没有镜像提示时才等于本机最近一次取到的远端主干；判断方法、取不到远端时怎么看，见[读取顺序](/context/agent-workflow/#read-order)。
 3. **不要编辑同步生成的副本**：`site/content/plan/`、`site/content/decisions/`、`site/content/design/` 由 `scripts/sync-oink-docs.py` 生成，`site/content/devlog/lanes.md` 由 `scripts/sync-dev-lanes.py` 生成；`.gitignore` 已把它们排除，不入库。改规则请编辑仓库原路径后重新同步。
 {.steps}

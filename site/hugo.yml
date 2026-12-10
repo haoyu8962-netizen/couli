@@ -94,6 +94,9 @@ params:
     theme_color: '#a83b1f'
     theme_color_dark: '#f0956b'
     docs_section: plan
+    # 不属于任何栏目的文档页（现在只有 /agents/）左侧显示全站目录，而不是退回到上面这个栏目。
+    # 五个栏目各自在首页声明了 sidebar_root_for: self，不受这一项影响。
+    docs_sidebar_root: home
     sidebar_menu_foldable: true
     sidebar_icon_policy: groups
     section_index: cards

@@ -80,7 +80,7 @@ class CellTests(unittest.TestCase):
         # version numbers, commit prefixes, file names, times and long branch names are left alone
         for kept in ("OINK v1.8.0，头 f6a5e8706adf", "见 staging-build-ship.sh 与 identity-admin.module.ts、notices.md",
                      "12-05 10:38:00 起跑", "分支 ops/B1-26a-entry-with-a-very-long-descriptive-name-20261207",
-                     "见 .claude/settings.local.json 与 .env.local、auth.internal.ts", "调用 kb::Repo 与 std::vector、face::add",
+                     "见 .claude/settings.local.json 与 .env.local、auth.internal.ts", "调用 kb::Repo 与 std::vector",
                      "类型标注 a :: b，区间 10:30–11:45", "按 1：1：1：1：1 分配", "分成 5：3：1：1：0",
                      "步骤 1：2：3：4：5：6", "评分 a：b：c：d：e", "按 100：200：300：400：500 分配", "预算 100：50：30：20：10",
                      "时间 2026：12：10：08：30", "比例 1000：500：250：125：60", "见 example.cn_backup 与 x_example.com、foo_bar.cc",
@@ -91,11 +91,75 @@ class CellTests(unittest.TestCase):
         # a dotted name that goes on after the domain is an API or a file, and a token never starts mid-word
         for kept in ("B2-07 接 taobao.tbk.item.info.get 与 taobao.top.auth.token.refresh", "见 foo.dev.ts 与 app.io.ts",
                      "见 risk-wdr-sublines-four-states.png 与 risk-baseline-30201f0.json",
-                     "kb::Repo、std::vector、a::b、face::add、c0ffee::1、v1::2", "区间 10:30–11:45，12-05 10:38:00 起，耗时 00:07:22",
+                     "kb::Repo、std::vector、c0ffee::1、v1::2", "区间 10:30–11:45，12-05 10:38:00 起，耗时 00:07:22",
                      "**粗体** 与 _斜体_，任务 B1-13o 与 CT-06", "（+4 / −3）：:27 改断言"):
             self.assertEqual(lanes.mask(kept), kept)
         # a lone name shaped exactly like a host cannot be told from one, so it is masked on purpose
         self.assertEqual(lanes.mask("item.info 无结果"), "［网址已隐去］ 无结果")
+
+    def test_short_ipv6_is_decided_by_the_standard_library(self) -> None:
+        for text in ("fcab::abcd", "dead::beef", "2001:db8::1", "fe80::1", "::1", "2001：db8：：1", "fcab：：abcd"):
+            self.assertEqual(lanes.mask(text), "［地址已隐去］", text)
+        # two words made only of hex letters around "::" are a valid address and cannot be told from one
+        for text in ("a::b", "face::add"):
+            self.assertEqual(lanes.mask(text), "［地址已隐去］", text)
+        # a bare "::", a name glued to a letter before it, and two colons of different kinds are left alone
+        for kept in ("::", "见 :: 号", "std::move", "Foo::class", "kb::Repo", "（见上）：:27"):
+            self.assertEqual(lanes.mask(kept), kept)
+
+    def test_more_host_suffixes_are_masked_and_file_names_are_not(self) -> None:
+        for text in ("console.example.de", "admin.example.fr", "node.example.jp/admin", "www.example.uk", "cdn.example.club",
+                     "shop.example.com.au", "a.b.example.kr:8443/x"):
+            self.assertEqual(lanes.mask(text), "［网址已隐去］", text)
+        self.assertEqual(lanes.mask("访问admin.example.fr见下"), "访问［网址已隐去］见下")
+        # these suffixes need three labels: with two they are everyday names in code and prose
+        for kept in ("i18n.de", "zh.tw", "en.au", "README.de", "messages.fr", "index.club", "book.mobi", "notes.wiki"):
+            self.assertEqual(lanes.mask(kept), kept)
+        # and some are no host suffix here at all, because the project's own text is full of them: its package
+        # name, property paths, macOS app bundles, file names (each of these was once masked by mistake)
+        for kept in ("改 com.couli.app 的签名", "com.couli.app/clipboard-records.json", "withWorker（worker.app 后插 links）",
+                     "/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator", "this.app 与 req.app、Runner.app",
+                     "app/proguard-rules.pro", "pay.biz.<biz_type>.platforms 覆盖登记的可售端", "ModifyExistingDeclaration.br 注释写清",
+                     "logo.ai 与 logo-mark.ai", "key.pub", "theme.colors.red", "res.data.tv", "ssl.ca 与 row.tr、table.th",
+                     "site.example.app", "api.example.ai", "shop.example.tv", "model.pt 与 pt.br", "navigator.ua"):
+            self.assertEqual(lanes.mask(kept), kept)
+        for kept in ("taobao.tbk.item.info.get", "jd.union.open.goods.query", "check-devlog.py", "kanban.test.ts",
+                     "ops/approvals.yaml", "schema.sql", "v1.8.0", "order.status", "user.id", "res.data.id", "foo.spec.tsx",
+                     "settings.local.json", "a.d.ts", "package.json", "B3-03k", "README.md", "build.sh", "lib.rs"):
+            self.assertEqual(lanes.mask(kept), kept)
+        # a suffix that is also a word or a file extension is not recognised without a scheme, but is with one
+        self.assertEqual(lanes.mask("api.example.id"), "api.example.id")
+        self.assertEqual(lanes.mask("见 https://api.example.id/x"), "见 ［网址已隐去］")
+
+    def test_a_link_ends_where_its_clause_does(self) -> None:
+        # Chinese text has no spaces: the link stops at the punctuation that closes its clause
+        self.assertEqual(lanes.mask("api.example.com/v1，然后改配置"), "［网址已隐去］，然后改配置")
+        self.assertEqual(lanes.mask("见 https://console.example.com/a?b=1。下一步交给 be"), "见 ［网址已隐去］。下一步交给 be")
+        self.assertEqual(lanes.mask("（详见 nas.local/share）再说"), "（详见 ［网址已隐去］）再说")
+        self.assertEqual(lanes.mask("见「https://x.example.com/a」和『build.lan:8080/x』"), "见「［网址已隐去］」和『［网址已隐去］』")
+        # closing punctuation the link ran into is put back
+        self.assertEqual(lanes.mask("(see https://x.example.com/a)."), "(see ［网址已隐去］).")
+        self.assertEqual(lanes.mask("[文档](https://x.example.com/a) 与 [二](shop.example.cn/b)"), "[文档](［网址已隐去］) 与 [二](［网址已隐去］)")
+        self.assertEqual(lanes.mask('Get "https://x.example.com/v2/": net/http'), 'Get "［网址已隐去］": net/http')
+        self.assertEqual(lanes.mask("example.com: 说明"), "［网址已隐去］: 说明")
+        # the whole path goes, Chinese letters in it too, and what follows the punctuation is still read
+        self.assertEqual(lanes.mask("打开 https://x.example.com/文档/内部?a=1 看"), "打开 ［网址已隐去］ 看")
+        self.assertEqual(lanes.mask("见 x.example.com/a，回调 203.0.113.9，联系 ops@example.com"),
+                         "见 ［网址已隐去］，回调 ［地址已隐去］，联系 ［邮箱已隐去］")
+
+    def test_phone_numbers_with_a_country_code_and_more_kinds_of_token(self) -> None:
+        for text in ("+8613800138000", "8613800138000", "+86 138 0013 8000", "0086-13800138000"):
+            self.assertEqual(lanes.mask(text), "［号码已隐去］", text)
+        self.assertEqual(lanes.mask("WhatsApp+8613812345679 待复核"), "WhatsApp［号码已隐去］ 待复核")
+        for kept in ("订单 202612100000138001380", "金额 8613.80", "86 个任务，13 条线"):
+            self.assertEqual(lanes.mask(kept), kept)
+        # written in pieces so that no secret scanner takes a test value for a real key
+        for token in ("sk_" + "live_" + "abcdefghijklmnopqrstuvwx", "sk_" + "test_" + "abcdefghijklmnopqrstuvwx",
+                      "AIza" + "SyA1234567890abcdefghijklmnopqrstu", "glpat" + "-abcdefghijklmnopqrst",
+                      "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxIn0" + ".abc"):
+            self.assertEqual(lanes.mask(f"令牌 {token} 已作废"), "令牌 ［令牌已隐去］ 已作废", token[:6])
+        for kept in ("task_sk_live_mode", "risk_live_check", "见 eyJ 开头的字段", "AIza 前缀"):
+            self.assertEqual(lanes.mask(kept), kept)
 
     def test_mask_is_not_fooled_by_other_spellings(self) -> None:
         samples = {
@@ -132,6 +196,96 @@ class CellTests(unittest.TestCase):
             masked = lanes.mask(text)
             self.assertNotIn(leaked, masked, text)
             self.assertIn("已隐去", masked, text)
+
+    def test_a_link_glued_to_the_word_before_it_is_masked(self) -> None:
+        # Chinese text has no spaces, so a scheme often follows a character directly
+        for text, want in (("后台见https://admin.example.app/login?token=abc", "后台见［网址已隐去］"),
+                           ("链接为wss://push.example.app/ws，再看", "链接为［网址已隐去］，再看"),
+                           ("见ftp://files.internal-box/x", "见［网址已隐去］"),
+                           ("abchttps://x.example.app/a 与 2http://x.example.app/b", "abc［网址已隐去］ 与 2［网址已隐去］")):
+            self.assertEqual(lanes.mask(text), want, text)
+        self.assertNotIn("example", lanes.mask("见 _https://x.example.app/_"))
+
+    def test_an_address_at_the_end_of_a_sentence_is_masked(self) -> None:
+        self.assertEqual(lanes.mask("服务器是 203.0.113.1."), "服务器是 ［地址已隐去］.")
+        self.assertEqual(lanes.mask("Server is at 203.0.113.12. Next step"), "Server is at ［地址已隐去］. Next step")
+        self.assertEqual(lanes.mask("IP 203.0.113.1．"), "IP ［地址已隐去］.")      # the full-width period is folded first
+        for kept in ("v 1.2.3.4.5", "1.2.3.4.5 版", "版本 10.2.0.1.7。"):
+            self.assertEqual(lanes.mask(kept), kept)
+
+    def test_a_phone_number_is_masked_in_the_form_the_page_shows(self) -> None:
+        # md_cell() folds every run of white space into one space, so the masks must see the folded text
+        for text in ("电话 138  0013  8000", "电话 138\t0013\t8000", "电话 138\u30000013\u30008000", "电话 138\xa00013\xa08000",
+                     "电话 138－0013－8000", "电话 １３８－００１３－８０００", "电话 +86－138－0013－8000"):
+            self.assertEqual(lanes.free_cell(text), "电话 ［号码已隐去］", repr(text))
+        self.assertEqual(lanes.free_cell("订单  202612100000138001380 共 2  件"), "订单 202612100000138001380 共 2 件")
+
+    def test_an_email_takes_only_the_address_and_versions_are_no_address(self) -> None:
+        self.assertEqual(lanes.mask("请发邮件至ops@example.com确认后再改"), "请发邮件至［邮箱已隐去］确认后再改")
+        self.assertEqual(lanes.mask("邮箱是 张三ops@example.com。"), "邮箱是 张三［邮箱已隐去］。")
+        self.assertEqual(lanes.mask("见 a.b+c@mail.example.com.cn."), "见 ［邮箱已隐去］.")
+        for kept in ("图标 logo@2x.png 和 icon@3x.webp", "react@18.3.1、zod@3.23.8", "exceljs pulled buffers@0.1.1 with",
+                     "封面 cover@dark.svg"):
+            self.assertEqual(lanes.mask(kept), kept)
+
+    def test_masking_a_long_line_takes_linear_time(self) -> None:
+        import time
+        for text in ("进度说明" * 5000, "a" * 20000, "1" * 20000, "a." * 10000, "a-" * 10000):
+            started = time.perf_counter()
+            lanes.free_cell(text, 130)
+            self.assertLess(time.perf_counter() - started, 0.5, text[:4])      # it took 1.3 to 1.6 s each before
+
+    def test_the_markdown_around_a_link_stays_closed(self) -> None:
+        for text, want in (("见 `https://x.example.com/a` 和 `foo` 两处", "见 `［网址已隐去］` 和 `foo` 两处"),
+                           ("见`https://x.example.com/a`和", "见`［网址已隐去］`和"),
+                           ("配置 `api.example.cn/v1` 与 `bar`", "配置 `［网址已隐去］` 与 `bar`"),
+                           ("见 **https://x.example.com/a**再说", "见 **［网址已隐去］**再说"),
+                           ("见 ~~https://x.example.com/a~~已废弃", "见 ~~［网址已隐去］~~已废弃"),
+                           ("见 *https://x.example.com/a* 与 _https://x.example.app/_", "见 *［网址已隐去］* 与 _［网址已隐去］_")):
+            self.assertEqual(lanes.mask(text), want, text)
+        # one tilde is part of a path, and Chinese text glued to a path still goes with it
+        self.assertEqual(lanes.mask("见 https://x.example.com/~user/a 吧"), "见 ［网址已隐去］ 吧")
+        self.assertEqual(lanes.mask("详见 example.com/a后再定，谢谢"), "详见 ［网址已隐去］，谢谢")
+
+    def test_a_ratio_with_ascii_colons_is_no_ipv6_address(self) -> None:
+        for kept in ("按 1:1:1:1:1 分配", "比例 3:2:1:1:1", "步骤 1:2:3:4:5:6:7"):
+            self.assertEqual(lanes.mask(kept), kept)
+        # eight groups are an address whichever colons they use, and fewer groups before "::" are taken whole
+        for text in ("2001:db8:85a3:0:0:8a2e:370:7334", "1：2：3：4：5：6：7：8", "2001:db8:85a3:0:0::1"):
+            self.assertEqual(lanes.mask(text), "［地址已隐去］", text)
+
+    def test_a_host_that_begins_with_a_dotted_quad_is_masked_whole(self) -> None:
+        for text, want in (("预览地址 203.0.113.12.example.com 已上线", "预览地址 ［网址已隐去］ 已上线"),
+                           ("见 203.0.113.12.example.org/admin", "见 ［网址已隐去］"),
+                           ("203.0.113.12.internal 机器", "［网址已隐去］ 机器")):
+            self.assertEqual(lanes.mask(text), want, text)
+        for kept in ("升级到 1.2.3.4.md", "v1.2.3.4.beta"):          # a file name or a version, as before
+            self.assertEqual(lanes.mask(kept), kept)
+
+    def test_a_full_ipv6_address_glued_to_a_word_and_a_mac_address_are_masked(self) -> None:
+        for text, want in (("地址 vfe80:0:0:0:0:0:0:1", "地址 v［地址已隐去］"), ("地址 1fe80:0:0:0:0:0:0:1", "地址 1［地址已隐去］"),
+                           ("网卡 00:1A:2B:3C:4D:5E", "网卡 ［地址已隐去］"), ("MAC aa:bb:cc:dd:ee:ff。", "MAC ［地址已隐去］。"),
+                           # after a label and a colon, glued to a letter, and with seven or eight pairs
+                           ("MAC:00:1A:2B:3C:4D:5E", "MAC:［地址已隐去］"), ("MAC：00:1A:2B:3C:4D:5E", "MAC：［地址已隐去］"),
+                           ("网卡地址：00:1A:2B:3C:4D:5E", "网卡地址：［地址已隐去］"), ("eth0:00:1a:2b:3c:4d:5e", "eth0:［地址已隐去］"),
+                           ("x00:1A:2B:3C:4D:5E", "x［地址已隐去］"), ("MAC 00:1A:2B:3C:4D:5E:7F", "MAC ［地址已隐去］"),
+                           ("EUI fa:ce:00:1A:2B:3C:4D:5E", "EUI ［地址已隐去］")):
+            self.assertEqual(lanes.mask(text), want, text)
+        # a time, and a ratio of two-digit numbers written with full-width colons, are no address
+        for kept in ("时间 12:30:45", "预算 10：20：30：40：50：60", "按 1:1:1:1:1:1 分配", "时间 2026:12:10:08:30"):
+            self.assertEqual(lanes.mask(kept), kept)
+
+    def test_an_email_under_a_punycode_chinese_or_digit_domain_is_masked(self) -> None:
+        for text, want in (("ops@xn--fiqs8s.xn--55qx5d", "［邮箱已隐去］"), ("联系 ops@例子.中国确认", "联系 ［邮箱已隐去］确认"),
+                           ("联系 ops@3x.example.com", "联系 ［邮箱已隐去］"), ("联系 hr@51x.example.cn 确认", "联系 ［邮箱已隐去］ 确认")):
+            self.assertEqual(lanes.mask(text), want, text)
+        self.assertEqual(lanes.mask("图标 x@1.5x.png"), "图标 x@1.5x.png")
+
+    def test_stars_or_tildes_inside_a_link_do_not_end_it(self) -> None:
+        for text, want in (("见 https://**x.example.com/a**", "见 ［网址已隐去］**"),
+                           ("见 https://x.example.com/a**b** 完", "见 ［网址已隐去］** 完"),
+                           ("见 ssh://**box9/a 与 http://~~box9/b", "见 ［网址已隐去］ 与 ［网址已隐去］")):
+            self.assertEqual(lanes.mask(text), want, text)
 
 
 class CommitTitleTests(unittest.TestCase):
@@ -313,6 +467,43 @@ class RenderTests(unittest.TestCase):
                        "example.cn", "docs-box.lan", "192.0.2.44", "198.51.100.8", "198.51.100.99"):
             self.assertNotIn(leaked, page, leaked)
         self.assertGreaterEqual(page.count("已隐去］"), 12)
+
+    def test_doc_health_rows_and_error_are_masked(self) -> None:
+        page = lanes.render(page_data(docs={"error": None, "findings": [
+            {"level": "ERROR", "path": "devlog/a.md", "url": "/devlog/a/", "line": 3, "message": "写了地址 203.0.113.50"},
+            {"level": "WARN", "path": "devlog/b.md", "url": "/devlog/b/", "line": 4, "message": "写了主机 admin.example.fr 与 fe80::1"}],
+            "dated": [{"date": "2026-12-10", "title": "联调 console.example.de", "url": "/devlog/c/", "status": "现行", "draft": False}]}))
+        for leaked in ("203.0.113.50", "example.fr", "fe80", "example.de"):
+            self.assertNotIn(leaked, page, leaked)
+        self.assertIn("[devlog/a.md](/devlog/a/)", page)
+        self.assertIn("[联调 ［网址已隐去］](/devlog/c/)", page)
+        page = lanes.render(page_data(docs={"error": "读不到 nas.example.de 上的文件", "findings": [], "dated": []}))
+        self.assertNotIn("example.de", page)
+        self.assertIn("这次没能检查手写页面（读不到 ［网址已隐去］ 上的文件）。", page)
+
+    def test_the_other_typed_columns_are_masked_too(self) -> None:
+        # a status, a due date, a step, a note, a warning: typed by people or carrying the text of an error
+        page = lanes.render(page_data(
+            warnings=["06 解析出错（OSError: 读不到 warn.example.com/x）"],
+            ledger={"available": True, "sha": "abc1234", "committed_at": "12-05 10:30", "note": "台账取自 note.example.com"},
+            baseline={"head": "1111111", "branch": "fix/branch.example.com", "ahead": 0, "behind": 0, "missing_changes": [], "dirty": 0,
+                      "remote": {"ref": "refs/remotes/origin/main", "sha": "1111111", "committed_at": 1796437812}, "missing_commits": []},
+            freeze={"known": True, "on": True, "reason": "", "lanes": ["lane.example.com"]},
+            running=[{"id": "B1-13o", "line": "B1", "title": "实名适配器", "step": "等 step.example.com 回调", "session": "sess.example.com",
+                      "expired": False, "acquired": "12-05 10:25", "heartbeat": "12-05 10:25"}],
+            todo=[{"id": "B2-07h", "line": "B2", "title": "对账", "type": "type.example.com", "ready": True, "stuck": False, "deps": []}],
+            code_prs=([{"number": 1153, "title": "回调", "created": "2026-12-05T02:38:00Z", "draft": False,
+                        "labels": ["label.example.com"]}], datetime(2026, 12, 10, 14, 55, tzinfo=lanes.TZ)),
+            owner_items=[{"id": "Q-A1", "title": "回调地址", "group": "见 group.example.com", "due": "等 due.example.com 上线后", "overdue": False,
+                          "site": None, "github": None}],
+            docs={"error": None, "findings": [], "dated": [
+                {"date": "2026-12-10", "title": "联调", "url": "/devlog/c/", "status": "见 status.example.com", "draft": False}]},
+        ))
+        for field in ("warn", "note", "branch", "lane", "step", "sess", "type", "label", "group", "due", "status"):
+            self.assertNotIn(f"{field}.example.com", page, field)
+        self.assertGreaterEqual(page.count("［网址已隐去］"), 11)
+        # the page says what the masking recognises and what it does not
+        self.assertIn("这只是兜底，认得的写法有限", page)
 
     def test_sections_render_their_rows(self) -> None:
         page = lanes.render(page_data(
@@ -602,6 +793,7 @@ class CollectTests(unittest.TestCase):
         }
         board = SimpleNamespace(plan=kb.Repo(self.plan), code=kb.Repo(self.code), runs=root / "runs",
                                 fetch=lambda: None, get=lambda: board_data)
+        self.board, self.board_data = board, board_data
         key = (str(self.code), str(root / "runs"))
         patches = [mock.patch.object(kb, "ROOT", self.plan), mock.patch.dict(lanes.BOARDS, {key: board}),
                    mock.patch.object(lanes, "doc_health", return_value={"error": None, "findings": [], "dated": []}),
@@ -612,6 +804,28 @@ class CollectTests(unittest.TestCase):
             self.addCleanup(patch.stop)
         self.collect = lambda: lanes.collect(code_repo=str(self.code), runs_dir=str(root / "runs"),
                                              orch_dir=str(root / "no-orch"), fetch=False)
+
+    def test_the_header_tells_a_failed_fetch_from_no_fetch(self) -> None:
+        # the board as kanban.py builds it: Repo.fetch() sets fetch_at on success and fetch_error on failure
+        clock = lambda at: at.strftime("%H:%M:%S") if at else None
+        self.board.fetch = lambda: self.board.plan.fetch()
+        self.board.get = lambda: {**self.board_data, "sources": {**self.board_data["sources"], "planning": {
+            "fetched_at": clock(self.board.plan.fetch_at), "note": self.board.plan.fetch_error}}}
+        stamp = lambda data: next(line for line in lanes.render(data).split("\n") if line.startswith(lanes.STAMP_PREFIX))
+        fetch = lambda tried: lanes.collect(code_repo=str(self.code), runs_dir=str(Path(self.tmp.name) / "runs"),
+                                            orch_dir=str(Path(self.tmp.name) / "no-orch"), fetch=tried)
+        self.assertTrue(stamp(fetch(False)).endswith("，本次没有拉取远端。"))
+        fetched = stamp(fetch(True))
+        self.assertRegex(fetched, r"，远端主干拉取于 \d\d:\d\d:\d\d。$")
+        self.board.plan = kb.Repo(self.plan)               # a new process: nothing fetched yet, and the remote is gone
+        git(self.plan, "remote", "set-url", "origin", str(Path(self.tmp.name) / "missing"))
+        self.assertTrue(stamp(fetch(True)).endswith("，本次拉取远端失败，用的是本机已有的提交。"))
+        self.board.plan.fetch_at = datetime(2026, 12, 10, 8, 30, tzinfo=lanes.TZ)        # --serve fetched earlier
+        self.assertTrue(stamp(fetch(True)).endswith("，本次拉取远端失败，用的是本机已有的提交（本进程上次拉取于 08:30:00）。"))
+        # --serve refreshes without fetching in between: the header keeps saying that the last fetch failed
+        self.assertTrue(stamp(fetch(False)).endswith("，最近一次拉取远端失败，用的是本机已有的提交（本进程上次拉取于 08:30:00）。"))
+        self.board.plan.fetch_at = None
+        self.assertTrue(stamp(fetch(False)).endswith("，最近一次拉取远端失败，用的是本机已有的提交。"))
 
     def test_lines_recent_merges_and_dependencies(self) -> None:
         data = self.collect()

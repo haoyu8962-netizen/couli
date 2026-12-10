@@ -8,8 +8,8 @@ Checks (ERROR fails the run, WARN does not):
   front-matter  a block Hugo can build (closed, "key: value" lines, values that need quotes quoted); two site
                 conventions on top: a date is an ISO date (2026-12-10, or with a time down to the second) and a
                 top-level key is plain or quoted text. A draft or weight Hugo would misread is a WARN. Title and
-                description present; a dated file name carries the same date; a publish date that has not
-                come or an expiry date that has passed (Hugo leaves such a page out without a word)
+                description present; a dated file name carries the same date; a publish time that has not
+                come (to the second) or an expiry date that has passed (Hugo leaves such a page out without a word)
   status        dated pages declare doc_status: 现行 | 快照 | 已被取代; 已被取代 names its successor
   required      architecture/, audits/, reports/ pages carry the mandatory blocks, each with content
                 (devlog/workflow.md §四): conclusion callout, comparison table, Mermaid diagram,
@@ -18,8 +18,9 @@ Checks (ERROR fails the run, WARN does not):
   commit        a baseline commit that is on neither repository's remote main
   draft-age     draft: true for more than DRAFT_DAYS days
   idle          a dated page still marked 现行 that nobody touched for IDLE_DAYS days
-  link          a link to a page, built output or anchor that does not exist; a link from a finished
-                page to a draft (absent from the production build); a link from a standing page to a
+  link          a link to a page, built output or anchor that does not exist (a page's address follows its
+                url, slug and aliases); a link from a finished page to a draft or to a file built for one
+                (absent from the production build); a link from a standing page to a
                 change record that leaves the site when the 14-day window moves on
   fields        {.fields} under a table of four or more columns (it is rendered as a field list)
   raw-html      text in angle brackets outside backticks that the browser reads as an HTML tag: a
@@ -46,10 +47,12 @@ import os
 import posixpath
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
+from urllib.parse import unquote
 
 SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS.parent
@@ -75,8 +78,8 @@ ANCHOR = re.compile(r"\{[^}\n]*?#([^\s}.#]+)[^}\n]*\}")             # {#id}, {#i
 # Target of an inline link or image: <written in angle brackets> or bare, then an optional "title", 'title' or (title).
 LINK = re.compile(r"\]\((?:<([^>\n]*)>|([^)\s]+))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\)")
 EXTERNAL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|//")              # a scheme, or a host without one
-HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*(?:\{([^}]*)\})?\s*\Z")
-CALLOUT_HEAD = re.compile(r"\s*>\s*\[![A-Za-z]+\][+-]?(.*)")
+HEADING = re.compile(r" {0,3}(#{1,6})\s+(.*?)\s*(?:\{([^}]*)\})?\s*\Z")      # up to three spaces in: four make code
+CALLOUT_HEAD = re.compile(r"\s*(?:>\s*)+\[![A-Za-z]+\][+-]?(.*)")           # at any depth: "> > [!NOTE] title"
 # The delimiter row of a table, also inside a quote or callout ("> | --- |") and without outer pipes ("--- | ---").
 TABLE_RULE = re.compile(r"\s*(?:>\s*)*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*\Z")
 SETEXT_RULE = re.compile(r" {0,3}(=+|-+)\s*")
@@ -87,15 +90,24 @@ SETEXT_RULE = re.compile(r" {0,3}(=+|-+)\s*")
 # reads "+0800 UTC" as UTC, eight hours off what is written.
 # Hugo reads a few other layouts as well (RFC 1123, "10 Dec 2026", a whole number as a Unix time). They are refused
 # here too: no page of this site means them, and telling which of them Hugo accepts would take a copy of Go's date
-# parser (two attempts at one let wrong hours, lower-case zones and "31 Feb" through).
+# parser (two attempts at one let wrong hours, lower-case zones and "31 Feb" through). For the same reason an offset
+# is taken only within what places in the world use: at most 14 hours, and minutes below 60 (date_fault).
 ISO_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:(T| +)(\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?(.*))?\Z")
 T_ZONE = re.compile(r"(?:Z|[+-]\d{2}:?\d{2})?")
 SPACE_ZONE = re.compile(r"(?:Z|[+-]\d{2}:?\d{2}| [+-]\d{2}:\d{2}| [+-]\d{4}| \+0800 CST)?")
 SITE_ZONE = timezone(timedelta(hours=8))       # timeZone: Asia/Shanghai in site/hugo.yml (it has no daylight saving)
 PUBLISH_KEYS = ("publishdate", "pubdate", "published", "date")      # the first one set is the day Hugo publishes the page
+PUBLISH_FALLBACK = ("lastmod", "modified")      # ... and with none of them, the first of these (no "date:" key at all)
 EXPIRY_KEYS = ("expirydate", "unpublishdate")
 DATE_KEYS = {"date", "lastmod", "publishdate", "pubdate", "published", "expirydate", "unpublishdate", "modified"}
 NULLS = {"", "~", "null", "Null", "NULL"}
+# "cascade: {date: 2026-12-01}", "cascade: [{publishDate: ...}]": a cascade in braces that names a date key
+FLOW_CASCADE_DATE = re.compile(r"(?is)[\[{].*?\b(?:date|publishdate|pubdate|published)\s*:")
+DRAFT_TRUE = {"true", "True", "TRUE", "t", "T", "1"}            # what Hugo reads as true ("tRUE" is not)
+DRAFT_FALSE = {"false", "False", "FALSE", "f", "F", "0"}
+# A number YAML reads (hex, octal, binary, decimal, with "_" or a fraction): a non-zero one is a draft to Hugo
+DRAFT_NUMBER = re.compile(r"[-+]?(?:0x([0-9a-fA-F_]+)|0o([0-7_]+)|0b([01_]+)|(\d[\d_]*)|([\d_]*\.[\d_]*)(?:[eE][-+]?\d+)?"
+                          r"|(\.(?:inf|Inf|INF)))")
 WEIGHT = re.compile(r"[-+]?(?:0x[0-9a-fA-F_]+|0o[0-7_]+|\d[\d_]*)(?:\.0*)?")
 # A mapping key: quoted, or plain (no ": " or " #" inside; a colon followed by a non-space is part of it).
 KEY = re.compile(r"(?P<key>\"(?:[^\"\\]|\\.)*\"|'(?:[^']|'')*'"
@@ -172,6 +184,24 @@ BUILT_NAMES = ("index.md", "index.xml", "llms.txt", "llms-full.txt", "navigation
 # entity character. A Chinese character in front ("规划#48", "等#1150") is fine.
 PR_REF = re.compile(r"(?:(?<=PR)|(?<![A-Za-z0-9_\]{&/#]))#(\d{1,5})(?!\d)")
 SEGMENT = re.compile(r"[|。；;]")
+# Paired emphasis, which says nothing about a pull request: "**#48 在途**" is read as "#48 在途". Two asterisks,
+# two underscores, then one asterisk or one underscore. An underscore that stands inside a word is part of it
+# (snake_case, B3_03k), and a single asterisk counts only where it opens right before a non-space and closes
+# right after one ("2 * 3 * 4" and "*.md" stay). Code spans are kept as written (code_spans), inside emphasis too.
+EMPHASIS = (re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*"),
+            re.compile(r"(?<![A-Za-z0-9])__(?=\S)(.+?)(?<=\S)__(?![A-Za-z0-9])"),
+            re.compile(r"(?<!\*)\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?!\*)"),
+            re.compile(r"(?<![A-Za-z0-9_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![A-Za-z0-9_])"))
+# Struck-out text ("~~在途~~ 已合并") is shown crossed out: what it said has been taken back, so it is not read.
+# Only a pair of two tildes is followed (checked with hugo v0.171): not three or more ("~~~在途~~~" is text), not a
+# tilde after a backslash, with no space just inside the marks. A lone tilde inside the pair is struck with it
+# ("~~预计 1~2 天~~").
+# Not followed: goldmark also strikes between two lone tildes ("~在途~"), and pairs runs of unequal length by rules
+# of its own ("~a~~"). A lone tilde is far more often a range ("1~2 天"), and read as a mark it took visible text
+# with it ("1~2 天，~~已合并~~ 仍在途" lost "仍在途"), so text struck that way is read as if it were visible. Neither is
+# strike-through inside strike-through ("~~a ~~b~~ c~~" leaves " c~~") nor a closing pair after an escaped
+# backslash ("~~a\\~~" is struck on the site and read here).
+STRUCK = re.compile(r"(?<![~\\])~~(?!~)(?=\S)(.+?)(?<=[^\s~\\])~~(?!~)")
 # Where a clause or a table cell ends: what a status word said of a pull request is followed by ("#1150 仍在途，…").
 CLAUSE_END = r"(?=\s*(?:$|[，。；;、,.|！!）)」”（(]))"
 # "not merged" is said with several verbs (合并 / 合入 / 并入 / 合进 / 入主干 / 进主干); each of them negated is a waiting
@@ -257,12 +287,18 @@ class Page:
     unreadable: bool = False
     faults: List[Tuple[int, str]] = field(default_factory=list)     # what Hugo would refuse in the front matter
     cautions: List[Tuple[int, str]] = field(default_factory=list)   # what it builds but likely misreads
+    key_lines: Dict[str, int] = field(default_factory=dict)         # the line of each top-level key, by its lower-case name (and "cascade date")
 
     @property
     def draft(self) -> bool:
-        """draft as Hugo reads it: true, t or a non-zero number; anything else is false."""
+        """draft as Hugo reads it: true, True, TRUE, t, T or a non-zero number; anything else ("tRUE", "yes",
+        "1e3") is false. A number in quotes other than '1' is false to Hugo too; the lint cannot tell it from one
+        without quotes, and kind_caution reports both."""
         value = self.front.get("draft", "")
-        return value.lower() == "true" or value in ("t", "T") or bool(re.fullmatch(r"[-+]?\d+", value) and int(value))
+        number = DRAFT_NUMBER.fullmatch(value)
+        return value in DRAFT_TRUE or bool(number) and any(
+            part and re.search(r"[1-9a-fA-F]" if position == 0 else r"[1-9]|inf|Inf|INF", part)
+            for position, part in enumerate(number.groups()))
 
     @property
     def name(self) -> str:
@@ -425,8 +461,15 @@ def quote_end(raw: str) -> int:
 
 
 def flow_end(raw: str) -> int:
-    """Index of the bracket that closes the flow list or map opened by raw[0], quotes aside; -1 when it never closes."""
-    depth, index, opening = 0, 0, True         # opening: an item starts here, so a quote would open a scalar
+    """Index of the bracket that closes the flow list or map opened by raw[0], quotes and comments aside; -1 when
+    it never closes, -2 at a closing bracket of the other kind ("[a}").
+
+    Hugo's YAML reader takes such a bracket as text in some places ("[a, b}, c]" builds, with an item "b}") and
+    stops the build in others ("[\"a\"}, b]", "[a, {b: 1], c}]"). The lint asks for quotes in all of them: a
+    bracket that is meant as text reads the same to every YAML reader once it stands in quotes.
+    """
+    expected: List[str] = []                   # the closing brackets owed, innermost last
+    index, opening = 0, True                   # opening: an item starts here, so a quote would open a scalar
     while index < len(raw):
         char = raw[index]
         if char in "'\"" and opening:           # elsewhere a quote is just a character ("it's")
@@ -435,13 +478,19 @@ def flow_end(raw: str) -> int:
                 return -1
             index += end
             opening = False
+        elif char == "#" and raw[index - 1].isspace():      # a comment runs to the end of its line, brackets and all
+            index = raw.find("\n", index)
+            if index < 0:
+                return -1
         elif char in "[{":
-            depth += 1
+            expected.append("]" if char == "[" else "}")
             opening = True
         elif char in "]}":
-            depth -= 1
-            if depth == 0:
+            if expected.pop() != char:
+                return -2
+            if not expected:
                 return index
+            opening = False
         elif char in ",:":
             opening = True
         elif not char.isspace():
@@ -475,10 +524,16 @@ def value_faults(lines: List[str], index: int, end: int, raw: str, owner: int, i
         quoted = first in "'\""
         text, last = rest, index
         close = quote_end(text) if quoted else flow_end(text)
-        while close < 0 and last + 1 < end:
+        while close == -1 and last + 1 < end:
             last += 1
             text += "\n" + lines[last]
             close = quote_end(text) if quoted else flow_end(text)
+        if close == -2:
+            after = last + 1                    # what is left of the value says nothing more: read on after it
+            while after < end and (not lines[after].strip() or indent_of(lines[after]) > owner):
+                after += 1
+            return [(last + 1, "方括号和花括号对不上：用哪种括号开头，就要用同一种括号闭合；括号本身是文字时，给那一项加引号")], \
+                after, False, front_value(rest)
         if close < 0:
             return [(number, "引号没有闭合" if quoted else "方括号或花括号没有闭合")], index + 1, False, front_value(rest)
         found = []
@@ -528,6 +583,11 @@ def date_fault(key: str, value: str) -> Optional[str]:
     if gap and not (int(hour) < 24 and int(minute) < 60 and int(second) < 60
                     and (T_ZONE if gap == "T" else SPACE_ZONE).fullmatch(zone)):
         return wrong
+    # No place in the world is more than 14 hours off UTC, and an hour has 60 minutes: an offset beyond that is
+    # a slip, whatever Go's parser makes of it.
+    offset = re.search(r"[+-](\d{2}):?(\d{2})", zone or "")
+    if offset and (int(offset.group(1)) * 60 + int(offset.group(2)) > 14 * 60 or int(offset.group(2)) > 59):
+        return wrong
     return None
 
 
@@ -535,22 +595,36 @@ def site_today() -> date:
     return datetime.now(SITE_ZONE).date()
 
 
-def site_day(value: str) -> Optional[date]:
-    """The day, in the site's time zone, of a date written the site's way; None for anything else."""
+def site_moment(value: str) -> Optional[datetime]:
+    """The moment a date written the site's way stands for, on the site's clock (a bare date is midnight there);
+    None for anything else. Never raises: one page must not stop the whole lint."""
+    if date_fault("date", value):
+        return None                             # reported for its writing; no moment is read from it
     match = ISO_DATE.match(value)
     if not match:
         return None
     year, month, day, _, hour, minute, second, zone = match.groups()
+    fraction = re.match(r"[^.]*:\d{2}\.(\d+)", value)      # Hugo reads the fraction of a second too
     try:
-        moment = datetime(int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0), tzinfo=SITE_ZONE)
+        moment = datetime(int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0),
+                          int((fraction.group(1) + "000000")[:6]) if fraction else 0, tzinfo=SITE_ZONE)
     except ValueError:
         return None
     offset = re.match(r" ?(?:(Z)|([+-])(\d{2}):?(\d{2}))", zone or "")
     if offset:                                  # written with its own zone: the same moment, on the site's clock
         shift = timedelta(0) if offset.group(1) else \
             timedelta(hours=int(offset.group(3)), minutes=int(offset.group(4))) * (1 if offset.group(2) == "+" else -1)
-        moment = moment.replace(tzinfo=timezone(shift)).astimezone(SITE_ZONE)
-    return moment.date()
+        try:
+            moment = moment.replace(tzinfo=timezone(shift)).astimezone(SITE_ZONE)
+        except (OverflowError, ValueError):
+            pass                                # years 1 and 9999 can leave the calendar: keep the time as written
+    return moment
+
+
+def site_day(value: str) -> Optional[date]:
+    """The day, in the site's time zone, of a date written the site's way; None for anything else."""
+    moment = site_moment(value)
+    return moment.date() if moment else None
 
 
 def kind_caution(key: str, value: str) -> Optional[str]:
@@ -558,11 +632,18 @@ def kind_caution(key: str, value: str) -> Optional[str]:
     name = key.lower()
     if value in NULLS or value.startswith("*"):
         return None
-    if name == "draft" and value.lower() not in ("true", "false") and value not in ("1", "0", "t", "f", "T", "F"):
+    if name == "draft" and value not in DRAFT_TRUE | DRAFT_FALSE:
         return f"draft 只认 true 或 false，现在是 {value}：Hugo 不报错，但会按自己的规则读成 true 或 false（yes、on 都算 false）"
     if name == "weight" and not WEIGHT.fullmatch(value):
         return f"weight 要写整数，现在是 {value}：Hugo 不报错，但会读成 0 或截掉小数"
     return None
+
+
+def opening_line(lines: List[str]) -> Optional[int]:
+    """Index of the line that opens the front matter, or None. Hugo skips blank lines (and the white space in
+    front of the ---) before it, so a page that starts with an empty line still has its front matter."""
+    top = next((index for index, line in enumerate(lines) if line.strip()), None)
+    return top if top is not None and lines[top].strip() == "---" else None
 
 
 def unquote_key(key: str) -> str:
@@ -571,8 +652,10 @@ def unquote_key(key: str) -> str:
     return key[1:-1].replace("''", "'") if key[:1] == "'" else key.strip()
 
 
-def read_front_matter(lines: List[str], end: Optional[int]) -> Tuple[Dict[str, str], List[Tuple[int, str]], List[Tuple[int, str]]]:
+def read_front_matter(lines: List[str], end: Optional[int],
+                      where: Optional[Dict[str, int]] = None) -> Tuple[Dict[str, str], List[Tuple[int, str]], List[Tuple[int, str]]]:
     """The top-level keys, what Hugo would refuse (faults) and what it would misread (cautions), each as (line, message).
+    `where`, when given, is filled with the line each top-level key stands on, by its lower-case name.
 
     This is not a YAML parser. It follows block mappings and lists by indentation, quoted and bracketed
     values over several lines, block scalars (| and >) and plain values that run on, and reports slips
@@ -586,7 +669,8 @@ def read_front_matter(lines: List[str], end: Optional[int]) -> Tuple[Dict[str, s
     alias is read as the value its anchor marks). A nested line whose shape it does not recognise is left
     to Hugo, the final judge.
     """
-    if not lines or lines[0].strip() != "---":
+    top = opening_line(lines)
+    if top is None:
         return {}, [(1, "文件开头没有 front matter（第一行应为 ---）")], []
     if end is None:
         return {}, [(1, "front matter 没有结束的 ---：Hugo 会把整页当成元数据，构建不了")], []
@@ -595,11 +679,12 @@ def read_front_matter(lines: List[str], end: Optional[int]) -> Tuple[Dict[str, s
     cautions: List[Tuple[int, str]] = []
     stack: List[Tuple[int, str, int, str]] = []     # open nodes above this line: (column, "key" | "item", line number, key)
     seen: Dict[int, Dict[str, int]] = {}            # keys of each mapping, by the line that opened it (0: the top level)
+    folded: Dict[str, Tuple[str, int]] = {}         # top-level keys by their lower-case name: (as first written, line)
     awaiting = False            # the last top-level key has no value on its own line, so a list may follow at column 0
     opened = 0                  # line number of the key or dash just above whose value starts on the next line
     question = False            # the line just reported was "? key": the ": value" line after it is part of the same slip
     anchors: Dict[str, Optional[str]] = {}          # &name -> the value it marks (None: not a value on its own line)
-    index = 1
+    index = top + 1
     while index < end:
         line, number = lines[index], index + 1
         if not line.strip() or line.lstrip().startswith("#"):
@@ -652,7 +737,13 @@ def read_front_matter(lines: List[str], end: Optional[int]) -> Tuple[Dict[str, s
             mapping = seen.setdefault(stack[-1][2] if stack else 0, {})
             if key in mapping:
                 faults.append((number, f"键 {key} 写了两次（第 {mapping[key]} 行已有）"))
+            elif not stack and key.lower() in folded:
+                # Hugo reads top-level keys without regard to case: the two are one key to it.
+                cautions.append((number, f"键 {key} 和第 {folded[key.lower()][1]} 行的 {folded[key.lower()][0]} 只差大小写："
+                                         "Hugo 不分大小写，把它们当成同一个键，用哪一个的值说不准。只留一个"))
             mapping[key] = number
+            if not stack:
+                folded.setdefault(key.lower(), (key, number))
             found, after, nested, value = value_faults(lines, index, end, raw, column, False, not line[0].isspace())
             anchor = re.match(r"&([^\s,\[\]{}]+)", raw)
             if anchor:
@@ -663,13 +754,19 @@ def read_front_matter(lines: List[str], end: Optional[int]) -> Tuple[Dict[str, s
             top = not stack
             # Hugo reads dates at the top level and in cascade: directly under it, under one of its list items,
             # and under its params ("cascade: params: date:", "cascade: - params: date:").
-            path = ["item" if kind == "item" else "params" if name == "params" else "other" for _, kind, _, name in stack[1:]]
-            under_cascade = bool(stack) and stack[0][:2] == (0, "key") and stack[0][3] == "cascade" \
+            path = ["item" if kind == "item" else "params" if name.lower() == "params" else "other" for _, kind, _, name in stack[1:]]
+            # "Cascade:" and "Params:" are the same keys to Hugo. A cascade written in braces ("cascade: {date: ...}") is not read.
+            under_cascade = bool(stack) and stack[0][:2] == (0, "key") and stack[0][3].lower() == "cascade" \
                 and path in ([], ["item"], ["params"], ["item", "params"])
             fault = date_fault(key, value) if not found and (top or under_cascade) else None
+            if under_cascade and where is not None and (key.lower() == "date" or key.lower() in PUBLISH_KEYS and value not in NULLS):
+                # Hugo dates the page itself from it as well: a "date" key even when empty, a publish date when set
+                where.setdefault("cascade date", number)
             faults += found + ([(number, fault)] if fault else [])
             if top:
                 front[key.lower()] = value
+                if where is not None:
+                    where[key.lower()] = number
                 caution = None if found or fault else kind_caution(key, value)
                 if caution:
                     cautions.append((number, caution))
@@ -700,26 +797,133 @@ def parse_page(rel: str, text: str) -> Page:
     lines = re.split(r"\r\n|\r|\n", text.lstrip("﻿"))
     end: Optional[int] = None
     body_start = 1
-    if lines and lines[0].strip() == "---":
-        end = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+    top = opening_line(lines)
+    if top is not None:
+        # Only a "---" at column 0 closes the block (white space after it is allowed): an indented one is
+        # text of a value, as it is to Hugo.
+        end = next((index for index in range(top + 1, len(lines)) if lines[index].rstrip() == "---"), None)
         body_start = end + 2 if end is not None else 1
     # Without the closing line nothing below can be told apart from the body, so no key is read:
     # the page then fails on the missing block and on the missing title, not on body text.
-    front, faults, cautions = read_front_matter(lines, end)
-    return Page(rel, text, front, body_start, lines, faults=faults, cautions=cautions)
+    where: Dict[str, int] = {}
+    front, faults, cautions = read_front_matter(lines, end, where)
+    return Page(rel, text, front, body_start, lines, faults=faults, cautions=cautions, key_lines=where)
 
 
 def page_url(rel: str) -> str:
-    """Site URL of a content file, the way Hugo lowercases and prettifies it."""
+    """Site URL of a content file, the way Hugo lowercases and prettifies it (checked with hugo v0.171): a section's
+    _index.md and a leaf bundle's index.md are served at their folder's address, and each space or tab in a folder
+    or file name becomes a hyphen ("A  B.md": /a--b/)."""
     path = rel[:-3] if rel.endswith(".md") else rel
     if path.endswith("/_index") or path == "_index":
         path = path[: -len("_index")]
-    url = "/" + path.strip("/").lower()
+    elif path.endswith("/index"):
+        path = path[: -len("index")]
+    url = "/" + re.sub(r"[ \t]", "-", path.strip("/").lower())
     return url if url.endswith("/") else url + "/"
 
 
-def own_url(rel: str) -> str:
-    return "/agents/" if rel == "AGENTS.md" else page_url(rel)
+def written_url(value: str) -> str:
+    """An address written in front matter ("url", an alias) as a site key: from the root, ending in "/" unless it
+    names a file ("/q/x.html"), and in lower case, as every key is. Hugo itself keeps the case of such an address:
+    links are compared without regard to case, so one that differs from it only in case passes here and still
+    misses on a server that tells the two apart."""
+    path = "/" + value.strip().lstrip("/")
+    return site_key(path) if path != "/" else "/"
+
+
+def own_url(rel: str, front: Optional[Dict[str, str]] = None, slugs: Optional[Dict[str, str]] = None) -> str:
+    """Site URL of a page the way Hugo serves it (checked with hugo v0.171): its "url" when it has one; else its
+    path, in which the "slug" of each section above it (written in that folder's _index.md, `slugs`: folder ->
+    slug) replaces that folder's name and its own "slug" replaces its last segment (for index.md, its folder). AGENTS.md is /agents/ because
+    Hugo lowercases paths. Without `front` and `slugs` this is page_url."""
+    front = front or {}
+    if front.get("url"):
+        return written_url(front["url"])
+    url = page_url(rel)
+    parts = url.strip("/").split("/") if url != "/" else []
+    folders = Path(rel).parent.parts
+    for depth in range(len(folders)):
+        slug = (slugs or {}).get("/".join(folders[: depth + 1]))
+        if slug and depth < len(parts):
+            parts[depth] = slugged(slug)
+    if front.get("slug") and Path(rel).name != "_index.md" and parts:
+        parts[-1] = slugged(front["slug"])
+    return posixpath.normpath("/" + "/".join(parts)).rstrip("/") + "/" if parts else "/"    # slug "../x" climbs, as in Hugo
+
+
+def slugged(value: str) -> str:
+    """A slug as Hugo writes it into an address (compared with hugo v0.171.0 on 2026-12-11): hyphens at its two
+    ends are taken off; letters, digits, combining marks, . / \\ _ + ~ @ - and %xx stay; a run of spaces becomes
+    one hyphen, unless a hyphen stands next to it; everything else is dropped; letters turn lower case
+    ("Fancy Name!?": fancy-name)."""
+    text = value.strip("-")
+    out: List[str] = []
+    spaced = was_hyphen = False
+    for index, char in enumerate(text):
+        if char.isalpha() or char.isdecimal() or char in "./\\_+~@-" or unicodedata.category(char)[0] == "M" \
+                or (char == "%" and re.match(r"[0-9A-Fa-f]{2}", text[index + 1: index + 3])):
+            was_hyphen = char == "-"
+            if spaced and not was_hyphen:
+                out.append("-")
+            spaced = False
+            out.append(char)
+        elif out and not was_hyphen and (char in "\t\n\v\f\r \x85\xa0" or unicodedata.category(char)[0] == "Z"):
+            spaced = True
+    return "".join(out).lower()
+
+
+def flow_items(value: str) -> List[str]:
+    """The items of a flow list written as "[a, 'b, c']", each the way YAML reads it: a comma inside quotes is
+    part of its item."""
+    inner = value.strip()[1:-1]
+    items: List[str] = []
+    start, index, opening = 0, 0, True
+    while index < len(inner):
+        char = inner[index]
+        if char in "'\"" and opening:
+            index += max(quote_end(inner[index:]), 0)
+            opening = False
+        elif char == ",":
+            items.append(inner[start:index])
+            start, opening = index + 1, True
+        elif not char.isspace():
+            opening = False
+        index += 1
+    return [front_value(item) for item in items + [inner[start:]] if item.strip()]
+
+
+def aliases(page: Page) -> List[str]:
+    """The addresses a page also answers to ("aliases", an inline list, a block list or one value), as site keys.
+    A relative alias is read against the folder the page is served in, as Hugo does."""
+    written: List[str] = []
+    value = page.front.get("aliases", "")
+    if value.startswith("["):
+        written = flow_items(value)
+    elif value:
+        written = [value]
+    else:
+        inside = False
+        for line in page.lines[1: max(page.body_start - 2, 1)]:
+            if KEY.match(line) and not line[:1].isspace():
+                inside = unquote_key(KEY.match(line).group("key")).lower() == "aliases"
+            elif inside and (item := re.match(r"\s*-\s+(.*)", line)):
+                written.append(front_value(item.group(1)))
+    return written
+
+
+def site_addresses(pages: List[Page]) -> Tuple[Dict[str, str], Dict[str, Set[str]]]:
+    """Each page's address (rel -> URL, see own_url) and the aliases it answers to (rel -> URLs)."""
+    slugs = {posixpath.dirname(page.rel): page.front["slug"] for page in pages
+             if page.name == "_index.md" and page.front.get("slug") and "/" in page.rel}
+    addresses = {page.rel: own_url(page.rel, page.front, slugs) for page in pages}
+    others: Dict[str, Set[str]] = {}
+    for page in pages:
+        parent = posixpath.dirname(addresses[page.rel].rstrip("/")) + "/"
+        others[page.rel] = {written_url(alias) if alias.startswith("/") else
+                            written_url(posixpath.normpath(posixpath.join(parent, alias)))
+                            for alias in aliases(page) if alias}
+    return addresses, others
 
 
 def site_key(target: str) -> str:
@@ -783,6 +987,7 @@ class Facts:
     windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, kept only by the date window
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
     today: date = field(default_factory=site_today)      # in the site's time zone, where Hugo reads a bare date
+    now: Optional[datetime] = None               # the moment of the run, when publish times are judged to the second
     mtimes: Optional[Dict[str, float]] = None    # rel -> modification time
 
 
@@ -815,7 +1020,8 @@ def merged_numbers(kb, repo, base: Optional[str] = None) -> Optional[Set[int]]:
 
 
 def gather_facts(code_repo: Optional[str] = None) -> Facts:
-    facts = Facts(today=site_today())
+    now = datetime.now(SITE_ZONE)                   # read once, so the day and the moment agree
+    facts = Facts(today=now.date(), now=now)
     try:
         kb = load_script("kanban", "kanban.py")
         plan = kb.Repo(kb.ROOT)
@@ -866,7 +1072,7 @@ def gather_facts(code_repo: Optional[str] = None) -> Facts:
 
 # ---------------------------------------------------------------- checks
 
-def check_front_matter(page: Page, today: Optional[date] = None) -> List[Finding]:
+def check_front_matter(page: Page, today: Optional[date] = None, now: Optional[datetime] = None) -> List[Finding]:
     found = []
     if page.unreadable:
         found.append(Finding("ERROR", "front-matter", page.rel, 1, "文件不是 UTF-8 编码，读出来的内容不完整"))
@@ -879,20 +1085,38 @@ def check_front_matter(page: Page, today: Optional[date] = None) -> List[Finding
     if page.dated:
         if not page.front.get("date"):
             found.append(Finding("ERROR", "front-matter", page.rel, 1, f"文件名带日期，front matter 缺 date: {page.dated}"))
-        elif page.front["date"][:10] != page.dated:
-            found.append(Finding("ERROR", "front-matter", page.rel, 1,
-                                 f"date 写的是 {page.front['date'][:10]}，文件名是 {page.dated}"))
+        else:
+            # The day the page shows: the theme prints .Date in the zone it was written in, so
+            # "2026-12-10T23:30:00Z" shows the 10th though it is the 11th on the site's clock. The calendar day
+            # as written is compared; publish and expiry below are judged on the site's clock.
+            written = page.front["date"][:10]
+            if written != page.dated:
+                found.append(Finding("ERROR", "front-matter", page.rel, 1, f"date 写的是 {written}，文件名是 {page.dated}"))
+    if now is not None:
+        now = now.astimezone(SITE_ZONE)
+        today = today or now.date()
     if today is not None:
-        # Hugo leaves out a page whose publish date has not come or whose expiry date has passed (the site is
-        # built without --buildFuture and --buildExpired), and says nothing. Judged by the day: a publish time
-        # later today is let through, the page is on the site within hours; an expiry date of today is not, the
-        # page is off the site from midnight, or from the time written.
-        key, day = next(((key, site_day(page.front[key])) for key in PUBLISH_KEYS if page.front.get(key) not in NULLS | {None}),
-                        ("", None))
-        if day and day > today:
+        # Hugo leaves out a page whose publish time has not come or whose expiry date has passed (the site is
+        # built without --buildFuture and --buildExpired), and says nothing. A publish time is judged to the
+        # second when the moment of the run is known: a time later today is not built until then. Without it,
+        # by the day. An expiry date is judged by the day: one of today is not let through, the page is off the
+        # site from midnight, or from the time written.
+        key, moment = next(((key, site_moment(page.front[key])) for key in PUBLISH_KEYS
+                            if page.front.get(key) not in NULLS | {None}), ("", None))
+        if not key and "date" not in page.front and "cascade date" not in page.key_lines and not FLOW_CASCADE_DATE.match(page.front.get("cascade", "")):
+            # With none of them set, Hugo takes the date from lastmod, then modified, and publishes on it; a
+            # "date:" key left empty stops that, and so does a date in the page's own cascade (a cascade in braces
+            # is not read: one that names a date key is taken to set it).
+            key, moment = next(((key, site_moment(page.front[key])) for key in PUBLISH_FALLBACK
+                                if page.front.get(key) not in NULLS | {None}), ("", None))
+        if moment and moment.date() > today:
             found.append(Finding("ERROR", "front-matter", page.rel, 1,
-                                 f"{key} 是 {day.isoformat()}，今天才 {today.isoformat()}：Hugo 不构建发布日期还没到的页面，"
+                                 f"{key} 是 {moment.date().isoformat()}，今天才 {today.isoformat()}：Hugo 不构建发布日期还没到的页面，"
                                  "这一页不会出现在站点里（日期写成实际写下的那天）"))
+        elif moment and now is not None and moment > now:
+            found.append(Finding("ERROR", "front-matter", page.rel, 1,
+                                 f"{key} 是本站时间 {moment:%Y-%m-%d %H:%M:%S}，现在才 {now:%Y-%m-%d %H:%M:%S}：Hugo 不构建发布时间还没到的页面，"
+                                 "到那个时间以前这一页都不在站点里（时间写成实际写下的那一刻，或者只写日期）"))
         key, day = next(((key, site_day(page.front[key])) for key in EXPIRY_KEYS if page.front.get(key) not in NULLS | {None}),
                         ("", None))
         if day and day <= today:
@@ -976,7 +1200,12 @@ def from_template(text: str, template: Set[str], close: bool) -> bool:
 
 
 def headings(lines: List[str]) -> Dict[int, Tuple[int, str]]:
-    """position -> (level, title) of each heading: "## title", or a line underlined with === / --- (setext)."""
+    """position -> (level, title) of each heading: "## title", or a line underlined with === / --- (setext).
+
+    A setext heading is read where one line of text stands alone above the rule, at the top level. Goldmark also
+    makes one of a paragraph of several lines, and of text inside a quote or a list item: those are not read, so
+    a link to such a heading's derived anchor gets a reminder it does not deserve.
+    """
     found: Dict[int, Tuple[int, str]] = {}
     for position, line in enumerate(lines):
         head = HEADING.match(line)
@@ -993,8 +1222,17 @@ def check_required(page: Page) -> List[Finding]:
     if not page.rel.startswith(REQUIRED_DIRS) or page.name == "_index.md" or page.name in REQUIRED_EXEMPT:
         return []
     body = list(page.body())
-    lines = [line for _, line in body]
-    heads = headings(lines)
+    written = [line for _, line in body]
+    # What a section says is read without its HTML comments, which the page does not show: one over several lines
+    # is blanked line by line, so every position still points at the line it came from. Where a callout ends is
+    # read from the lines as written.
+    lines = HIDDEN.sub(lambda match: match.group(0) if match.group(1) else re.sub(r"[^\n]", " ", match.group(0)),
+                       "\n".join(written)).split("\n")
+    # A heading, a table or a callout counts only where Hugo renders one: not in an HTML block (a comment over
+    # several lines is one) or an indented code block, and a table only as shown_as_html finds it.
+    shown_tables: List[Tuple[int, List[int]]] = []
+    markdown = {number for number, _, inside in shown_as_html(body, tables=shown_tables) if not inside}
+    heads = headings([line if number in markdown else "" for (number, _), line in zip(body, lines)])
     template = template_lines()
     found = []
 
@@ -1008,7 +1246,7 @@ def check_required(page: Page) -> List[Finding]:
             if not wanted(title):
                 continue
             stop = next((later for later in sorted(heads) if later > position and heads[later][0] <= level), len(lines))
-            first = position + (2 if HEADING.match(lines[position]) is None else 1)       # a setext rule is not content
+            first = position + (2 if HEADING.match(written[position]) is None else 1)       # a setext rule is not content
             spans.append((first, stop))
         return spans
 
@@ -1020,30 +1258,43 @@ def check_required(page: Page) -> List[Finding]:
             line = lines[position]
             head = CALLOUT_HEAD.match(line)
             # A callout title is content once it is a whole sentence: 12 or more letters or digits, not a question.
-            if head and (len(re.findall(r"\w", head.group(1))) < 12 or re.search(r"[?？]\s*$", head.group(1))):
-                continue
+            # The template's own label ("结论先行（风险分级：L2 中风险）") is not part of the count.
+            if head:
+                title = re.sub(r"结论先行|[（(]\s*风险分级[^（）()]*[）)]", "", head.group(1))
+                if len(re.findall(r"\w", title)) < 12 or re.search(r"[?？]\s*$", title):
+                    continue
             if position in heads or TABLE_RULE.match(line) and "|" in line or re.fullmatch(r"\s*<!--.*-->\s*", line):
                 continue
             text = content_text(line)
-            if text and not re.fullmatch(r"\{[^}]*\}", text) and re.search(r"\w", text):
+            # A tag shows nothing by itself: a line of "<br>" alone is not content.
+            if text and not re.fullmatch(r"\{[^}]*\}", text) and re.search(r"\w", re.sub(r"<[^<>]*>", "", text)):
                 said.append(text)
         return said
 
-    def rows_below(rule: int) -> List[str]:
-        """Data rows of the table whose rule line (| --- | --- |) is lines[rule], quote markers removed."""
-        rows = []
-        for line in lines[rule + 1:]:
-            cells = re.sub(r"^\s*(?:>\s*)*", "", line)
-            if "|" not in cells:
-                break
-            if re.search(r"\w", cells):
-                rows.append(cells.strip())
-        return rows
+    at = {number: position for position, (number, _) in enumerate(body)}
+    # (position of the header row, data rows with text, quote markers removed) of each table with such a row.
+    tables = [(at[header], said) for header, rows in shown_tables
+              if (said := [cells.strip() for number in rows
+                           if re.search(r"\w", cells := re.sub(r"^\s*(?:>\s*)*", "", lines[at[number]]))])]
+
+    def opens_quote(position: int, depth: int) -> bool:
+        """Whether the quote line at `position`, `depth` quotes deep, opens its quote block: a quoted line with
+        text above it at that depth or deeper, or a paragraph line that runs on from one, makes it a later line."""
+        above, lazy = body[position][0] - 1, False
+        while above >= page.body_start:
+            inner, level = unquoted(page.lines[above - 1])
+            text = inner.strip()
+            if level and text:
+                return level < depth or lazy and bool(BLOCK_START.match(text))
+            if level and lazy or not level and (not text or BLOCK_START.match(text)):
+                return True
+            lazy = lazy or not level            # a paragraph line: a lazy one, if quoted text stands above it
+            above -= 1
+        return True
 
     doubts = sections(lambda title: "反向质疑" in title)
     evidence = sections(lambda title: bool(re.search(r"证据边界|已实测|已真实运行", title)))
     in_evidence = {position for first, last in evidence for position in range(first, last)}
-    tables = [position for position, line in enumerate(lines) if "|" in line and TABLE_RULE.match(line) and rows_below(position)]
     said = [text for span in doubts for text in content(span)]
     if not doubts:
         fail(page.body_start, "缺「反向质疑」一节（如果思路错了，最可能在哪翻车）")
@@ -1051,7 +1302,7 @@ def check_required(page: Page) -> List[Finding]:
         fail(body[doubts[0][0] - 1][0], "「反向质疑」一节只有标题，没有内容")
     elif template and all(from_template(text, template, close=True) for text in said):
         fail(body[doubts[0][0] - 1][0], "「反向质疑」一节还是模板里的提示语：换成本次未验证的假设、最坏情况和打回信号")
-    evidence_rows = [row for position in tables if position in in_evidence for row in rows_below(position)]
+    evidence_rows = [row for position, rows in tables if position in in_evidence for row in rows]
     if not evidence:
         fail(page.body_start, "缺「证据边界：已实测 vs 仅静态推断」一节")
     elif not evidence_rows:
@@ -1059,11 +1310,43 @@ def check_required(page: Page) -> List[Finding]:
     elif template and all(from_template(row, template, close=False) or re.match(r"\|?\s*示例\s*[：:]", row)
                           for row in evidence_rows):
         fail(body[evidence[0][0] - 1][0], "「证据边界」的表格只有模板里的示例行：写本次真实跑过什么、哪些只是静态推断")
-    # The conclusion comes first: before the first section heading, not somewhere further down.
-    first_section = min(heads, default=len(lines))
-    if not any(re.match(r">\s*\[!IMPORTANT\]", line, re.I) for line in lines[:first_section]):
+    # The conclusion comes first: before the first section heading, not somewhere further down. It has to say
+    # something: a title that is a whole sentence, or a line of text in its quote block.
+    first_section = min(heads, default=len(written))       # an empty body has no lines, though `lines` holds one ""
+    # The marker opens a quote block, also one inside a quote or a list item, and "]" is not followed by ":" (a
+    # link definition) or "(" (a link): what Hugo turns into an alert. A paragraph line under the quote that
+    # opens no block of its own carries its last paragraph on (a lazy line) and is part of the callout.
+    callouts = []
+    for position in range(first_section):
+        rest, depth = unquoted(item_text(lines[position])[0])
+        if not depth or body[position][0] not in markdown or indentation(rest) >= 4 \
+                or not re.match(r"\[!IMPORTANT\](?![:(])", rest.lstrip(" \t"), re.I) or not opens_quote(position, depth):
+            continue
+        end, paragraph = position + 1, True
+        while end < first_section:
+            line = written[end].lstrip()
+            if line.startswith(">"):
+                text = unquoted(line)[0].strip()
+                paragraph = bool(text) and not BLOCK_START.match(text)
+            elif not (paragraph and line and not BLOCK_START.match(line)):
+                break
+            end += 1
+        callouts.append((position, end))
+    concluded = [text for span in callouts for text in content(span)]
+    # A code block inside the callout is shown too. Its lines are no body lines: they stand between the
+    # callout's own, behind the same quote marks.
+    for first, last in callouts:
+        after = body[last][0] if last < len(body) else len(page.lines) + 1
+        concluded += [text for number, line, state in page.walk()
+                      if state == "inside" and body[first][0] < number < after and line.lstrip().startswith(">")
+                      and re.search(r"\w", text := unquoted(line)[0].strip())]
+    if not callouts:
         fail(page.body_start, "第一个小节标题之前没有结论提示块（> [!IMPORTANT]）")
-    if not any(position not in in_evidence for position in tables):
+    elif not concluded:
+        fail(body[callouts[0][0]][0], "结论提示块里没有内容：把本次的结论写进去")
+    elif template and all(from_template(text, template, close=True) for text in concluded):
+        fail(body[callouts[0][0]][0], "结论提示块还是模板里的提示语：换成本次的结论")
+    if not any(position not in in_evidence for position, _ in tables):
         fail(page.body_start, "没有对比表（「证据边界」一节里的那张不算）")
     diagrams = [block for _, info, block in page.fences() if re.match(r"mermaid\b", info, re.I)]
     if not any("".join(block).strip() for block in diagrams):
@@ -1130,6 +1413,32 @@ def first_clause(text: str) -> str:
     return text
 
 
+def without_emphasis(line: str) -> str:
+    """`line` the way its status words read: paired emphasis marks taken off, nested ones too, and struck-out text
+    dropped with what it said (see EMPHASIS, STRUCK). Code spans stay as written, inside emphasis as well:
+    "**#48（`B3_03k`）在途**" reads "#48（`B3_03k`）在途"."""
+    held: List[str] = []
+    pieces: List[str] = []
+    start = 0
+    # The marks are two characters the line does not hold, so text that looks like a mark stays text.
+    free = (chr(code) for code in range(0xE000, 0x110000) if chr(code) not in line)
+    opening, closing = next(free), next(free)
+    for begin, end in code_spans(line):             # each code span waits behind a mark no pattern can pair up
+        pieces += [line[start:begin], "%s%d%s" % (opening, len(held), closing)]
+        held.append(line[begin:end])
+        start = end
+    text = "".join(pieces) + line[start:]
+    while True:
+        plain = text
+        for pattern in EMPHASIS:
+            plain = pattern.sub(r"\1", plain)
+        if plain == text:
+            break
+        text = plain
+    text = STRUCK.sub("", text)
+    return re.sub(opening + r"(\d+)" + closing, lambda mark: held[int(mark.group(1))], text)
+
+
 def pr_claims(line: str) -> List[Tuple[int, str]]:
     """What a line says about each '#N' on it: 'pending', 'merged' or '' (nothing either way).
 
@@ -1138,6 +1447,7 @@ def pr_claims(line: str) -> List[Tuple[int, str]]:
     ("待合并的 #1150"), and a bare list shares the words that follow its last item
     ("#1148、#1151、#1153 只差标签"). A table row that names a single pull request is read whole.
     """
+    line = without_emphasis(line)
     claims: List[Tuple[int, str]] = []
     for segment in SEGMENT.split(line):
         refs = list(PR_REF.finditer(segment))
@@ -1262,10 +1572,10 @@ def heading_ids(page: Page) -> Set[str]:
     """
     ids = set(ANCHOR.findall(page.text))
     counts: Dict[str, int] = {}
-    for _, line in page.body():
-        head = HEADING.match(line)
-        if not head:
-            continue
+    lines = [line for _, line in page.body()]
+    for position, (_, title) in sorted(headings(lines).items()):
+        # A setext heading ("First steps" over "---") carries its {#id} at the end of its text line, as "## " does.
+        head = HEADING.match(lines[position]) or HEADING.match("# " + title.strip())
         written = re.search(r"#([^\s}.#]+)", head.group(3) or "")       # {#id}, {#id .class}: the id is given
         if written:
             ids.add(written.group(1))
@@ -1289,6 +1599,8 @@ class Site:
     drafts: Set[str]                    # hand-written pages marked draft: true
     mirrored_known: bool                # False: the mirrored sections could not be listed, so links into them are not judged
     windowed: Dict[str, str] = field(default_factory=dict)
+    addresses: Dict[str, str] = field(default_factory=dict)     # hand-written page (its path) -> its address
+    aliases: Set[str] = field(default_factory=set)              # addresses that only redirect to a page
 
     def mirrored(self, key: str) -> bool:
         return key.startswith(tuple(f"/{section}/" for section in MIRRORED))
@@ -1304,31 +1616,37 @@ class Site:
         if name in ("llms.txt", "navigation.json"):
             return parent == "/"                # built for the home page only
         if name == "index.md":
-            return parent in self.urls          # every page and section has a Markdown twin
+            # Every page and section has a Markdown twin. An alias has none: Hugo writes only its index.html.
+            return parent in self.urls and parent not in self.aliases
         return parent in (self.sections if name == "index.xml" else self.full_text)
 
 
 def check_links(page: Page, site: Site) -> List[Finding]:
     found = []
-    here = own_url(page.rel)
+    here = site.addresses.get(page.rel) or own_url(page.rel, page.front)
     for number, line in page.body():
         for link in LINK.finditer(re.sub(r"`[^`]*`", "", line)):
             written = link.group(1) if link.group(1) is not None else link.group(2)
             if not written or EXTERNAL.match(written):
                 continue
-            bare = written.split("#")[0].split("?")[0]
+            bare = unquote(written.split("#")[0].split("?")[0])    # "%E4%B8%AD" is what a browser asks for as "中"
             if written.startswith("/"):
                 path = bare
             elif not bare:                      # "#anchor": this page
                 path = here
             else:                               # relative: resolved the way a browser does, against this page's address
                 path = posixpath.normpath(posixpath.join(here, bare)) + ("/" if bare.endswith("/") else "")
-            anchor = written.partition("#")[2]
+            anchor = unquote(written.partition("#")[2])
             key = site_key(path)
             if posixpath.basename(path.lower()) in BUILT_NAMES:
                 if site.built(path) is False:
                     found.append(Finding("ERROR", "link", page.rel, number, f"链接指向站点不会生成的文件：{written}"))
-                elif site_key(posixpath.dirname(path)) in site.windowed and not page.dated:
+                    continue
+                # A file built for a draft page leaves the production build with the page.
+                owner = site_key(posixpath.dirname(path))
+                if owner in site.drafts and not page.draft and owner != here:
+                    found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
+                if owner in site.windowed and not page.dated:
                     found.append(Finding("WARN", "link", page.rel, number, windowed_message(written)))
                 continue
             if key not in site.urls:
@@ -1339,11 +1657,14 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if anchor and key in site.anchors and anchor not in site.anchors[key]:
                 found.append(Finding("WARN", "link", page.rel, number, f"目标页没有这个锚点：{written}"))
             if key in site.drafts and not page.draft and key != here:
-                found.append(Finding("WARN", "link", page.rel, number,
-                                     f"链接指向草稿页 {written}：正式构建（--build）不含草稿，这条链接在那里打不开；目标定稿后去掉它的 draft"))
+                found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
             if key in site.windowed and not page.dated:
                 found.append(Finding("WARN", "link", page.rel, number, windowed_message(written)))
     return found
+
+
+def draft_message(written: str) -> str:
+    return f"链接指向草稿页 {written}：正式构建（--build）不含草稿，这条链接在那里打不开；目标定稿后去掉它的 draft"
 
 
 def windowed_message(written: str) -> str:
@@ -1366,11 +1687,13 @@ def check_fields(page: Page) -> List[Finding]:
     return found
 
 
-def without_indented_code(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str]]:
+def without_indented_code(lines: Iterable[Tuple[int, str]], held: Optional[Dict[int, int]] = None) -> List[Tuple[int, str]]:
     """`lines` without the indented code blocks. Blank lines stay, as "": they are where paragraphs end.
 
     A line is code when it stands four columns or more inside what holds it (the page, a quote, the text of a list
     item) and the line above is not a paragraph it could carry on: a blank line, a heading, a rule, or more code.
+    `held`, when given, is filled with the column at which what holds each kept line starts, by line number
+    (inside its quote: 0, or where the text of the innermost open list item starts).
     """
     kept: List[Tuple[int, str]] = []
     # By quote depth: what the line above was ("blank", "code", "text", or "break" for a heading or a rule), and
@@ -1416,6 +1739,8 @@ def without_indented_code(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, s
                 items.append(width + len(mark.group(1)) + (gap if 1 <= gap <= 4 else 1))
             state[0] = "text"
         kept.append((number, line))
+        if held is not None:
+            held[number] = items[-1] if items else 0
     return kept
 
 
@@ -1433,16 +1758,14 @@ def html_block(text: str, fresh: bool) -> Optional[Tuple[str, bool]]:
     return None
 
 
-def inline_text(text: str) -> str:
-    """`text`, one run of inline text, with everything that is shown as written taken out: code spans are filled
-    with a mark (so what stands after one is still seen to follow text), link targets in angle brackets and
-    link titles with spaces. Line breaks stay where they are.
+def code_spans(text: str) -> List[Tuple[int, int]]:
+    """Where the code spans of one run of inline text stand, each from its first backtick to past its last.
 
     A code span opens at a run of backticks, the first of which a backslash may turn into text, and closes at the
     next run of the same length; a run that nothing closes is text.
     """
     runs = [(match.start(), match.end()) for match in re.finditer(r"`+", text)]
-    out = list(text)
+    spans: List[Tuple[int, int]] = []
     index = 0
     while index < len(runs):
         start, end = runs[index]
@@ -1452,10 +1775,20 @@ def inline_text(text: str) -> str:
         if start == end or closer is None:
             index += 1
             continue
-        for at in range(start, runs[closer][1]):
+        spans.append((start, runs[closer][1]))
+        index = closer + 1
+    return spans
+
+
+def inline_text(text: str) -> str:
+    """`text`, one run of inline text, with everything that is shown as written taken out: code spans (see
+    code_spans) are filled with a mark, so what stands after one is still seen to follow text, link targets in
+    angle brackets and link titles with spaces. Line breaks stay where they are."""
+    out = list(text)
+    for start, end in code_spans(text):
+        for at in range(start, end):
             if out[at] != "\n":
                 out[at] = "·"
-        index = closer + 1
 
     def blank(match) -> str:
         return match.group(1) + " " * (len(match.group(0)) - len(match.group(1)))
@@ -1477,27 +1810,40 @@ def row_cells(row: str) -> Tuple[bool, List[str], bool]:
     return opened, CELL_EDGE.split(row[:-1] if closed else row), closed
 
 
-def table_start(lines: List[str]) -> Optional[Tuple[int, int]]:
+def table_start(lines: List[str], base: Optional[int] = None) -> Optional[Tuple[int, int]]:
     """Where the table in a paragraph starts (the index of its header row) and how many columns it has; None
-    where the paragraph holds no table."""
+    where the paragraph holds no table. A header that opens a list item ("- | a | b |") is read without the
+    item's marker.
+
+    A row of dashes that stands four or more columns inside what holds the paragraph is text, not a delimiter
+    row. `base` is the column at which that holder starts (see without_indented_code); without it the start of
+    the paragraph's own first line stands in. A line left of the holder carries the paragraph on from the margin.
+    """
+    first, column = item_text(unquoted(lines[0])[0])
+    base = max(base, column) if base is not None else column or indentation(first)
     for index in range(1, len(lines)):
-        below = unquoted(lines[index])[0].strip()
-        if DELIMITER_ROW.match(below) and re.search(r"[|:]", below):
+        inner = unquoted(lines[index])[0]
+        below, width = inner.strip(), indentation(inner)
+        if DELIMITER_ROW.match(below) and re.search(r"[|:]", below) and (width - base if width >= base else width) < 4:
             columns = len(row_cells(below)[1])
-            return (index - 1, columns) if len(row_cells(unquoted(lines[index - 1])[0])[1]) <= columns else None
+            header = item_text(unquoted(lines[index - 1])[0])[0]
+            return (index - 1, columns) if len(row_cells(header)[1]) <= columns else None
     return None
 
 
 def row_text(line: str, columns: int) -> str:
     """A table row with what is shown as written taken out of each cell (a code span ends with its cell) and
-    the cells beyond the last column, which are not shown at all, emptied."""
-    inner = unquoted(line)[0]
+    the cells beyond the last column, which are not shown at all, emptied. Quote marks and a list item's marker
+    in front of it are kept as they are."""
+    inner = item_text(unquoted(line)[0])[0]
     opened, cells, closed = row_cells(inner)
     cells = [inline_text(cell) for cell in cells[:columns]] + [" " * len(cell) for cell in cells[columns:]]
     return line[: len(line) - len(inner)] + "|" * opened + "|".join(cells) + "|" * closed
 
 
-def shown_as_html(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str, bool]]:
+def shown_as_html(lines: Iterable[Tuple[int, str]],
+                  dropped: Optional[List[Tuple[int, int, int]]] = None,
+                  tables: Optional[List[Tuple[int, List[int]]]] = None) -> List[Tuple[int, str, bool]]:
     """The lines with everything a browser shows as written, or not at all, taken out: what is left in angle
     brackets is what it reads as an HTML tag. With each line, whether it stands inside an HTML block.
 
@@ -1506,8 +1852,14 @@ def shown_as_html(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str, bool
     targets written in angle brackets, link titles, table cells beyond the last column, HTML comments, and the
     inside of a closed <svg>, <math>, <script> or <style>. Inside an HTML block nothing is taken out but those
     last two: Markdown is not read there.
+
+    With `dropped`, each table row below the delimiter row that has text in cells beyond the last column is
+    added to it as (line number, cells written, columns): the page does not show that text (see dropped_cells).
+    With `tables`, each table the page shows is added to it as (line number of its header row, line numbers of
+    the rows below its delimiter row).
     """
-    kept = without_indented_code(lines)
+    held: Dict[int, int] = {}
+    kept = without_indented_code(lines, held)
     shown: List[Tuple[int, str]] = []
     inside: Set[int] = set()                        # the numbers of the lines of HTML blocks
     block: List[Tuple[int, str]] = []               # the lines of one paragraph: read as one run of text, or as a table
@@ -1517,10 +1869,17 @@ def shown_as_html(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str, bool
     def flush() -> None:
         if block:
             texts = [line for _, line in block]
-            table = table_start(texts)
+            table = table_start(texts, held.get(block[0][0]))
             head = len(texts) if table is None else table[0]
             out = inline_text("\n".join(texts[:head])).split("\n") if head else []
             out += [row_text(line, table[1]) for line in texts[head:]] if table is not None else []
+            if table is not None and dropped is not None:
+                for number, line in block[head + 2:]:
+                    cells = row_cells(item_text(unquoted(line)[0])[0])[1]
+                    if len(cells) > table[1] and any(cell.strip() for cell in cells[table[1]:]):
+                        dropped.append((number, len(cells), table[1]))
+            if table is not None and tables is not None:
+                tables.append((block[head][0], [number for number, _ in block[head + 2:]]))
             shown.extend(zip((number for number, _ in block), out))
             block.clear()
 
@@ -1556,6 +1915,16 @@ def shown_as_html(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str, bool
 
     text = HIDDEN.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), "\n".join(line for _, line in shown))
     return [(number, line, number in inside) for (number, _), line in zip(shown, text.split("\n"))]
+
+
+def dropped_cells(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, int, int]]:
+    """(line number, cells written, columns) of each table row with text in cells beyond its table's last
+    column, which Hugo leaves out of the page. Tables are read the way shown_as_html reads them (it is what
+    finds these rows): not in a fenced or an indented code block, also in a quote or a list item, with or
+    without the outer pipes. `lines` are (number, text) of the lines outside fenced code blocks."""
+    found: List[Tuple[int, int, int]] = []
+    shown_as_html(lines, found)
+    return found
 
 
 def in_a_sentence(before: str) -> bool:
@@ -1631,28 +2000,54 @@ def swallowed_tags(lines: Iterable[Tuple[int, str]]) -> List[Tuple[int, str]]:
 def description_lines(page: Page) -> List[Tuple[int, str]]:
     """(line number, text) of the front matter's description, as it is rendered: the value on the line of the
     key and the lines under it, without the indentation YAML takes off. A block scalar ("|", ">-") may hold blank
-    lines; its header, and a comment after a plain or a quoted value, are no part of the text."""
-    found: List[Tuple[int, str]] = []
+    lines; its header, and a comment after a plain or a quoted value, are no part of the text.
+
+    The key is the one read_front_matter found at the top level, in any case and quoted or not: a line that
+    merely looks like it inside another key's value is not it. A list or a map is no text, and an alias is read
+    as the value its anchor marks, on the line of the key.
+    """
+    start = page.key_lines.get("description")
+    pair = KEY.match(page.lines[start - 1]) if start else None
+    if not pair:
+        return []
+    value = PROPERTIES.sub("", (pair.group("value") or "").strip(), count=1)
+    if value[:1] in ("[", "{"):
+        return []
+    if re.fullmatch(r"\*[^\s,\[\]{}]+(?:\s+#.*)?", value):
+        return [(start, page.front.get("description", ""))]
+    # A comment ends a plain value, on its first line or on a line it runs on to, and a quoted value ends at its
+    # closing quote: what follows either is no part of the text. In a block scalar a "#" is text.
+    kind = "block" if BLOCK_HEADER.fullmatch(value) else "quoted" if value[:1] in ("'", '"') else "plain"
+    quoted = value                  # a quoted value so far, to find its closing quote over the lines
+    done = False                    # the value has ended: the lines below are no text of it
+    if kind == "block":
+        value = ""
+    elif kind == "quoted":
+        end = quote_end(value)
+        value, done = (value[: end + 1], True) if end > 0 else (value, False)
+    else:
+        cut = re.split(r"\s+#", " " + value, maxsplit=1)
+        value, done = cut[0], len(cut) > 1 and bool(cut[0].strip())
+    found = [(start, value)]
     margin: Optional[int] = None
-    for number in range(2, page.body_start - 1):
+    for number in range(start + 1, page.body_start - 1):
         line = page.lines[number - 1]
-        if found:
-            if line.strip() and line[:1] not in (" ", "\t"):
-                break
-            indent = len(line) - len(line.lstrip(" \t"))
-            if margin is None and line.strip():
-                margin = indent
-            found.append((number, line[min(margin or 0, indent):]))
-        elif re.match(r"description[ \t]*:", line):
-            value = line.split(":", 1)[1].strip()
-            if BLOCK_HEADER.fullmatch(value):
-                value = ""
-            elif value[:1] in ("'", '"'):
-                end = quote_end(value)
-                value = value[: end + 1] if end > 0 else value
-            else:
-                value = re.split(r"\s+#", " " + value, maxsplit=1)[0]
-            found.append((number, value))
+        if done or line.strip() and line[:1] not in (" ", "\t"):
+            break
+        if kind == "plain" and line.lstrip(" \t").startswith("#"):
+            break
+        if kind == "plain":
+            cut = re.split(r"\s+#", line, maxsplit=1)
+            line, done = cut[0], len(cut) > 1
+        elif kind == "quoted":
+            quoted += "\n" + line
+            end = quote_end(quoted)
+            if end > 0:
+                line, done = line[: len(line) - (len(quoted) - end - 1)], True
+        indent = len(line) - len(line.lstrip(" \t"))
+        if margin is None and line.strip():
+            margin = indent
+        found.append((number, line[min(margin or 0, indent):]))
     return found
 
 
@@ -1703,33 +2098,38 @@ def run(pages: Optional[List[Page]] = None, facts: Optional[Facts] = None) -> Li
                 facts.mtimes[page.rel] = (CONTENT / page.rel).stat().st_mtime
             except OSError:
                 pass
-    own = {own_url(page.rel) for page in pages} | {"/"} | {page_url(rel) for rel in GENERATED_PAGES}
+    address, also = site_addresses(pages)
+    own = set(address.values()) | {"/"} | {page_url(rel) for rel in GENERATED_PAGES}
+    redirects = {url for page in pages for url in also[page.rel]} - own
+    own |= redirects
     statics = {"/" + path.relative_to(STATIC).as_posix().lower() for path in STATIC.rglob("*") if path.is_file()} \
         if STATIC.is_dir() else set()
     home = {"/"}
     site = Site(
         urls=own | statics | (facts.known_urls or set()),
-        anchors={own_url(page.rel): heading_ids(page) for page in pages},
-        sections={own_url(page.rel) for page in pages if page.name == "_index.md"} - home | facts.mirrored_sections,
-        full_text={own_url(page.rel) for page in pages
+        anchors={address[page.rel]: heading_ids(page) for page in pages},
+        sections={address[page.rel] for page in pages if page.name == "_index.md"} - home | facts.mirrored_sections,
+        full_text={address[page.rel] for page in pages
                    if page.name == "_index.md" and "LLMSFULL" in page.front.get("outputs", "")} | facts.full_text,
-        drafts={own_url(page.rel) for page in pages if page.draft},
+        drafts={url for page in pages if page.draft for url in {address[page.rel]} | also[page.rel]},
         mirrored_known=facts.known_urls is not None,
         windowed=facts.windowed,
+        addresses=address,
+        aliases=redirects,
     )
     found: List[Finding] = []
     for page in pages:
-        found += check_front_matter(page, facts.today)
-        found += check_status(page, site.urls, facts)
-        found += check_required(page)
-        found += check_pending_prs(page, facts)
-        found += check_commits(page, facts)
-        found += check_draft_age(page, facts)
-        found += check_links(page, site)
-        found += check_fields(page)
-        found += check_raw_html(page)
-        found += check_fences(page)
-        found += check_redline(page)
+        for check, arguments in ((check_front_matter, (facts.today, facts.now)), (check_status, (site.urls, facts)),
+                                 (check_required, ()), (check_pending_prs, (facts,)), (check_commits, (facts,)),
+                                 (check_draft_age, (facts,)), (check_links, (site,)), (check_fields, ()),
+                                 (check_raw_html, ()), (check_fences, ()), (check_redline, ())):
+            # A check that breaks on one page must neither stop the lint nor let that page pass unchecked.
+            try:
+                found += check(page, *arguments)
+            except Exception as error:      # noqa: BLE001 - any slip of the lint itself is reported, not raised
+                found.append(Finding("ERROR", "lint", page.rel, 1,
+                                     f"检查 {check.__name__} 在这一页出错（{type(error).__name__}），这一项没有查完："
+                                     "其余检查照常进行；请把这一页和这条报错交给维护 scripts/check-devlog.py 的人"))
     return sorted(dict.fromkeys(found), key=lambda item: (item.path, item.line, item.check, item.message))
 
 

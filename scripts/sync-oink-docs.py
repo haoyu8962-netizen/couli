@@ -1427,46 +1427,15 @@ def transform_body(
     return improve_readability(linked, opts)
 
 
-def check_table_column_mismatches(source_rel: str, raw_text: str) -> List[str]:
-    """Detect Markdown table rows whose column count exceeds the table header (P1-08)."""
-    issues: List[str] = []
-    lines = raw_text.splitlines()
-    fence: Optional[str] = None
-    header_cols: Optional[int] = None
+def check_table_column_mismatches(source_rel: str, raw_text: str, lint: object) -> List[str]:
+    """Table rows with text in cells beyond the header's columns, which Hugo leaves out of the page (P1-08).
 
-    def _count_cols(row: str) -> int:
-        s = row.strip()
-        if s.startswith("|"):
-            s = s[1:]
-        if s.endswith("|"):
-            s = s[:-1]
-        # Count unescaped pipes
-        return len(re.split(r"(?<!\\)\|", s))
-
-    for lineno, line in enumerate(lines, start=1):
-        stripped = line.strip()
-        if fence is None:
-            fence = fence_marker(stripped)
-            if fence:
-                header_cols = None
-                continue
-        else:
-            if closes_fence(stripped, fence):
-                fence = None
-            continue
-
-        if stripped.startswith("|") and "|" in stripped[1:]:
-            cols = _count_cols(stripped)
-            if header_cols is None:
-                # Check if next line is separator row
-                if lineno < len(lines) and re.match(r"^\|[\s:|-]+\|?$", lines[lineno].strip()):
-                    header_cols = cols
-            else:
-                if not re.match(r"^\|[\s:|-]+\|?$", stripped) and cols > header_cols:
-                    issues.append(f"{source_rel}:{lineno} 表格列数({cols})超出表头({header_cols})")
-        else:
-            header_cols = None
-    return issues
+    The reading is check-devlog.py's (`lint`): tables are found the way it finds them for the hand-written pages,
+    so a code block is no table and a table without outer pipes, in a quote or in a list item, is one.
+    """
+    page = lint.parse_page(source_rel, raw_text)
+    return [f"{source_rel}:{number} 表格列数({cells})超出表头({columns})"
+            for number, cells, columns in lint.dropped_cells(page.body())]
 
 
 def check_swallowed_tags(source_rel: str, raw_text: str, lint: object) -> List[str]:
@@ -1718,7 +1687,7 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
         lint = load_sibling("check_devlog", "check-devlog.py")
     except Exception as exc:        # the mirror still syncs; a check that could not run is said out loud
         lint = None
-        notes.append(f"{WARN_PREFIX}没能检查源文件里会被浏览器当成 HTML 标签的文字（check-devlog.py 载入失败：{type(exc).__name__}）")
+        notes.append(f"{WARN_PREFIX}没能检查源文件里会被浏览器当成 HTML 标签的文字，也没能检查表格里多出表头、页面上不显示的格子（check-devlog.py 载入失败：{type(exc).__name__}）")
 
     for target_rel, meta in synthetic_sections.items():
         if target_rel in seen_targets:
@@ -1732,8 +1701,8 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
     for spec in specs:
         src_path = REPO_ROOT / spec.source_rel
         raw = src_path.read_text(encoding="utf-8")
-        notes.extend(check_table_column_mismatches(spec.source_rel, raw))
         if lint is not None:
+            notes.extend(check_table_column_mismatches(spec.source_rel, raw, lint))
             notes.extend(check_swallowed_tags(spec.source_rel, raw, lint))
         title, raw_body = extract_title_and_body(raw, fallback_title=src_path.stem)
         body = transform_body(raw_body, spec.source_rel, source_to_url, opts, referenced_assets)

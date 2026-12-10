@@ -6,7 +6,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -87,6 +87,139 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(lint.page_url("_index.md"), "/")
 
 
+class BodyReadingTests(unittest.TestCase):
+    """How page bodies and addresses are read, compared with what hugo v0.171 builds (site/hugo.yml markup)."""
+
+    def required(self, text: str):
+        return [item.message for item in lint.check_required(page("devlog/reports/20261210-x.md", text))]
+
+    def test_empty_body_gets_the_missing_blocks(self) -> None:
+        front = "---\ntitle: t\ndescription: d\ndate: 2026-12-10\ndoc_status: 现行\n---"
+        for text in (front, front + "\n", front + "\n```mermaid\nflowchart TD\n", ""):
+            messages = self.required(text)
+            self.assertTrue(any("没有结论提示块" in message for message in messages), text)
+            self.assertTrue(any("缺「反向质疑」一节" in message for message in messages), text)
+
+    def test_text_that_looks_like_a_placeholder_stays_text(self) -> None:
+        self.assertEqual(lint.without_emphasis("#48 在途 \x000\x01"), "#48 在途 \x000\x01")
+        self.assertEqual(lint.without_emphasis("`a` \x000\x01 **x** \ue0000\ue001"), "`a` \x000\x01 x \ue0000\ue001")
+        found = lint.run([page("devlog/notes/x.md", "---\ntitle: t\ndescription: d\n---\n#48 在途。\x000\x01\n")], facts())
+        self.assertTrue(any("#48" in item.message for item in found))
+
+    # The pieces of GOOD_REPORT that the next tests swap for other forms.
+    CALLOUT = "> [!IMPORTANT] 结论先行（风险分级：L1）\n> 没有新增待拍板项。\n"
+    COMPARE = "| 维度 | 推荐 | 备选 |\n| --- | --- | --- |\n| 路径 | 甲 | 乙 |\n{.wide}\n"
+    EVIDENCE = "| 验证项 | 已实测 | 仅推断 |\n| --- | --- | --- |\n| 构建 | 跑过 | 无 |\n"
+    DOUBT = "## 反向质疑：如果思路错了，最可能在哪翻车？ {#devil-advocate}\n"
+
+    def test_tables_count_only_where_hugo_renders_one(self) -> None:
+        broken = {"blank line before the delimiter row": "| 项 | 已实测 |\n\n| --- | --- |\n| a | b |\n",
+                  "more header cells than the delimiter row": "| 项 | 已实测 | 推断 |\n| --- | --- |\n| a | b |\n",
+                  "no header row": "| --- | --- |\n| a | b |\n",
+                  "indented code": "    | 项 | 已实测 |\n    | --- | --- |\n    | a | b |\n",
+                  "inside an HTML block": "<details><summary>展开</summary>\n| 项 | 已实测 |\n| --- | --- |\n| a | b |\n</details>\n",
+                  "inside a comment": "<!--\n| 项 | 已实测 |\n| --- | --- |\n| a | b |\n-->\n"}
+        for name, table in broken.items():
+            self.assertIn("「证据边界」一节没有表格：要一张分开「已真实运行」与「仅静态推断」的表，至少一行",
+                          self.required(GOOD_REPORT.replace(self.EVIDENCE, table)), name)
+            self.assertIn("没有对比表（「证据边界」一节里的那张不算）", self.required(GOOD_REPORT.replace(self.COMPARE, table)), name)
+        shown = {"in a quote": "> | 项 | 已实测 |\n> | --- | --- |\n> | 构建 | 跑过 |\n",
+                 "without outer pipes": "项 | 已实测\n--- | ---\n构建 | 跑过\n",
+                 "in a list item": "- | 项 | 已实测 |\n  | --- | --- |\n  | 构建 | 跑过 |\n",
+                 "a row without pipes": "| 项 | 已实测 |\n| --- | --- |\n构建跑过\n",
+                 "under an HTML block that a blank line ends": "<details><summary>展开</summary>\n\n| 项 | 已实测 |\n| --- | --- |\n"
+                                                                "| 构建 | 跑过 |\n\n</details>\n"}
+        for name, table in shown.items():
+            self.assertEqual(self.required(GOOD_REPORT.replace(self.EVIDENCE, table)), [], name)
+
+    def test_headings_hugo_does_not_render_are_no_sections(self) -> None:
+        for hidden in ("<!--\n## 反向质疑\n-->\n", "<details>\n## 反向质疑\n</details>\n", "    ## 反向质疑\n",
+                       "<div>\n反向质疑\n---\n</div>\n"):
+            self.assertIn("缺「反向质疑」一节（如果思路错了，最可能在哪翻车）",
+                          self.required(GOOD_REPORT.replace(self.DOUBT, hidden)), hidden)
+
+    def test_headings_indented_up_to_three_spaces(self) -> None:
+        for shown in (" ## 反向质疑\n", "   ## 反向质疑 {#devil-advocate}\n"):
+            self.assertEqual(self.required(GOOD_REPORT.replace(self.DOUBT, shown)), [], shown)
+        text = "---\ntitle: t\n---\n ## 反向质疑\n\n文字\n\n   ## 三格\n\n    ## 代码\n"
+        self.assertEqual(lint.heading_ids(page("devlog/notes/x.md", text)), {"反向质疑", "三格"})
+
+    def test_conclusion_callout_where_hugo_renders_an_alert(self) -> None:
+        text = "本次把首单链路的三个缺口全部补齐，无新增待拍板项。"
+        alert = {"a lazy line": f"> [!IMPORTANT] 结论\n{text}\n",
+                 "indented one space": f" > [!IMPORTANT] 结论\n > {text}\n",
+                 "indented three spaces": f"   > [!IMPORTANT] 结论\n   > {text}\n",
+                 "in a list item": f"- > [!IMPORTANT] 结论\n  > {text}\n",
+                 "in a quote": f"> 先说一句\n> > [!IMPORTANT] 结论\n> > {text}\n",
+                 "after an empty quote line": f">\n> [!IMPORTANT] 结论\n> {text}\n",
+                 "after a paragraph": f"一句话\n> [!IMPORTANT] 结论\n> {text}\n"}
+        for name, callout in alert.items():
+            self.assertEqual(self.required(GOOD_REPORT.replace(self.CALLOUT, callout)), [], name)
+        none = {"on a later line of the quote": f"> 先说一句\n> [!IMPORTANT] 结论\n> {text}\n",
+                "after another callout": f"> [!NOTE] 说明\n>\n> [!IMPORTANT] 结论\n> {text}\n",
+                "after a lazy line": f"> 先说\n一句\n> [!IMPORTANT] 结论\n> {text}\n",
+                "a link definition": f"> [!IMPORTANT]: 结论\n> {text}\n",
+                "a link": f"> [!IMPORTANT](x) 结论\n> {text}\n",
+                "inside an HTML block": f"<details>\n> [!IMPORTANT] 结论\n> {text}\n</details>\n",
+                "inside a comment": f"<!--\n> [!IMPORTANT] 结论\n> {text}\n-->\n",
+                "indented code": f"    > [!IMPORTANT] 结论\n    > {text}\n",
+                "code inside the quote": f">     [!IMPORTANT] 结论\n> {text}\n"}
+        for name, callout in none.items():
+            self.assertIn("第一个小节标题之前没有结论提示块（> [!IMPORTANT]）",
+                          self.required(GOOD_REPORT.replace(self.CALLOUT, callout)), name)
+        self.assertIn("结论提示块里没有内容：把本次的结论写进去",
+                      self.required(GOOD_REPORT.replace(self.CALLOUT, f"> [!IMPORTANT] 结论\n# {text}\n")))
+
+    def test_strike_through_as_goldmark_reads_it(self) -> None:
+        self.assertEqual(lint.pr_claims("#48 ~~已合并~~ 仍在途"), [(48, "pending")])
+        for shown in ("#48 ~~~在途~~~", "#48 \\~~在途~~", "#48 ~~在途\\~~", "#48 \\~在途~", "#48 ~~ 在途~~"):
+            self.assertIn("在途", lint.without_emphasis(shown), shown)
+        # only pairs of two tildes are followed. A lone tilde is a range far more often than a mark: read as one,
+        # it took the visible text up to the next pair with it (Hugo 0.171 strikes only 已合并 in each of these)
+        for line in ("#48 预计 1~2 天，~~已合并~~ 仍在途", "#48 1~2 天后~~已合并~~，仍在途"):
+            self.assertEqual(lint.pr_claims(line), [(48, "pending")], line)
+        self.assertEqual(lint.without_emphasis("#48 耗时 3~5 天；~~已合并~~，仍在途"), "#48 耗时 3~5 天；，仍在途")
+        for kept in ("预计 1~2 天，约 3~5 人", "#48 ~已合并~ 仍在途", "#48 ~已合并~~ 在途"):
+            self.assertEqual(lint.without_emphasis(kept), kept)        # struck on the site, read here: a known limit
+        # a span opened by two tildes is closed only by two: a range like 1~2 inside it is struck with it
+        self.assertEqual(lint.without_emphasis("~~ab~cd~~"), "")
+        self.assertEqual(lint.pr_claims("#48 ~~预计 1~2 天，仍在途。~~ 已合并"), [(48, "merged")])
+        self.assertEqual(lint.pr_claims("#48 ~~约 1~2 天内已合并，~~ 仍在途"), [(48, "pending")])
+
+    def lint_links(self, body: str, *rels: str):
+        pages = [page(rel, "---\ntitle: t\n---\n正文\n") for rel in ("devlog/_index.md", "devlog/notes/_index.md") + rels]
+        pages.append(page("devlog/notes/link.md", "---\ntitle: t\n---\n" + body))
+        return [item.message for item in checks(lint.run(pages, facts()), "link")]
+
+    def test_a_leaf_bundle_is_served_at_its_folder(self) -> None:
+        self.assertEqual(lint.page_url("devlog/notes/f/index.md"), "/devlog/notes/f/")
+        self.assertEqual(self.lint_links("[a](/devlog/notes/f/) [b](/devlog/notes/f/index.md) [c](../f/)\n",
+                                         "devlog/notes/f/index.md"), [])
+        section = page("devlog/field/_index.md", "---\ntitle: t\nslug: field-notes\n---\n")
+        bundle = page("devlog/field/h/index.md", "---\ntitle: t\nslug: hh\naliases: [h-old]\n---\n")
+        addresses, others = lint.site_addresses([section, bundle])
+        self.assertEqual(addresses[bundle.rel], "/devlog/field-notes/hh/")
+        self.assertEqual(others[bundle.rel], {"/devlog/field-notes/h-old/"})
+
+    def test_spaces_in_a_file_name_become_hyphens(self) -> None:
+        self.assertEqual(lint.page_url("devlog/notes/中文 页.md"), "/devlog/notes/中文-页/")
+        self.assertEqual(lint.page_url("devlog/notes/A  B.md"), "/devlog/notes/a--b/")
+        self.assertEqual(lint.page_url("devlog/dir sp/k.md"), "/devlog/dir-sp/k/")
+        self.assertEqual(self.lint_links("[a](/devlog/notes/中文-页/) [b](../a-b/)\n", "devlog/notes/中文 页.md",
+                                         "devlog/notes/A B.md"), [])
+        self.assertEqual(lint.own_url("devlog/notes/esc.md", {"slug": "../escape"}), "/devlog/escape/")
+
+    def test_percent_encoded_links_are_decoded(self) -> None:
+        text = "[a](/devlog/notes/%E4%B8%AD%E6%96%87/) [b](/devlog/notes/%61/) [c](../%61/)\n"
+        self.assertEqual(self.lint_links(text, "devlog/notes/中文.md", "devlog/notes/a.md"), [])
+        anchored = page("devlog/notes/a.md", "---\ntitle: t\n---\n## 反向质疑\n")
+        pages = [page("devlog/_index.md", "---\ntitle: t\n---\n"), page("devlog/notes/_index.md", "---\ntitle: t\n---\n"),
+                 anchored, page("devlog/notes/link.md", "---\ntitle: t\n---\n[c](../a/#%E5%8F%8D%E5%90%91%E8%B4%A8%E7%96%91)"
+                                                        " [d](../a/#%E6%B2%A1%E6%9C%89)\n")]
+        self.assertEqual([item.message for item in checks(lint.run(pages, facts()), "link")],
+                         ["目标页没有这个锚点：../a/#%E6%B2%A1%E6%9C%89"])
+
+
 class RunTests(unittest.TestCase):
     def run_pages(self, *pages, **over):
         return lint.run(list(pages), facts(**over))
@@ -102,6 +235,38 @@ class RunTests(unittest.TestCase):
         self.assertTrue(any("2026-12-04" in text and "2026-12-03" in text for text in messages))
         missing = self.run_pages(page("devlog/notes/20261203-y.md", "---\ntitle: t\ndescription: d\ndoc_status: 快照\n---\n"))
         self.assertTrue(any("缺 date" in item.message for item in checks(missing, "front-matter")))
+
+    def test_top_level_keys_that_differ_only_in_case_are_one_key(self) -> None:
+        def front(text: str):
+            found = self.run_pages(page("context/a.md", f"---\ntitle: t\n{text}---\n正文\n"))
+            return [(item.level, item.line, item.message.split("：")[0]) for item in checks(found, "front-matter")]
+
+        # hugo v0.171.0 builds the page and shows one of the two values, not always the later one
+        self.assertEqual(front("description: 一\nDescription: 二\n"), [("WARN", 4, "键 Description 和第 3 行的 description 只差大小写")])
+        self.assertEqual(front("Description: 一\nweight: 1\n\"description\": 二\n"),
+                         [("WARN", 5, "键 description 和第 3 行的 Description 只差大小写")])
+        # the same spelling twice stays an error, and nested keys are left to Hugo
+        self.assertEqual(front("description: 一\ndescription: 二\n"), [("ERROR", 4, "键 description 写了两次（第 3 行已有）")])
+        self.assertEqual(front("description: 一\nparams:\n  Owner: a\n  owner: b\n"), [])
+
+    def test_the_file_name_date_is_the_day_the_page_shows(self) -> None:
+        def dated(name: str, value: str):
+            found = self.run_pages(page(f"devlog/notes/{name}", f"---\ntitle: t\ndescription: d\ndoc_status: 快照\ndate: {value}\n---\n正文\n"),
+                                   today=date(2099, 1, 1))
+            return [item.message for item in checks(found, "front-matter") if "文件名" in item.message]
+
+        self.assertEqual(dated("20261211-y.md", "2026-12-11"), [])
+        self.assertEqual(dated("20261211-y.md", "2026-12-11T09:00:00+08:00"), [])
+        # The theme prints the date in the zone it was written in: the calendar day as written is the one shown,
+        # whatever day it is on the site's clock (Hugo 0.171: "2026-12-10T23:30:00Z" shows 2026-12-10).
+        self.assertEqual(dated("20261210-y.md", "2026-12-10T16:30:00Z"), [])          # 00:30 on the 11th, site time
+        self.assertEqual(dated("20261211-y.md", "2026-12-11T01:00:00+09:00"), [])     # the 10th, site time
+        self.assertEqual(dated("20261210-y.md", "2026-12-10 23:30:00 +0000"), [])
+        self.assertEqual(dated("20261210-y.md", "2026-12-10T23:30:00"), [])
+        self.assertEqual(dated("20261211-y.md", "2026-12-10T16:30:00Z"), ["date 写的是 2026-12-10，文件名是 2026-12-11"])
+        self.assertEqual(dated("20261209-y.md", "2026-12-09T20:00:00-08:00"), [])
+        self.assertEqual(dated("20261210-y.md", "2026-12-11"), ["date 写的是 2026-12-11，文件名是 2026-12-10"])
+        self.assertEqual(dated("20261210-y.md", "12/10/2026"), ["date 写的是 12/10/2026，文件名是 2026-12-10"])
 
     def test_dated_page_must_declare_status(self) -> None:
         text = GOOD_REPORT.replace("doc_status: 现行\n", "")
@@ -593,7 +758,7 @@ class RunTests(unittest.TestCase):
         self.assertEqual(left_out("date: 2026-12-11 01:00:00 +0900\n"), ["date 是 2026-12-11，今天才 2026-12-10"])
         for front in ("date: 2026-12-10\n", "date: 2026-12-10T23:59:59\n", "date: 2026-12-11T01:00:00+12:00\n",
                       "date: 2026-12-11T07:00:00Z\npublishDate: 2026-12-01\n", "date: 2027-01-01\npublishDate: 2026-12-01\n",
-                      "lastmod: 2027-01-01\n", "date: ~\n", ""):
+                      "date: 2026-12-01\nlastmod: 2027-01-01\n", "date: ~\nlastmod: 2027-01-01\n", "date: ~\n", ""):
             self.assertEqual(left_out(front), [], front)
         # the expiry date has passed
         self.assertEqual(left_out("expiryDate: 2026-12-09\n"), ["expirydate 是 2026-12-09，已经过了"])
@@ -608,6 +773,78 @@ class RunTests(unittest.TestCase):
         # the clock the days are read on is the one the site is built with
         self.assertIn("timeZone: Asia/Shanghai", (lint.REPO_ROOT / "site" / "hugo.yml").read_text(encoding="utf-8"))
         self.assertEqual(lint.SITE_ZONE.utcoffset(None).total_seconds(), 8 * 3600)
+
+    def test_publish_times_are_judged_to_the_second_and_no_date_stops_the_lint(self) -> None:
+        now = datetime(2026, 12, 11, 4, 0, 0, tzinfo=lint.SITE_ZONE)
+
+        def errors(front: str, **clock):
+            parsed = page("context/a.md", f"---\ntitle: t\ndescription: d\n{front}---\n正文\n")
+            return [item.message for item in lint.check_front_matter(parsed, **clock) if item.level == "ERROR"]
+
+        # values that once raised: an offset beyond what any place uses, and years the conversion runs off
+        for value in ("2026-12-11T00:00:00+24:00", "9999-12-31T23:59:59-12:00", "0001-01-01T00:00:00+14:00",
+                      "2026-12-11T00:00:00+14:30", "2026-12-11T00:00:00+08:60"):
+            for clock in ({"today": now.date(), "now": now}, {"today": now.date()}):
+                got = errors(f"publishDate: {value}\n", **clock)
+                if value.startswith(("9999", "0001")):
+                    self.assertEqual(len(got), 1 if value.startswith("9999") else 0, (value, got))
+                else:
+                    self.assertEqual(len(got), 1, (value, got))
+                    self.assertIn("日期写法", got[0], value)
+            self.assertEqual(len(errors(f"expiryDate: {value}\n", today=now.date(), now=now)),
+                             0 if value.startswith("9999") else 1, value)
+        self.assertIsNotNone(lint.site_moment("9999-12-31T23:59:59-12:00"))     # the wall-clock time as written
+        # the offsets places in the world use are taken; one past them is refused
+        for value, wrong in (("+14:00", False), ("-12:00", False), ("-14:00", False), ("+0545", False),
+                             ("+14:30", True), ("+08:60", True), ("+15:00", True), ("+24:00", True)):
+            got = self.front_errors(f"date: 2026-12-10T10:00:00{value}\n")
+            self.assertEqual(len(got), 1 if wrong else 0, (value, got))
+        # later today: not built until then, so an error when the moment of the run is known
+        got = errors("publishDate: 2026-12-11T23:59:59+08:00\n", today=now.date(), now=now)
+        self.assertEqual([message.split("：")[0] for message in got],
+                         ["publishdate 是本站时间 2026-12-11 23:59:59，现在才 2026-12-11 04:00:00"])
+        self.assertEqual(len(errors("publishDate: 2026-12-11T04:01:00+08:00\n", today=now.date(), now=now)), 1)
+        self.assertEqual(errors("publishDate: 2026-12-11T03:59:00+08:00\n", today=now.date(), now=now), [])
+        # to the fraction of a second, as Hugo does (hugo --clock, 2026-12-11)
+        self.assertEqual(len(errors("publishDate: 2026-12-11T04:00:00.5+08:00\n", today=now.date(), now=now)), 1)
+        self.assertEqual(errors("publishDate: 2026-12-11T03:59:59.999+08:00\n", today=now.date(), now=now), [])
+        self.assertEqual(errors("publishDate: 2026-12-11T04:00:00.000+08:00\n", today=now.date(), now=now), [])
+        self.assertEqual(len(errors("date: 2026-12-10T20:01:00Z\n", today=now.date(), now=now)), 1)     # 04:01 site time
+        self.assertEqual(errors("date: 2026-12-11\n", today=now.date(), now=now), [])       # midnight has passed
+        self.assertEqual([message.split("：")[0] for message in errors("date: 2026-12-12\n", today=now.date(), now=now)],
+                         ["date 是 2026-12-12，今天才 2026-12-11"])
+        self.assertEqual(len(errors("publishDate: 2026-12-11T04:01:00+08:00\n", now=now)), 1)      # the day follows now
+        # with the day alone it is still judged by the day
+        self.assertEqual(errors("publishDate: 2026-12-11T04:01:00+08:00\n", today=now.date()), [])
+        self.assertEqual(errors("publishDate: 2026-12-11T03:59:00+08:00\n", today=now.date()), [])
+        self.assertEqual(errors("date: 2026-12-11\n", today=now.date()), [])
+        self.assertEqual(len(errors("date: 2026-12-12\n", today=now.date())), 1)
+        # the expiry date stays judged by the day, today counting as expired
+        self.assertEqual(len(errors("expiryDate: 2026-12-11T23:00:00+08:00\n", today=now.date(), now=now)), 1)
+        # run() passes the moment along, and gather_facts reads one clock for both
+        found = lint.run([page("context/a.md", "---\ntitle: t\ndescription: d\npublishDate: 2026-12-11T04:01:00+08:00\n---\n")],
+                         facts(today=now.date(), now=now))
+        self.assertEqual(len([item for item in checks(found, "front-matter") if item.level == "ERROR"]), 1)
+
+    def test_flow_brackets_close_with_their_own_kind(self) -> None:
+        wrong = "方括号和花括号对不上：用哪种括号开头，就要用同一种括号闭合；括号本身是文字时，给那一项加引号"
+        for extra, line in (("keywords: [one, two}\n", 4), ("x: {a: 1]\n", 4), ("x: [one, [two}]\n", 4),
+                            ("x: {a: [1, 2}}\n", 4), ("x: [one,\n  two}\n", 5),
+                            # hugo v0.171.0 stops on these as well (run on 2026-12-11)
+                            ('x: ["a"}, b]\n', 4), ("x: [[a]}, b]\n", 4), ("x: {a: ], b: 1}\n", 4),
+                            ("x: [a, {b: 1], c}]\n", 4), ("x: {a: [1, 2]]}\n", 4),
+                            # it builds these with the bracket as text; the lint asks for quotes all the same
+                            ("x: [a, b}, c]\n", 4), ("x: {a: 1], b: 2}\n", 4),
+                            # one slip, one message: what is left of the value is not read as lines of its own
+                            ("x: [one,\n  two}\n  ]\nweight: 1\n", 5)):
+            self.assertEqual(self.front_errors(extra), [(line, wrong)], extra)
+        for extra in ("x: [one, two]\n", "x: {a: 1}\n", "x: [a, {b: 1}]\n", 'x: ["]", b]\n', "x: [']', '}']\n",
+                      "x: [one,\n  two]\n", "x: {a: '[', b: \"{\"}\n", 'x: [a, "b}", c]\n',
+                      # a comment inside a value that runs over lines is no part of it, brackets and all
+                      "x: [a,   # one [\n  b]\n", "x: [a,   # one }\n  b]\n", "x: [a,\n  # whole line ]\n  b]\n",
+                      "x: [a, b]   # ok }\n", "x: [a#b, c]\n"):
+            self.assertEqual(self.front_errors(extra), [], extra)
+        self.assertEqual(self.front_errors("x: [a, #b]\n"), [(4, "方括号或花括号没有闭合")])     # the comment took the bracket
 
     def test_keys_are_written_plainly(self) -> None:
         # a top-level line is `key: value` with a plain or quoted key. The rest of what YAML allows in front of
@@ -728,7 +965,9 @@ class RunTests(unittest.TestCase):
                 "> [!WARNING] 防认知投降强制自问（严禁留空或只写「暂无风险」）\n> 1. **未验证假设**：依赖了哪些前提？\n\n"
                 "## 证据边界：已实测 vs 仅静态推断 {#evidence-split}\n\n| 验证项 | 已实测 | 仅推断 |\n| --- | --- | --- |\n"
                 "| 示例：核心接口与构建 | 记录命令 | 标出分支 |\n")
-        copied = stub.replace("---\ntitle: 模板\n---\n", "---\ntitle: t\ndescription: d\ndate: 2026-12-02\ndoc_status: 现行\n---\n")
+        # The conclusion is written; the two sections below are the template's (its conclusion is checked further on).
+        copied = stub.replace("---\ntitle: 模板\n---\n", "---\ntitle: t\ndescription: d\ndate: 2026-12-02\ndoc_status: 现行\n---\n") \
+            .replace("> 写结论。", "> 回调格式未经真机验证，暂不放行。")
         saved = lint.TEMPLATE
         try:
             with tempfile.TemporaryDirectory() as tmp:
@@ -754,6 +993,11 @@ class RunTests(unittest.TestCase):
                 # ... and so is an answer written into the prompt's own sentence
                 worded = answered.replace("> 1. **未验证假设**：依赖了哪些前提？缺真机回归。", "> 1. **未验证假设**：依赖了尚未在真实环境验证的回调格式。")
                 self.assertEqual(checks(self.run_pages(page("devlog/reports/20261202-x.md", worded)), "required"), [])
+                # a conclusion left as the template's prompt is caught too
+                prompt = copied.replace("> 回调格式未经真机验证，暂不放行。", "> 写结论。")
+                found = checks(self.run_pages(page("devlog/reports/20261202-x.md", prompt)), "required")
+                self.assertEqual([item.message[:12] for item in found][:1], ["结论提示块还是模板里的提"])
+                self.assertEqual(found[0].line, 8)                  # the line of the callout
                 # the template page itself is not held to it
                 self.assertEqual(checks(self.run_pages(page("devlog/reports/report-template.md", copied)), "required"), [])
                 # a template that cannot be read switches only this comparison off
@@ -770,12 +1014,13 @@ class RunTests(unittest.TestCase):
                            ("2. **最坏失效场景**：如果该假设在线上不成立，会造成用户重复入账。", False),
                            ("2. **最坏失效场景**：如果该假设在线上不成立，提现会打给错的人。", False)):
             self.assertIs(lint.from_template(line, prompt, True), same, line)
-        # the repository's own template, copied as it is, fails on both sections
+        # the repository's own template, copied as it is, fails on its conclusion and on both sections
         if saved.is_file():
             body = saved.read_text(encoding="utf-8").split("\n---\n", 1)[1]
             real = "---\ntitle: t\ndescription: d\ndate: 2026-12-02\ndoc_status: 现行\n---\n" + body
             found = checks(self.run_pages(page("devlog/reports/20261202-x.md", real)), "required")
-            self.assertEqual(len(found), 2, [item.message for item in found])
+            self.assertEqual(len(found), 3, [item.message for item in found])
+            self.assertTrue(found[0].message.startswith("结论提示块还是模板里的提示语"), found[0].message)
 
     def test_mandatory_blocks_are_read_the_way_they_render(self) -> None:
         def required(text: str):
@@ -907,6 +1152,24 @@ class RunTests(unittest.TestCase):
         self.assertEqual(described_lines("description: '说明 <n> 文字' # 备注 <m>\n"), [(3, "<n>")])
         self.assertEqual(described_lines("description: >- # 注释 <n>\n  正文 <m>\n"), [(4, "<m>")])
         self.assertEqual(described_lines("description: 说明#不是注释 <n>\n"), [(3, "<n>")])
+        # the key is read the way Hugo reads it: quoted or in another case it is the same key, and anchors and
+        # tags in front of the value are no part of the text
+        for key in ("'description'", '"description"', "Description", "DESCRIPTION", "description "):
+            self.assertEqual(described_lines(f"weight: 3\n{key}: 占位 <platform> 在这里\n"), [(4, "<platform>")], key)
+        self.assertEqual(described_lines("'description': >-\n  第一行\n  第 <n> 次\n"), [(5, "<n>")])
+        self.assertEqual(described_lines("Description: &d !!str '说明 <n>' # 备注 <m>\n"), [(3, "<n>")])
+        # a description nested under another key is not the page's
+        self.assertEqual(described_lines("description: d\nparams:\n  description: 占位 <n>\n"), [])
+        self.assertEqual(described_lines("params:\n  description: 占位 <n>\n"), [])
+        self.assertEqual(described_lines("'a: description': 占位 <n>\n"), [])
+        # nor is a line that only looks like the key, inside another key's value
+        self.assertEqual(described_lines("title2: |\n  x\n  description: <n>\n"), [])
+        self.assertEqual(described_lines("title2: \"x\ndescription: <n>\"\n"), [])
+        # a list or a map is no text, and an alias is read as the value its anchor marks
+        self.assertEqual(described_lines("description: [a, <n>]\n"), [])
+        self.assertEqual(described_lines("description: {a: <n>}\n"), [])
+        self.assertEqual(described_lines("x: &d 说明 <n>\ndescription: *d\n"), [(4, "<n>")])
+        self.assertEqual(described_lines("x: &d |\n  说明 <n>\ndescription: *d\n"), [(5, "<n>")])
 
     def test_raw_html_is_read_the_way_hugo_renders_it(self) -> None:
         """Every case here was rendered with Hugo 0.171 and the site's Markdown settings on 2026-12-11: the tags
@@ -1022,10 +1285,291 @@ class RunTests(unittest.TestCase):
         closed = page("context/a.md", "---\ntitle: t\n---\n```\na\n```\n\n> ```\n> 引用里没结束\n\n正文\n")
         self.assertEqual(checks(self.run_pages(closed), "fence"), [])           # that one ends with its quote
 
+    def test_the_conclusion_and_the_doubts_need_text_a_reader_sees(self) -> None:
+        def required(text: str):
+            return [(item.line, item.message) for item in checks(self.run_pages(page("devlog/reports/20261202-x.md", text)), "required")]
+
+        conclusion = "> [!IMPORTANT] 结论先行（风险分级：L1）\n> 没有新增待拍板项。\n"
+        empty = [(8, "结论提示块里没有内容：把本次的结论写进去")]
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT]\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> <!-- 写结论 -->\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> <!--\n> 写结论\n> -->\n")), empty)
+        # a title that is a whole sentence, or one line of text under the title, is a conclusion
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 支付回调已在真机走通，无新增待拍板项\n")), [])
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT]\n> 没有新增待拍板项。\n")), [])
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT]\n> <!-- 先写结论 -->\n> 没有新增待拍板项。\n")), [])
+        # the template's label is no sentence, however the risk level in it is filled in
+        for label in ("结论先行（风险分级：L2 中风险）", "结论先行（风险分级：L3 高风险，须真实环境闭环取证）", "结论先行 (风险分级: L1 低风险)"):
+            self.assertEqual(required(GOOD_REPORT.replace(conclusion, f"> [!IMPORTANT] {label}\n")), empty, label)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行（风险分级：L2）：支付回调已在真机走通，无新增待拍板项\n")), [])
+        # a code block inside the callout is shown, so it is content; one after the callout is not part of it
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> ```text\n> 本次改动修好了\n> ```\n")), [])
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> ```text\n>\n> ```\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n\n```text\n本次改动修好了\n```\n")), empty)
+        # what shows no text is no conclusion: a tag alone, or a nested callout with a short title
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> <br>\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> > [!NOTE] 短\n")), empty)
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> > [!NOTE] 短\n> > 支付回调已在真机走通。\n")), [])
+        self.assertEqual(required(GOOD_REPORT.replace(conclusion, "> [!IMPORTANT] 结论先行\n> 支付回调<br>已在真机走通。\n")), [])
+        # a comment over several lines is no content, wherever it stands; next to a real sentence it does no harm
+        doubt = "未验证的假设写在这里。"
+        hollow = [(21, "「反向质疑」一节只有标题，没有内容")]
+        self.assertEqual(required(GOOD_REPORT.replace(doubt, "<!--\n写未验证的假设、\n最坏情况和打回信号。\n-->")), hollow)
+        self.assertEqual(required(GOOD_REPORT.replace(doubt, "<!-- 说明：\n写未验证的假设 -->")), hollow)
+        self.assertEqual(required(GOOD_REPORT.replace(doubt, "<!--\n写未验证的假设\n-->\n支付回调在 staging 没跑过。")), [])
+        evidence = "| 构建 | 跑过 | 无 |\n"
+        self.assertEqual(required(GOOD_REPORT.replace(evidence, "<!--\n| 构建 | 跑过 | 无 |\n-->\n"))[0][1][:12], "「证据边界」一节没有表格")
+        # the template's own conclusion, left in place, is still the template
+        template = lint.TEMPLATE.read_text(encoding="utf-8") if lint.TEMPLATE.is_file() else ""
+        prompt = "\n".join(line for line in template.splitlines() if line.startswith("> ") and "[!WARNING]" not in line
+                           and template.index(line) < template.index("## "))
+        if prompt:
+            found = required(GOOD_REPORT.replace(conclusion, prompt + "\n"))
+            self.assertEqual([message for _, message in found], ["结论提示块还是模板里的提示语：换成本次的结论"])
+
+    def test_link_targets_follow_url_slug_and_aliases(self) -> None:
+        moved = page("devlog/notes/a.md", "---\ntitle: a\ndescription: d\nurl: /custom/\n---\n正文\n")
+        slugged = page("devlog/notes/b.md", "---\ntitle: b\ndescription: d\nslug: Fancy Name\n---\n正文\n")
+        aliased = page("devlog/notes/c.md", "---\ntitle: c\ndescription: d\naliases: [/old/one/, \"rel\"]\n---\n正文\n")
+        listed = page("devlog/notes/d.md", "---\ntitle: d\ndescription: d\naliases:\n  - /old/two\n---\n正文\n")
+        section = page("devlog/notes/_index.md", "---\ntitle: n\ndescription: d\nslug: zz\n---\n")
+        setext = page("devlog/notes/e.md", "---\ntitle: e\ndescription: d\n---\nFirst steps\n-----------\n\n"
+                                          "Second Head {#given}\n===========\n")
+        # the section's slug renames its folder for every page in it, as hugo v0.171 builds it
+        text = ("---\ntitle: t\ndescription: d\n---\n[a](/custom/) [b](/devlog/zz/fancy-name/) [c](/old/one/) [c2](/devlog/zz/rel/)\n"
+                "[d](/old/two/) [e](/devlog/zz/e/#first-steps) [e2](/devlog/zz/e/#given) [e3](/devlog/zz/e/#second-head)\n"
+                "[old path](/devlog/notes/a/) [old slug](/devlog/zz/b/) [old section](/devlog/notes/)\n")
+        found = checks(self.run_pages(page("context/x.md", text), moved, slugged, aliased, listed, section, setext), "link")
+        self.assertEqual([(item.level, item.line, item.message.split("：")[1]) for item in found], [
+            ("WARN", 6, "/devlog/zz/e/#second-head"), ("ERROR", 7, "/devlog/notes/"), ("ERROR", 7, "/devlog/notes/a/"),
+            ("ERROR", 7, "/devlog/zz/b/")])
+        self.assertEqual(lint.own_url("AGENTS.md"), "/agents/")
+        self.assertEqual(lint.own_url("devlog/notes/b.md", slugged.front), "/devlog/notes/fancy-name/")
+        self.assertEqual(lint.own_url("devlog/notes/_index.md", section.front), "/devlog/notes/")     # its folder's slug is the section's
+        self.assertEqual(lint.own_url("devlog/notes/_index.md", section.front, {"devlog/notes": "zz"}), "/devlog/zz/")
+        self.assertEqual(lint.own_url("devlog/notes/a.md", {"url": "Custom2"}), "/custom2/")
+
+    def test_a_slug_is_written_into_the_address_the_way_hugo_writes_it(self) -> None:
+        # each pair is what hugo v0.171.0 built on 2026-12-11
+        for slug, built in (("Fancy Name", "fancy-name"), ("Ünï Côde!?", "ünï-côde"), ("a  b", "a-b"), ("a - b", "a-b"),
+                            ("a -- b", "a--b"), ("a.b_c+d~e#f@g", "a.b_c+d~ef@g"), ("中文 标题", "中文-标题"), ("a&b", "ab"),
+                            ("a(b)c", "abc"), ("A:B", "ab"), ("a%20b", "a%20b"), ("100%", "100"), ("x%zz", "xzz"),
+                            ("-lead", "lead"), ("trail-", "trail"), (" - lead", "-lead"), (" lead", "lead"), ("trail ", "trail"),
+                            ("a\u3000b", "a-b"), ("a\u200bb", "ab"), ("a—b", "ab"), ("a。b", "ab"), ("a/b", "a/b")):
+            self.assertEqual(lint.slugged(slug), built, slug)
+        punctuated = page("devlog/notes/b.md", "---\ntitle: b\ndescription: d\nslug: \"Fancy Name!?\"\n---\n正文\n")
+        text = "---\ntitle: t\ndescription: d\n---\n[b](/devlog/notes/fancy-name/) [as written](/devlog/notes/fancy-name!?/)\n"
+        found = checks(self.run_pages(page("context/x.md", text), punctuated), "link")
+        self.assertEqual([(item.level, item.message.split("：")[1]) for item in found], [("ERROR", "/devlog/notes/fancy-name!?/")])
+
+    def test_an_alias_list_keeps_commas_inside_quotes_and_an_alias_has_no_markdown_twin(self) -> None:
+        self.assertEqual(lint.flow_items('["a,b", rel, \'c, d\']'), ["a,b", "rel", "c, d"])
+        self.assertEqual(lint.flow_items("[ /old/one/ , rel ]"), ["/old/one/", "rel"])
+        self.assertEqual(lint.flow_items("[]"), [])
+        aliased = page("context/e.md", "---\ntitle: e\ndescription: d\naliases: [\"a,b\", rel, /old/x/]\n---\n正文\n")
+        draft = page("context/da.md", "---\ntitle: d\ndescription: d\ndraft: true\naliases: [/old/da/]\n---\n正文\n")
+        text = ("---\ntitle: t\ndescription: d\n---\n[a](/context/a,b/) [b](/context/rel/) [c](/old/x/) [twin](/context/e/index.md)\n"
+                "[no twin](/old/x/index.md) [nor here](/old/da/index.md)\n[bogus](/context/b\"/)\n")
+        found = checks(self.run_pages(page("context/x.md", text), aliased, draft), "link")
+        self.assertEqual([(item.level, item.line, item.message.split("：")[0], item.message.split("：")[1]) for item in found], [
+            ("ERROR", 6, "链接指向站点不会生成的文件", "/old/da/index.md"), ("ERROR", 6, "链接指向站点不会生成的文件", "/old/x/index.md"),
+            ("ERROR", 7, "站内链接指向不存在的页面", '/context/b"/')])
+
+    def test_a_built_file_of_a_draft_is_flagged_like_the_draft(self) -> None:
+        draft = page("context/draft.md", "---\ntitle: d\ndescription: d\ndraft: true\n---\n正文\n")
+        text = "---\ntitle: t\ndescription: d\n---\n[单页](/context/draft/index.md) [页](/context/draft/)\n"
+        found = checks(self.run_pages(page("context/a.md", text), draft), "link")
+        self.assertEqual([(item.level, "草稿" in item.message) for item in found], [("WARN", True), ("WARN", True)])
+        both = text.replace("description: d\n", "description: d\ndraft: true\n")
+        self.assertEqual(checks(self.run_pages(page("context/a.md", both), draft), "link"), [])
+
+    def test_emphasis_around_a_status_is_read_through(self) -> None:
+        for line in ("#48 在途", "**#48 在途**", "**#48 评审中**", "#48 **在途**", "*#48 在途*", "#48 _评审中_",
+                     "__#48 在途__", "***#48 在途***", "**_#48 在途_**",
+                     # a code span inside the emphasis does not keep the marks on
+                     "**#48（`B3_03k`）在途**", "**`A19` 的 #48 在途**", "*#48（`a*b`）在途*"):
+            self.assertEqual(lint.pr_claims(line), [(48, "pending")], line)
+            merged = line.replace("在途", "已合并").replace("评审中", "已合并")
+            self.assertEqual(lint.pr_claims(merged), [(48, "merged")], merged)
+        # an example in backticks is not a claim, and marks that are not emphasis stay
+        self.assertEqual(lint.pr_claims("`#48 在途`"), [(48, "")])
+        self.assertEqual(lint.pr_claims("`**#48 在途**` 是写法示例"), [(48, "")])
+        for kept in ("snake_case_name 与 B3_03k", "2 * 3 * 4", "*.md 文件", "`**a**` 与 `~~b~~`", "3~5 天", "**a `b**` c"):
+            self.assertEqual(lint.without_emphasis(kept), kept)
+        self.assertEqual(lint.without_emphasis("**#48（`B3_03k`）在途**"), "#48（`B3_03k`）在途")
+        # a backslash makes a backtick text: no code span there, so the marks between two of them are emphasis
+        self.assertEqual(lint.without_emphasis("\\`**#48 在途**\\`"), "\\`#48 在途\\`")
+        # struck-out text has been taken back: it is not read, and what stands next to it is
+        self.assertEqual(lint.pr_claims("~~#48 在途~~"), [])
+        self.assertEqual(lint.pr_claims("#48 ~~在途~~ 已合并"), [(48, "merged")])
+        self.assertEqual(lint.pr_claims("#48 ~~已合并~~ 在途"), [(48, "pending")])
+        self.assertEqual(lint.pr_claims("**#48 ~~在途~~ 已合并**"), [(48, "merged")])
+        self.assertEqual(lint.pr_claims("#48 ~~`x` 在途~~ 已合并"), [(48, "merged")])
+        text = GOOD_REPORT + "\n规划 PR **#49 在途**。\n"
+        found = checks(self.run_pages(page("devlog/reports/20261202-x.md", text), merged_plan={49}), "pending-pr")
+        self.assertEqual([(item.level, "#49" in item.message) for item in found], [("ERROR", True)])
+
+    def test_cells_beyond_the_last_column_are_found_where_tables_are(self) -> None:
+        def rows(text: str):
+            return lint.dropped_cells(page("x.md", text).body())
+
+        self.assertEqual(rows("| a | b |\n| --- | --- |\n| one | two | THREE |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("a | b\n--- | ---\none | two | THREE\n"), [(3, 3, 2)])
+        self.assertEqual(rows("> | a | b |\n> | --- | --- |\n> | one | two | THREE |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("- | a | b |\n  | - | - |\n  | one | two | THREE |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("text\n\n    | a | b |\n    | - | - |\n    | one | two | THREE |\n"), [])
+        self.assertEqual(rows("```\n| a | b |\n| - | - |\n| one | two | THREE |\n```\n"), [])
+        self.assertEqual(rows("| a | b |\n| - | - |\n| one | two \\| x |\n"), [])
+        self.assertEqual(rows("| a | b |\n| - | - |\n| one | `two | x` |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("| a | b |\n| - | - |\n| one | two | |\n"), [])
+        self.assertEqual(rows("| a | b | c |\n| - | - |\n| one | two | THREE |\n"), [])
+        # a row of dashes four or more columns further in than the paragraph starts is text: no table there
+        self.assertEqual(rows("| a | b |\n   | - | - |\n| one | two | THREE |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("| a | b |\n    | - | - |\n| one | two | THREE |\n"), [])
+        self.assertEqual(rows("- | a | b |\n     | - | - |\n  | one | two | THREE |\n"), [(3, 3, 2)])
+        self.assertEqual(rows("- | a | b |\n      | - | - |\n  | one | two | THREE |\n"), [])
+        self.assertEqual(rows("> | a | b |\n>     | - | - |\n> | one | two | THREE |\n"), [])
+        # measured from what holds the paragraph, not from where its first line happens to start
+        self.assertEqual(rows("  | a | b |\n    | - | - |\n| one | two | THREE |\n"), [])
+        self.assertEqual(rows("- item\n\n   | a | b |\n      | - | - |\n   | one | two | THREE |\n"), [])
+        self.assertEqual(rows("- item\n\n    | a | b |\n    | - | - |\n    | one | two | THREE |\n"), [(5, 3, 2)])
+        self.assertEqual(rows("- | a | b |\n| - | - |\n| one | two | THREE |\n"), [(3, 3, 2)])        # a lazy line, from the margin
+
     def test_report_summary(self) -> None:
         lines = lint.report([lint.Finding("ERROR", "link", "a.md", 3, "x"), lint.Finding("WARN", "fields", "a.md", 9, "y")])
         self.assertEqual(lines[-1], "[devlog] FAIL: 1 个错误，1 个提醒")
         self.assertEqual(lint.report([])[-1], "[devlog] OK: 0 个错误，0 个提醒")
+
+
+class FrontMatterReadingTests(unittest.TestCase):
+    """How the front matter is read, compared with what hugo v0.171 builds (site/hugo.yml markup, Asia/Shanghai)."""
+
+    def run_pages(self, *pages, **over):
+        return lint.run(list(pages), facts(**over))
+
+    def errors(self, front: str, rel: str = "context/a.md", **over):
+        found = self.run_pages(page(rel, f"---\ntitle: t\ndescription: d\n{front}---\n\n正文\n"), **over)
+        return [item.message.split("：")[0] for item in checks(found, "front-matter") if item.level == "ERROR"]
+
+    def test_a_check_that_breaks_on_a_page_is_one_error_and_the_rest_still_run(self) -> None:
+        original = lint.check_fields
+
+        def check_fields(checked):      # stands in for the real one, and breaks on one page
+            if checked.rel == "context/a.md":
+                raise KeyError("x")
+            return original(checked)
+
+        lint.check_fields = check_fields
+        try:
+            found = self.run_pages(page("context/a.md", "---\ndescription: d\n---\n\n正文 <m>\n"),
+                                   page("context/b.md", "---\ndescription: d\n---\n\n正文\n"))
+        finally:
+            lint.check_fields = original
+        broken = checks(found, "lint")
+        self.assertEqual([(item.level, item.path, item.line) for item in broken], [("ERROR", "context/a.md", 1)])
+        self.assertIn("check_fields", broken[0].message)
+        self.assertIn("KeyError", broken[0].message)
+        # the other checks of that page, and the other pages, still ran
+        self.assertEqual([item.path for item in checks(found, "raw-html")], ["context/a.md"])
+        self.assertEqual(sorted(item.path for item in checks(found, "front-matter") if "title" in item.message),
+                         ["context/a.md", "context/b.md"])
+        self.assertIn("[devlog] FAIL", lint.report(found)[-1])
+
+    def test_a_comment_in_a_description_that_runs_on_is_no_text(self) -> None:
+        def described(front: str):
+            parsed = page("context/a.md", f"---\ntitle: t\n{front}---\n\n正文\n")
+            return lint.description_lines(parsed), [item.message for item in lint.check_raw_html(parsed)]
+
+        # Hugo drops each of these comments: .Description is "第一行 第二行", "a b" or "a"
+        for front in ("description: 第一行\n  第二行 # 备注 <m>\nweight: 1\n", "description: 'a\n  b' # <m>\n",
+                      'description: "a\n  b" # <m>\n', "description: a\n  b\t# <m>\n", "description: a\n  # <m>\nweight: 1\n",
+                      "description: a\n\n  # <m>\n", "description: a\r\n  b # <m>\r\n"):
+            self.assertEqual(described(front)[1], [], front)
+        self.assertEqual(described("description: 第一行\n  第二行 # 备注 <m>\n")[0], [(3, " 第一行"), (4, "第二行")])
+        self.assertEqual(described("description: 'a\n  b' # <m>\n")[0], [(3, "'a"), (4, "b'")])
+        # a "#" inside quotes or a block scalar is text, and so is a value under a comment on the key's line
+        for front in ("description: |\n  a # <m>\n", 'description: "a #\n  <m>"\n', "description: # c\n  a <m>\n",
+                      "description: a\n  b <m>\n"):
+            self.assertEqual(len(described(front)[1]), 1, front)
+
+    def test_a_future_lastmod_hides_a_page_without_a_date(self) -> None:
+        # Hugo 0.171 dates such a page from lastmod, then modified, and does not build it before that day
+        self.assertEqual(self.errors("lastmod: 2027-01-01\n"), ["lastmod 是 2027-01-01，今天才 2026-12-10"])
+        self.assertEqual(self.errors("modified: 2027-01-01\n"), ["modified 是 2027-01-01，今天才 2026-12-10"])
+        self.assertEqual(self.errors("Lastmod: 2027-01-01\n"), ["lastmod 是 2027-01-01，今天才 2026-12-10"])
+        self.assertEqual(self.errors("lastmod: 2027-01-01\nmodified: 2026-12-01\n"), ["lastmod 是 2027-01-01，今天才 2026-12-10"])
+        self.assertEqual(self.errors("lastmod: ~\nmodified: 2027-01-01\n"), ["modified 是 2027-01-01，今天才 2026-12-10"])
+        self.assertEqual(self.errors("pubdate: ~\nlastmod: 2027-01-01\n"), ["lastmod 是 2027-01-01，今天才 2026-12-10"])
+        # ... to the second when the moment of the run is known
+        now = datetime(2026, 12, 10, 12, 0, 0, tzinfo=lint.SITE_ZONE)
+        self.assertEqual(self.errors("lastmod: 2026-12-10T23:00:00+08:00\n", now=now),
+                         ["lastmod 是本站时间 2026-12-10 23:00:00，现在才 2026-12-10 12:00:00"])
+        # built: a date of any of the four keys decides, lastmod first over modified, and an empty "date:" key stops
+        # the fall back (Hugo then publishes the page at once)
+        for front in ("lastmod: 2026-12-01\n", "lastmod: 2026-12-01\nmodified: 2027-01-01\n",
+                      "date: 2026-12-01\nlastmod: 2027-01-01\n", "publishDate: 2026-12-01\nlastmod: 2027-01-01\n",
+                      "date: ~\nlastmod: 2027-01-01\n", "date: ''\nmodified: 2027-01-01\n",
+                      # a date in the page's own cascade dates the page itself (Hugo 0.171 builds it on that day)
+                      "cascade:\n  date: 2026-12-01\nlastmod: 2027-01-01\n", "cascade:\n  - date: 2026-12-01\nlastmod: 2027-01-01\n",
+                      "Cascade:\n  params:\n    Date: 2026-12-01\nlastmod: 2027-01-01\n",
+                      # so does a publish date there, and an empty "date:" key there
+                      "cascade:\n  publishDate: 2026-12-01\nlastmod: 2027-01-01\n", "cascade:\n  pubdate: 2026-12-01\nlastmod: 2027-01-01\n",
+                      "cascade:\n  - published: 2026-12-01\nlastmod: 2027-01-01\n", "cascade:\n  date: ~\nlastmod: 2027-01-01\n",
+                      "cascade:\n  params:\n    publishDate: 2026-12-01\nlastmod: 2027-01-01\n",
+                      # a cascade in braces is not read: one that names a date key is taken to set it
+                      "cascade: {date: 2026-12-01}\nlastmod: 2027-01-01\n", "cascade: [{date: 2026-12-01}]\nlastmod: 2027-01-01\n",
+                      "Cascade: {publishDate: 2026-12-01}\nmodified: 2027-01-01\n"):
+            self.assertEqual(self.errors(front), [], front)
+        # a date under params, a cascade without one, or one with an empty publish date does not date the page
+        for front in ("params:\n  date: 2026-12-01\nlastmod: 2027-01-01\n", "cascade:\n  title: x\nlastmod: 2027-01-01\n",
+                      "cascade:\n  publishDate: ''\nlastmod: 2027-01-01\n", "cascade:\n  lastmod: 2026-12-01\nlastmod: 2027-01-01\n",
+                      "cascade:\n  expirydate: 2030-12-01\nlastmod: 2027-01-01\n", "cascade: {type: docs}\nlastmod: 2027-01-01\n",
+                      "cascade: [{type: docs}]\nlastmod: 2027-01-01\n"):
+            self.assertEqual(self.errors(front), ["lastmod 是 2027-01-01，今天才 2026-12-10"], front)
+
+    def test_only_a_dash_line_at_column_0_closes_the_front_matter(self) -> None:
+        # Hugo keeps an indented --- inside the value; "--- " with white space after it closes the block
+        inside = page("context/a.md", "---\ndescription: |\n  上一段\n  ---\n  下一段\ntitle: c\n---\n\nx\n")
+        self.assertEqual((inside.front.get("title"), inside.body_start, inside.faults), ("c", 8, []))
+        self.assertEqual(page("context/a.md", "---\ntitle: c\n--- \t\n\nx\n").body_start, 4)
+        # without a --- at column 0 the block never closes, and Hugo cannot build the page
+        unclosed = page("context/a.md", "---\ntitle: c\ndescription: d\n ---\n\nx\n")
+        self.assertEqual([message.split("：")[0] for _, message in unclosed.faults], ["front matter 没有结束的 ---"])
+
+    def test_blank_lines_before_the_front_matter_are_skipped_as_hugo_does(self) -> None:
+        # Hugo 0.171 reads title c from each of these
+        for text in ("\n---\ntitle: c\n---\n\nx\n", "\n\n---\ntitle: c\n---\n\nx\n", " \t\n---\ntitle: c\n---\n\nx\n",
+                     "\r\n---\r\ntitle: c\r\n---\r\n\r\nx\r\n", "﻿\n---\ntitle: c\n---\n\nx\n"):
+            parsed = page("context/a.md", text)
+            self.assertEqual((parsed.front.get("title"), parsed.faults), ("c", []), repr(text))
+            self.assertEqual(parsed.lines[parsed.body_start - 2], "---", repr(text))
+        self.assertEqual(page("context/a.md", "\n---\ntitle: c\ndescription: d\nfoo\n---\n\nx\n").faults[0][0], 5)
+        self.assertEqual(page("context/a.md", "\nx\n---\ntitle: c\n---\n").faults[0][1], "文件开头没有 front matter（第一行应为 ---）")
+
+    def test_draft_is_true_only_for_what_hugo_reads_as_true(self) -> None:
+        def read(value: str):
+            parsed = page("context/a.md", f"---\ntitle: t\ndescription: d\ndraft: {value}\n---\n\nx\n")
+            return parsed.draft, bool(parsed.cautions)
+
+        # (draft to Hugo 0.171, whether the lint gives a caution)
+        for value, expected in (("true", (True, False)), ("True", (True, False)), ("TRUE", (True, False)),
+                                ("t", (True, False)), ("1", (True, False)), ("'true'", (True, False)),
+                                ("false", (False, False)), ("FALSE", (False, False)), ("f", (False, False)), ("0", (False, False)),
+                                ("tRUE", (False, True)), ("truE", (False, True)), ("fALSE", (False, True)), ("yes", (False, True)),
+                                ("2", (True, True)), ("0x1", (True, True)), ("1.5", (True, True)), (".5", (True, True)),
+                                ("1_0", (True, True)), ("0b1", (True, True)), ("1e3", (False, True)), ("0.0", (False, True)),
+                                ("0x0", (False, True)), ("-.0", (False, True))):
+            self.assertEqual(read(value), expected, value)
+
+    def test_dates_under_cascade_are_checked_in_any_case(self) -> None:
+        # Hugo 0.171 stops on each, and reads "Cascade:" and "Params:" as cascade and params
+        for front in ("Cascade:\n  date: 2026/12/10\n", "CASCADE:\n  - date: 2026/12/10\n",
+                      "Cascade:\n  params:\n    date: 2026/12/10\n", "cascade:\n  Params:\n    date: 2026/12/10\n"):
+            self.assertEqual(self.errors(front, today=date(2099, 1, 1)), ["date 不是本站认的日期写法"], front)
+        self.assertEqual(self.errors("Cascade:\n  date: 2026-12-10\n", today=date(2099, 1, 1)), [])
+        # a cascade in braces is not read (Hugo stops on this one by itself)
+        self.assertEqual(self.errors("cascade: {date: 2026/12/10}\n", today=date(2099, 1, 1)), [])
 
 
 if __name__ == "__main__":

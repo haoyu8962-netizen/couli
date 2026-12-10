@@ -179,3 +179,56 @@
   @container (max-width: 72.5em) { .td-content .td-table-scroll > table.roomy.cols-11 { min-width: 110em; } }
   @container (max-width: 79em)   { .td-content .td-table-scroll > table.roomy.cols-12 { min-width: 120em; } }
 }
+
+/* 10. 横向滚动的表要看得出能滚。macOS 平时把滚动条藏起来：1280 宽下第 9 条的表右边被正文栏截住，
+       静止时和「列被裁掉了」分不出来（2026-12-11 第 2 轮评审指出）。两处提示：
+       a. 放不下的表，下面一直显示一条细滚动条（Chrome、Safari、Edge；Firefox 仍按系统设置显示）。
+          主题给滚动框写了 scrollbar-width: thin，这个标准属性一旦不是 auto，下面的 ::-webkit-scrollbar 就不生效，
+          所以先改回 auto；不认 ::-webkit-scrollbar 的浏览器再设回 thin。
+       b. 「展开表格」按钮除了箭头图标，再带上「展开」两个字。 */
+@media screen {
+  .td-content .td-table-scroll {
+    scrollbar-width: auto;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .td-content .td-table-scroll {
+      scrollbar-width: thin;
+    }
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar-track {
+    border-radius: 5px;
+    background: var(--bs-tertiary-bg);
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid var(--bs-tertiary-bg);
+    border-radius: 5px;
+    background: var(--bs-secondary-color);
+  }
+
+  .td-content .td-table-frame > .td-table-expand {
+    grid-auto-flow: column;
+    column-gap: 0.3em;
+    width: auto;
+    padding-inline: 0.8em;
+  }
+
+  .td-content .td-table-frame > .td-table-expand::after {
+    content: "展开";
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+}
+
+/* 11. 不属于任何栏目的文档页（现在只有 /agents/）左侧显示全站目录（hugo.yml 的 docs_sidebar_root: home）。
+       主题在这种页面上仍把目录上方的栏目切换框标成第一个栏目「规划与规则」，看上去像是进了那个栏目。
+       下面的目录已经列出全部五个栏目，这里把切换框收起来。 */
+.td-shell-sidebar:has([data-td-sidebar-root-id="/"]) .td-shell-root {
+  display: none;
+}
