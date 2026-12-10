@@ -1,0 +1,122 @@
+sections:
+  - hero
+  - cards
+  - type: cards
+    key: ai_outputs
+  - steps
+  - command-box
+
+hero:
+  align: center
+  eyebrow: 凑狸 Couli · 本地优先文档与 AI 上下文站
+  title_lines:
+    - words:
+        - { text: 现行项目文档与 AI 上下文 }
+    - words:
+        - { text: 低噪阅读，精准喂给 Agent。 }
+  lead: 自动同步当前生效的 <code>规划/</code>、ADR、近期变更与设计规范，过滤历史流水噪音，并提供原生可写的开发文档与 AI 工作报告栏目。
+  note: 高信噪比现行模式（完整保留 规划/00 §7 生效资料，加 --include-archive 可随时还原全量历史）
+  note_icon: fa-solid fa-circle-check
+  actions:
+    - { label: 规划与业务规则, url: plan/, icon: fa-solid fa-compass, style: primary }
+    - { label: ADR 与近期变更, url: decisions/, icon: fa-solid fa-code-branch, style: ghost }
+    - { label: 开发文档与报告, url: devlog/, icon: fa-solid fa-book-open, style: ghost }
+
+cards:
+  eyebrow: 文档入口
+  title: 五大知识分区与常用入口
+  desc: 第一行三项按高信噪比模式同步自本机仓库的现行事实源；其后是伴生工作台、开发线总览、AI 上下文三个入口和本地搜索。
+  columns: 3
+  items:
+    - title: 规划与业务规则
+      meta: 现行同步 · 规划/
+      icon: fa-solid fa-compass
+      desc: 总览决策、需求、前后端架构、数据契约、BR 业务规则与平台实测能力（已精简古早修订墙）。
+      url: plan/
+    - title: 架构与近期变更
+      meta: 现行同步 · docs/
+      icon: fa-solid fa-code-branch
+      desc: 已锁定技术栈 ADR、最新一份变更日期前 14 天内及首单置顶变更决议、生效模板与品牌跨端接入指南。
+      url: decisions/
+    - title: 品牌设计与页面规范
+      meta: 现行同步 · design/
+      icon: fa-solid fa-palette
+      desc: 品牌包名登记、设计令牌、三端 UI 规范与 App / 后台页面规格（已排除历史评审稿）。
+      url: design/
+    - title: 开发文档与伴生工作台
+      meta: Agent ↔ 负责人界面 · site/content/devlog/
+      icon: fa-solid fa-book-open
+      desc: 按目录树集中沉淀架构方案、安全与审美评审、A1–A19 验收台账、阶段报告与版本演进，浏览器扫一眼即审阅或打回。
+      url: devlog/
+    - title: 开发线总览
+      meta: 脚本生成 · devlog/lanes.md
+      icon: fa-solid fa-list-check
+      desc: 基线与镜像是否落后远端主干、冻结名单、在途 PR、各线进度与文档体检；会变的状态只看这里。
+      url: devlog/lanes/
+    - title: AI 上下文中心
+      meta: 直接维护 · site/content/context/
+      icon: fa-solid fa-robot
+      desc: 说明仓库权威边界、站内镜像与远端主干的区别、读取顺序与 OINK 写作规范。
+      url: context/
+    - title: 本地全文搜索
+      meta: 快捷键 / 或 Cmd+K
+      icon: fa-solid fa-magnifying-glass
+      desc: 按权威度分级加权：/decisions/ 与 /plan/ 最高，已合并的决定与规则排在带日期的报告前面；引用前看页首镜像提示与草稿标记。
+      url: devlog/notes/oink-local-setup/
+
+ai_outputs:
+  eyebrow: 面向 AI Agent
+  title: 高信噪比机器可读入口
+  desc: 先看开发线总览确认镜像是否落后，再用 navigation.json 查全站五分区单页、用 llms.txt 查规划清单与轻量全文包，最后才读阶段报告。
+  columns: 3
+  items:
+    - title: navigation.json 全站导航树
+      meta: /navigation.json
+      icon: fa-solid fa-sitemap
+      desc: 覆盖全站 5 大分区的完整逐页 JSON 树，查页面规格、ADR、变更与报告单页的首选入口。
+      url: navigation.json
+    - title: llms.txt 规划与包索引
+      meta: /llms.txt
+      icon: fa-solid fa-map
+      desc: 展开 /plan/ 全部规划与业务规则单页，并汇总全部轻量全文包入口。
+      url: llms.txt
+    - title: AGENTS.md 精简入口
+      meta: /agents/index.md
+      icon: fa-solid fa-shield-halved
+      desc: 读取顺序要点、多仓库权威边界、公开库红线与各项规则出处的一页纸入口。
+      url: agents/index.md
+    - title: ADR 与近期变更全文包
+      meta: /decisions/llms-full.txt
+      icon: fa-solid fa-clock-rotate-left
+      desc: 收录全部技术栈 ADR、最新一份变更日期前 14 天内及首单置顶决议与接入指南；镜像本机工作树，页首无落后提示时才等于已合并基线。
+      url: decisions/llms-full.txt
+    - title: 开发与报告全文包
+      meta: /devlog/llms-full.txt
+      icon: fa-solid fa-laptop-code
+      desc: 轻量汇总阶段盘点、深核报告与开发笔记（参考前请核对报告内标注的 PR 合并状态）。
+      url: devlog/llms-full.txt
+    - title: AI 上下文手册全文包
+      meta: /context/llms-full.txt
+      icon: fa-solid fa-microchip
+      desc: 项目权威地图、Agent 接入指南与 OINK 写作速查的精炼上下文包。
+      url: context/llms-full.txt
+
+steps:
+  eyebrow: 日常工作流
+  title: 边开发、边记录、实时给 AI 供料
+  items:
+    - title: 一键同步并启动本地预览
+      desc: 按现行高信噪比模式同步 规划/、docs/、design/ 并监听改动，内存渲染不污染 Git。
+      cmd:
+        code: python3 scripts/sync-oink-docs.py --serve
+    - title: 完成后由 Gemini 4 Neon 撰稿落盘
+      desc: '架构方案、审计评审、验收台账与阶段报告按目录树写入 site/content/devlog/（未定稿标 draft: true），保存即刷新。'
+    - title: 先核对基线再按需喂给 AI
+      desc: 先看 /devlog/lanes/ 确认镜像没有落后远端主干，再用 /navigation.json 定位、读 /decisions/llms-full.txt 与具体规则页的 index.md；完整读取顺序见 /context/agent-workflow/。
+
+command-box:
+  eyebrow: 快速启动
+  title: 本地同步与实时预览命令
+  code: python3 scripts/sync-oink-docs.py --serve
+  lang: bash
+  note: 默认监听 `http://127.0.0.1:1313/` ；生成磁盘产物用 `--build`，临时查看全量历史档案加 `--include-archive`

@@ -1,0 +1,11 @@
+{{- /* Dual-output source provenance banner (fixes P1-03):
+       HTML renders a compact styled bar; Markdown & LLMSFULL emit clean Markdown with zero raw HTML. */ -}}
+{{- $src := .Page.Params.source_path | default "" -}}
+{{- $outputFormat := lower (.Page.Store.Get "tdOutputFormat" | default "html") -}}
+{{- if $src -}}
+  {{- if eq $outputFormat "markdown" -}}
+{{- printf "> 事实源：`%s`（只读同步，修改请编辑源文件）" $src | safeHTML -}}
+  {{- else -}}
+<p class="couli-source-bar">事实源 <code>{{ $src }}</code> · 只读同步，修改请编辑源文件</p>
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,114 @@
+/* Couli 文档站阅读排版增强（纯 CSS，基于 OINK 现有变量与结构，不修改主题源码） */
+
+/* 1. 轻量一行来源条，替代厚重提示框占满首屏 */
+.couli-source-bar {
+  margin: 0 0 1.25rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--td-muted-color, inherit);
+  opacity: 0.82;
+  border-left: 2px solid var(--td-accent, currentColor);
+  background: color-mix(in srgb, currentColor 3.5%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+
+/* 2. 中文长文舒适行距、段落呼吸感与最佳单行阅读宽度（排除 Mermaid 图表内 foreignObject） */
+.td-content > p,
+.td-content > ul li,
+.td-content > ol li,
+.td-content blockquote p,
+.td-content blockquote li,
+.td-content details p,
+.td-content details li {
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+}
+
+.td-content > p {
+  max-width: 76ch;
+  margin-bottom: 1.05rem;
+}
+
+.td-content > ul,
+.td-content > ol {
+  max-width: 78ch;
+}
+
+.td-content > ul li + li,
+.td-content > ol li + li {
+  margin-top: 0.45rem;
+}
+
+/* 保护 Mermaid / 图表容器内文本与 SVG 框尺寸一致，防止中文换行裁切 */
+.td-content .td-diagram__stage p,
+.td-content .mermaid p,
+.td-content svg foreignObject p,
+.td-content svg foreignObject span {
+  line-height: 1.4;
+  letter-spacing: normal;
+  max-width: none;
+  margin: 0;
+}
+
+/* 3. 柔和行内代码（严格排除 pre 围栏代码块，修复 P2-04） */
+.td-content :not(pre) > code {
+  font-size: 0.86em;
+  padding: 0.12em 0.36em;
+  border-radius: 4px;
+  overflow-wrap: break-word;
+}
+
+.td-content td :not(pre) > code {
+  font-size: 0.85em;
+  padding: 0.1em 0.32em;
+}
+
+/* 4. 折叠「近期/历史修订记录」块内的逐条分隔与清晰日期扫描 */
+.td-content details.td-callout--details {
+  max-width: 82ch;
+  margin: 0.75rem 0 1.5rem;
+}
+
+.td-content details.td-callout--details ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.25rem 0;
+}
+
+.td-content details.td-callout--details li {
+  padding: 0.65rem 0;
+  margin: 0;
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.92rem;
+  line-height: 1.78;
+}
+
+.td-content details.td-callout--details li:last-child {
+  border-bottom: none;
+  padding-bottom: 0.15rem;
+}
+
+.td-content details.td-callout--details li > strong:first-child code {
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.15em 0.48em;
+}
+
+/* 5. 宽表格阅读体验：仅限屏幕阅读生效，A4 打印保持自动列宽不裁切（修复 P2-04） */
+@media screen {
+  .td-content table th {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .td-content table td {
+    min-width: 6.5em;
+    line-height: 1.7;
+    vertical-align: top;
+  }
+
+  .td-content table td:first-child {
+    min-width: 7.5em;
+  }
+}

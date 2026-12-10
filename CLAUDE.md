@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 仓库是**公开**的（GitHub `haoyu8962-netizen/couli`；2026-11-13 起由 `zora4523-bot/couli` 迁来，原账号被 GitHub 停用，此前记录里的 `zora4523-bot` 仓库名与 PR 号是历史编号）。不要放未公开方案、商标申请材料、合同、密钥或真实个人信息。
 - `.gitignore` 排除了花卷云原始资料（`01_开发文档与前端能力 (1).md`、`02_服务端接口明细 (1).md`、`后台功能明细.zip`），它们只留在本地，不要提交。
+- 应用安装包研究资料（`docs/guides/apk-practice/`、`site/static/apk-practice/`、`site/content/devlog/apk-practice.md`）不进公开仓库：负责人 2026-12-10 定先不公开、只留本机，已写进 `.gitignore`；保存这些提交的本机分支 `local/apk-practice-20261203` 不得推送。以后要公开，须先单独脱敏并经负责人确认。
 - `.git/config` 设置了 `core.hooksPath=.githooks`；已恢复的 `.githooks/pre-commit` 会用 gitleaks 检查暂存区，提交时不得绕过。
 - 提交信息沿用 `docs: ...` 风格（约定式前缀 + 英文摘要）。
 - 与负责人沟通（回复、总结、提问）一律用中文。
@@ -66,3 +67,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 品牌素材交付目录，清单与截止日期在 `design/README.md`，每个子目录的 README 写明格式和尺寸。文件名用英文小写加短横线；多版本加日期后缀，旧版移入 `_archive/`。任何素材不得包含淘宝、天猫、京东、拼多多、美团等平台商标或近似元素（平台来源小图标只放 `icons/platform/`）。设计令牌（`tokens/`）和线框（`wireframes/`）由 Claude 根据 `colors/colors.md` 与 `references/` 生成。
 
 根目录 `brand.config.json` 统一登记资源路径与颜色角色；数值唯一源为 `design/tokens/design-tokens.json`。`design/tokens/foundations.css` 维护基础控件样式，`scripts/sync-brand.py` 生成 `design/tokens/variables.css` 与 `design/brand/brand-config.js`，不要手改这两份生成物。修改后运行 `python3 scripts/sync-brand.py` 和 `python3 scripts/sync-brand.py --check`，并验证受影响的预览界面。三端与 H5 后续接入见 `docs/brand-integration.md`，不能把预览已接入写成原生工程已完成。
+
+## 反馈循环、三债防护与伴生文档站约束（2026-12-04 负责人确认）
+
+以「设计强反馈循环（Loop Engineering）+ 风险分级验证 + 防意图债务 / 理解债务 / 认知投降」为跨会话工程约束：
+
+- **伴生文档站是负责人与 Agent 的默认沟通界面**：架构方案、对抗评审与安全审计、首单及阶段验收台账、阶段进展与版本演进，不得只停留在终端输出或零散草稿中，必须按目录树沉淀至 `site/content/devlog/`（`architecture/`、`audits/`、`acceptance/`、`reports/`、`notes/`），汇报开头给出对应 `http://127.0.0.1:1313/devlog/...` 入口，让负责人通过目录、大纲、对比表与 Mermaid 图直接审阅、拍板或打回；未定稿或含未合并提案标 `draft: true`。
+- **风险分级反馈循环（严防假内环空转）**：
+  - **L1 低风险**（文案微调、配置登记、只读页、字数上限/默认排序/超时防重等工程默认值）：单测通过 + 1 轮核查直接按保守最佳实践落地，不打扰负责人，在伴生文档留一行备查；
+  - **L2 中风险**（新页面、跨模块契约、C1 运营增强）：编码前先在 `site/content/devlog/architecture/` 落 1 页方案对比表与 Mermaid 图供审阅，实现后经 Codex + Gemini 4 Neon 最多 2 轮收口；
+  - **L3 高风险**（资金分佣 `A4`、提现打款、月结入账、订单归属、用户授权与合规红线）：严格评审 + **必须以真机 / staging / 生产真实闭环证据为完成标准**，禁止将 Mock 单测变绿或静态 HTML 原型多轮空转当成验收完成。
+- **完成后由 Gemini 4 Neon 把关与撰稿**（完整命令与模板见 `site/content/devlog/workflow.md`，各仓只读风险分区见 `site/content/devlog/architecture/code-risk-zones.md`，不另在代码仓复制第二套分区文件）：
+  1. 重要功能 PR 开出前，调用 `PATH="$HOME/.gemini/bin:$PATH" agy -p --model gemini-4-neon-xhigh --mode plan --sandbox` 做防飘逸与 UI/UX 审美对抗评审（最多 2 轮收口，P0 必清）；**凡涉及前端/界面改动，提交与送审前必须真实启动应用、实际操作改动处（表单/弹窗/筛选）、确认浏览器 Console 0 报错，再截取 1440px / 1280px 真图送审**；
+  2. 方案定型、评审收口或阶段里程碑完成后，调用 `PATH="$HOME/.gemini/bin:$PATH" agy -p --model gemini-4-neon-xhigh` 将真实改动整理成结构化伴生文档落盘。
+- **防认知投降（Cognitive Surrender）强制条款**：所有写入 `site/content/devlog/{architecture,audits,reports}/` 的方案、评审与阶段文档，除「结论先行」「对比表」「Mermaid 图」外，**必须包含两块强制区**：① **反向质疑区**（「如果当前思路错了，最可能在哪翻车？」主动暴露未验证假设与最坏失效场景）；② **证据边界隔离表**（严格区分「已真实运行/真机实测」与「仅静态代码/Mock 推断」）。
+- **四类升级边界（分权止噪）**：资金/分佣/提现口径变更、订单归属或合规红线（含用户授权）、放行范围调整、影响首单里程碑，加上 00 §9「必须负责人决定」里的花钱、新增供应商或模型、对外动作，要停下来请负责人确认；其余工程细节在遵守公开库脱敏红线（不写入第三方后台真实网址/账号/经营数据、密钥或个人本机绝对路径）前提下自主推进。
