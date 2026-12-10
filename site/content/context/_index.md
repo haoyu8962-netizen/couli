@@ -4,6 +4,7 @@ linkTitle: AI 上下文
 description: 面向 Claude Code、Codex、Antigravity 等编程 Agent 的项目权威地图、读取顺序与实时协作说明。
 weight: 50
 icon: fa-solid fa-robot
+sidebar_root_for: self
 outputs: [HTML, RSS, print, markdown, LLMSFULL]
 cascade:
   type: docs

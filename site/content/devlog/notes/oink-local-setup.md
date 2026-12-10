@@ -37,7 +37,7 @@ flowchart LR
   subgraph Site["site/（OINK v1.8.0）"]
     Gen["content/plan, decisions, design\n（自动同步，本机 .gitignore 排除）"]
     Lanes["content/devlog/lanes.md\n（自动生成，不手改）"]
-    Native["content/devlog, context, AGENTS.md\n（手写 / AI 写入，暂未入库，仅本机）"]
+    Native["content/devlog, context, AGENTS.md\n（手写 / AI 写入，随仓库提交）"]
     Hugo["Hugo v0.171 + OINK v1.8.0"]
   end
 
@@ -62,7 +62,7 @@ flowchart LR
 | 站点目录 | `site/` | 避开已有的 `docs/`（含 `adr/`、`changes/` 等），且与主仓库保持清晰边界 |
 | 主题引入方式 | Hugo Module 固定 `github.com/pgsty/oink@v1.8.0` | 官方推荐，由 `go.sum` 锁定校验和，不把主题源码混入仓库 |
 | 同步策略 | `scripts/sync-oink-docs.py` 生成到本机 `.gitignore` 排除的子目录 | 保证业务规则只在 `规划/` 维护一处，同时支持相对 `.md` 链接重写与反向链接图谱 |
-| 镜像来源 | 镜像本机工作树，每次同步拿它与规划仓库远端主干比较 | 本机落后时三个分区首页提示「本站镜像落后远端主干 N 个提交」；单页源文件在远端主干上有更新版本、含未合入改动或远端还没有这份文件时，页首各有提示（front matter 带 `mirror_drift` / `unmerged_source`） |
+| 镜像来源 | 镜像本机工作树，每次同步拿它与规划仓库远端主干比较 | 本机落后时三个分区首页提示「本站镜像落后远端主干 N 个提交」；单页源文件在远端主干上有更新版本、含未合入改动或远端还没有这份文件时，页首各有提示（front matter 带 `mirror_drift` / `unmerged_source`）；被 `.gitignore` 排除的本机专有资料另有一条说明 |
 | 开发线总览 | `scripts/sync-dev-lanes.py` 生成 `site/content/devlog/lanes.md`，每次同步都重新生成 | 会变的状态（基线、冻结名单、在途 PR、各线进度、文档体检）由脚本从台账、在途状态与远端主干生成，手写页只给链接 |
 | 手写页校验 | `scripts/check-devlog.py`，由 `--check` 调用 | 把过时状态、缺强制区、断链、公开库红线交给脚本判，而不是靠人读 |
 | 变更记录收录窗口 | 最新一份变更记录的日期往前 14 天，另加两份置顶 | 置顶名单手写在脚本里：`20261114-提现免二次验证`、`20261202-首单闭环聚焦与冻结` |
@@ -85,8 +85,12 @@ python3 scripts/sync-oink-docs.py --check
 
 # 同步 + 监听 规划/、docs/、design/ 源文件改动 + 内存模式本地预览（默认 http://127.0.0.1:1313/）
 # 带 -D：draft: true 的页面也进 llms-full.txt 与 navigation.json；
-# 运行期间约每分钟重新生成开发线总览，约每 5 分钟向远端查一次新提交
+# 运行期间约每分钟重新生成开发线总览，约每 5 分钟向远端查一次新提交；
+# 打开着的页面不会自己刷新（否则每次重建都会刷新所有打开的页面），看最新内容手动刷新
 python3 scripts/sync-oink-docs.py --serve
+
+# 写文档时想让浏览器随每次重建自动刷新
+python3 scripts/sync-oink-docs.py --serve --live-reload
 
 # 同步 + 生产构建（输出静态站点与 llms.txt / navigation.json / 轻量 llms-full.txt 到 site/public/）
 # 产物不含草稿；site/public/ 只是最近一次构建的快照；不做断链检查，断链与手写页校验用 --check
@@ -108,7 +112,9 @@ python3 scripts/sync-dev-lanes.py
 
 ## 已知限制 {#limitations}
 
-- **site/ 与脚本尚未入库**：`site/` 下的手写页面（`devlog/`、`context/`、`AGENTS.md`）、站点配置，以及 `scripts/sync-oink-docs.py`、`scripts/sync-dev-lanes.py`、`scripts/check-devlog.py` 目前只在本机，没有提交进仓库（`devlog/apk-practice.md` 与 `static/apk-practice/` 例外：已在本机提交，但尚未推送到远端主干）；`.gitignore` 里排除同步目录的改动也还没提交。是否提交、何时提交由负责人定。
-- **「编辑本页 / 查看历史」链接提交前是 404**：`hugo.yml` 配了 GitHub 仓库与 `site` 子目录，手写页上会生成指向 GitHub 的编辑与历史链接，这些文件提交前打开都是 404。同步页的源文件不在远端主干上时（`unmerged_source`），脚本会去掉这两个链接，手写页没有这层处理。
+- **哪些入库、哪些不入库**：`site/` 下的手写页面（`devlog/`、`context/`、`AGENTS.md`）、站点配置与布局，以及 `scripts/sync-oink-docs.py`、`scripts/sync-dev-lanes.py`、`scripts/check-devlog.py` 和三份测试，2026-12-10 起随规划仓库提交。同步生成的 `content/plan/`、`content/decisions/`、`content/design/`、`content/devlog/lanes.md`、`data/mirror.json` 与构建产物由 `.gitignore` 排除。应用安装包研究资料（`devlog/apk-practice.md`、`static/apk-practice/` 与 `docs/guides/apk-practice/`）按负责人 2026-12-10 的决定只留本机：同样由 `.gitignore` 排除，本机站点照常能看，页首标「本机专有资料」。
+- **「编辑本页 / 查看历史」链接只对远端主干上已有的文件出现**：`hugo.yml` 配了 GitHub 仓库与 `site` 子目录。同步页的源文件不在远端主干上时（front matter 带 `unmerged_source`），以及手写页还没合入远端主干时（同步脚本写进 `data/mirror.json` 的 `native_unmerged` 名单），这两个链接会被去掉，免得点开是 404；合入并重新同步后自动出现。
+- **侧栏的根要各栏目自己声明**：五个栏目首页的 front matter 都带 `sidebar_root_for: self`（`plan/`、`decisions/`、`design/` 由同步脚本写入，`devlog/`、`context/` 手写）。少了它，主题会退回到 `hugo.yml` 的 `docs_section`，所有页面的左侧目录都变成「规划与规则」。新增一级栏目时记得加。
+- **主题里一条样式规则会拖慢图表**：OINK v1.8.0 的 `experimental-presets.css` 里，Ink 预设给博客和书页首字下沉的那条规则在 `:is()` 里嵌了 `:has()`。Chromium 因此每插入一个节点就重算整页样式，`规划/12` 这样的大页约 29 毫秒一次；Mermaid 量文字时每段文字插入一次，一张时序图约 10 秒，期间页面卡住。本站没有博客和书页，这条规则不起任何样式作用，所以 `site/layouts/_partials/hooks/head-end.html` 在页面加载时把它从样式表里去掉（2026-12-10 实测：单次插入约 1.3 毫秒，同一张时序图约 0.65 秒）。升级主题后如果图表又变慢，先看这条规则是不是换了写法；还没有报给主题上游。
 - **镜像读本机工作树**：`/plan/`、`/decisions/`、`/design/` 的内容来自本机工作树，不是远端主干；只有页首没有镜像提示时才等于已合并基线，有提示时以 `git show origin/main:<路径>` 为准。现状见[开发线总览](/devlog/lanes/#baseline)。
 - **本机预览含草稿**：`--serve` 带 `-D`，草稿页与定稿页一起进机器可读产物，页面上没有草稿标识；区别见 [Agent 接入指南](/context/agent-workflow/#serve-vs-build)。

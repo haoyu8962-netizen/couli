@@ -28,7 +28,8 @@ Usage (from repository root):
   python3 scripts/sync-oink-docs.py --include-archive # Sync full historical archive
   python3 scripts/sync-oink-docs.py --check         # Verify sync, baseline drift, tables & hand-written pages
   python3 scripts/sync-oink-docs.py --build         # Sync + Hugo production build
-  python3 scripts/sync-oink-docs.py --serve         # Sync + live watch + hugo serve
+  python3 scripts/sync-oink-docs.py --serve         # Sync + live watch + hugo serve (pages do not refresh themselves)
+  python3 scripts/sync-oink-docs.py --serve --live-reload   # ... and let Hugo refresh open pages on every rebuild
   python3 scripts/sync-oink-docs.py --no-fetch      # Do not contact the remote (any mode)
 """
 
@@ -141,6 +142,7 @@ class SyncOptions:
     max_revisions: int = 3
     lanes: bool = False      # --serve: keep the dev-lane overview fresh from the watch loop
     fetch: bool = True       # ... and let it ask the remotes for new commits
+    live_reload: bool = False    # --serve: let Hugo refresh every open page on each rebuild
 
 
 @dataclass
@@ -445,6 +447,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
             "description": "凑狸（Couli）当前生效的产品规划、前后端架构、数据契约、BR 业务规则与平台实测能力。",
             "weight": 10,
             "icon": "fa-solid fa-compass",
+            "sidebar_root_for": "self",
             "synthetic_section": True,
             "outputs": plan_outputs,
             "cascade": {"type": "docs", "page_width": "wide", "search_boost": 1.3},
@@ -456,6 +459,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
             "description": "已锁定的技术栈 ADR、近期生效的关键变更决议、生效协作模板与品牌跨端接入指南。",
             "weight": 20,
             "icon": "fa-solid fa-code-branch",
+            "sidebar_root_for": "self",
             "synthetic_section": True,
             "outputs": ["HTML", "RSS", "print", "markdown", "LLMSFULL"],
             "cascade": {"type": "docs", "page_width": "wide", "search_boost": 1.4},
@@ -506,6 +510,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
             "description": "现行环尾品牌资产、设计令牌、三端 UI 规范与 App / 管理后台有效页面规格。",
             "weight": 30,
             "icon": "fa-solid fa-palette",
+            "sidebar_root_for": "self",
             "synthetic_section": True,
             "outputs": design_outputs,
             "cascade": {"type": "docs", "page_width": "wide", "search_boost": 0.9},
@@ -756,6 +761,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                         link_title="设计与页面",
                         extra_fm={
                             "icon": "fa-solid fa-palette",
+                            "sidebar_root_for": "self",
                             "outputs": design_outputs,
                             "cascade": {"type": "docs", "page_width": "wide", "search_boost": 0.9},
                         },
@@ -1501,6 +1507,7 @@ class MirrorState:
     unmerged: Set[str] = field(default_factory=set)            # ... changed here, and the local copy is not remote main's
     removed: Set[str] = field(default_factory=set)             # sources remote main deleted or renamed; still here
     missing: List[str] = field(default_factory=list)           # .md sources remote main added or changed; not here
+    local_only: Set[str] = field(default_factory=set)          # .md sources .gitignore keeps on this machine; never merged
 
     @property
     def known(self) -> bool:
@@ -1528,6 +1535,8 @@ def mirror_state() -> MirrorState:
     here = lambda name: (REPO_ROOT / name).is_file()
     untracked = git_names("ls-files", "--others", "--exclude-standard", "-z", "--", *MIRROR_DIRS) or set()
     differs = differing | untracked
+    ignored = git_names("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *MIRROR_DIRS) or set()
+    state.local_only = {name for name in ignored - listed if name.endswith(".md") and here(name)}
     base = (git_read("merge-base", "HEAD", remote) or "").strip()
     if not base:                        # unrelated histories: only the content comparison is left
         state.unmerged = {name for name in differs if here(name)}
@@ -1557,6 +1566,10 @@ def mirror_page_note(source_rel: str, state: MirrorState) -> Tuple[str, Dict[str
         return ("> [!WARNING] 远端主干已经删除或改名了这一页\n"
                 f"> 本机还留着旧文件，所以它仍出现在本站；已合并的基线里没有这个路径。先在规划仓库执行 `{PULL_ADVICE}` 再看。\n\n",
                 {"unmerged_source": True, "mirror_drift": "removed"})
+    if source_rel in state.local_only:      # kept out of the repository on purpose: "not merged yet" would promise a merge
+        return ("> [!NOTE] 本机专有资料，不进远端主干\n"
+                "> 这一页的源文件被 `.gitignore` 排除：只留在这台机器上，不随提交公开，也不是已合并的基线。\n\n",
+                {"unmerged_source": True, "mirror_drift": "local_only"})
     if source_rel not in state.on_remote:
         return ("> [!WARNING] 源文件还没有合入远端主干\n"
                 "> 这一页只存在于本机的工作树，不是已合并的基线；合入之前不要当作现行依据。\n\n",
@@ -1927,15 +1940,13 @@ def watch_sources_loop(opts: SyncOptions, stop_event: threading.Event, interval:
                 )
 
 
-def run_serve(opts: SyncOptions, bind: str, port: int) -> int:
-    hugo = find_hugo()
-    stop_event = threading.Event()
-    watcher = threading.Thread(target=watch_sources_loop, args=(opts, stop_event), daemon=False)
-    watcher.start()
-    if opts.lanes:
-        threading.Thread(target=lanes_loop, args=(opts, stop_event), daemon=True).start()
+def hugo_serve_command(hugo: str, bind: str, port: int, live_reload: bool = False) -> List[str]:
+    """Command line of the preview server.
 
-    base_url = f"http://{bind}:{port}/"
+    Live reload is off unless asked for: Hugo answers every rebuild by refreshing every open page, and
+    the dev-lane overview is regenerated about once a minute, so a page being read would keep reloading.
+    Without it Hugo still serves the newest content; the reader refreshes to see it.
+    """
     cmd = [
         hugo,
         "serve",
@@ -1948,11 +1959,25 @@ def run_serve(opts: SyncOptions, bind: str, port: int) -> int:
         "--port",
         str(port),
         "--baseURL",
-        base_url,
+        f"http://{bind}:{port}/",
         "--appendPort=false",
         "--printPathWarnings",
     ]
-    print(f"[oink] Watching 规划/, docs/, design/ and starting Hugo on {base_url}")
+    return cmd if live_reload else cmd + ["--disableLiveReload"]
+
+
+def run_serve(opts: SyncOptions, bind: str, port: int) -> int:
+    hugo = find_hugo()
+    stop_event = threading.Event()
+    watcher = threading.Thread(target=watch_sources_loop, args=(opts, stop_event), daemon=False)
+    watcher.start()
+    if opts.lanes:
+        threading.Thread(target=lanes_loop, args=(opts, stop_event), daemon=True).start()
+
+    base_url = f"http://{bind}:{port}/"
+    cmd = hugo_serve_command(hugo, bind, port, opts.live_reload)
+    print(f"[oink] Watching 规划/, docs/, design/ and starting Hugo on {base_url}"
+          + ("" if opts.live_reload else " (open pages are not refreshed automatically; pass --live-reload to turn that on)"))
     proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=build_env())
 
     def _handle_sig(signum: int, _frame: object) -> None:
@@ -2004,6 +2029,12 @@ def main() -> int:
         action="store_true",
         help="Do not contact the remotes; compare the checkout with the remote-main commits this machine already has.",
     )
+    parser.add_argument(
+        "--live-reload",
+        action="store_true",
+        help="With --serve: let Hugo refresh every open page on each rebuild. Off by default, because the "
+             "dev-lane overview is regenerated about once a minute and each rebuild would reload the page being read.",
+    )
     args = parser.parse_args()
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(line_buffering=True)     # keep [oink] lines in order with Hugo's when logged to a file
@@ -2014,6 +2045,7 @@ def main() -> int:
         max_revisions=max(0, args.max_revisions),
         lanes=args.serve,
         fetch=not args.no_fetch,
+        live_reload=args.live_reload,
     )
 
     # Learn where remote main is before rendering: the drift notes on the pages are computed from it.
@@ -2126,7 +2158,7 @@ def _print_sync_summary(
     else:
         print(f"[oink] BASE: HEAD={state.head} remote-main={state.remote} ahead={state.ahead} behind={state.behind} "
               f"pages_behind={len(state.stale)} pages_with_unmerged_edits={len(state.unmerged)} "
-              f"merged_files_missing={len(state.missing)}")
+              f"merged_files_missing={len(state.missing)} local_only_pages={len(state.local_only)}")
         if state.behind:
             print(f"[oink] WARN: the mirror is {state.behind} commit(s) behind remote main; affected pages carry a notice. "
                   f"Run `{PULL_ADVICE}` in this checkout to clear it.")

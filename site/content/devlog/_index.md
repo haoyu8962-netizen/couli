@@ -5,6 +5,7 @@ description: 负责人与 AI Agent 的核心沟通界面：按目录树集中沉
 lastmod: 2026-12-10
 weight: 40
 icon: fa-solid fa-book-open
+sidebar_root_for: self
 outputs: [HTML, RSS, print, markdown, LLMSFULL]
 cascade:
   type: docs

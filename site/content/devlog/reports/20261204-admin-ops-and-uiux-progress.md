@@ -14,9 +14,9 @@ search_keywords: [PR49, 后台运营增强, 月结账单, 分佣规则, A4, A19,
 > - CT-24zzw：10 处待修项已写成台账补丁 1（rebate-platform #1150，12-10 合并），契约已于 12-10 22:08 合并（#1170）；后端接口单 B2-03l 已于 12-10 22:26 入账（#1172），实现未起。
 > - 上下文表里的 #1142、#1143 已于 12-04 合并。
 > - 第三节 App 界面二次改进稿：已被 [12-04 晚收口报告](/devlog/reports/20261204-app-uiux-rev-closure/) 与 [12-06 Gemini 两轮评审](/devlog/audits/20261206-app-uiux-gemini-review/) 取代，回写由规划 PR #53 于 12-07 合并（[变更记录](/decisions/changes/2026-12/20261206-app-657b4/)）。
-> - 规划主干已到 `ed441dc`，本篇之后又合并了 #50（[出站过滤按整句放行](/decisions/changes/2026-12/20261204-7c823f61/)）、#51 与 #52（[生产内测起单机](/decisions/changes/2026-12/20261205-26fd55a5/)）、#53。
+> - 规划主干已到 `08b5d1e`，本篇之后又合并了 #50（[出站过滤按整句放行](/decisions/changes/2026-12/20261204-7c823f61/)）、#51 与 #52（[生产内测起单机](/decisions/changes/2026-12/20261205-26fd55a5/)）、#53，以及 12-10 合并的 #54（出站过滤的规则变更记录）。
 > - 下一步 2：截至 12-10 规划主干 `design/specs/` 里还没有 `admin-commission-rules-v2`，`admin-agreements.md` 最后一次改动仍是 11-27 的规格初稿（`18df842`）。
-> - 下一步 4：根 `CLAUDE.md` 的新约束一节与 `site/` 截至 12-10 仍未提交进规划主干，`rebate-platform/AGENTS.md` 也未同步。
+> - 下一步 4：根 `CLAUDE.md` 的新约束一节与 `site/` 已于 12-10 随文档站的规划 PR 提交；`rebate-platform/AGENTS.md` 的指针还没同步。
 > 现状看[开发线总览](/devlog/lanes/)与[首单验收台账](/devlog/acceptance/first-loop-a1-a19-ledger/)。
 
 > [!IMPORTANT] 结论先行（2026-12-04 下午）
@@ -135,5 +135,5 @@ PR #49 同步清除了四份公开后台规格里落后于 2026-11-23 `BR-ID-34`
 1. **立刻确认代码线启动**：核实编排已实际拉起 `A6 (ops)`、`A5 (be)`、`A4 契约 CT-24zzw + 后端 (funds)` 三条在途线并产出真实 PR（持续更新 [首单闭环 A1–A19 台账](/devlog/acceptance/first-loop-a1-a19-ledger/)）。→ 12-04 23:03 已拉起；实现 PR 仍待产出，进度见首单台账。
 2. **A4 / A19 规格正式入库**：将定稿后的 `admin-commission-rules-v2` 与更新版 `admin-agreements` 及画板哈希合入 `couli` 的 `design/specs/` 与 `design/README.md`。→ 截至 12-10 未入库，见文首后续进展。
 3. **App UI/UX 改稿按封顶线收尾**：完成第 10 轮 / 第 4 轮收口 + 首页 1 张对照 + Gemini 4 Neon 1 轮视觉终审后结束改稿。→ 已完成（见第三节提示）。
-4. **全项目硬约束入库并同步代码仓**：`couli/CLAUDE.md` 的「反馈循环、三债防护与伴生文档站约束」一节与 `site/` 目前只在本机工作树、尚未提交（截至 2026-12-10 远端主干仍没有）；先经规划 PR 入库，再把精简指针同步进 `rebate-platform/AGENTS.md`。
+4. **全项目硬约束入库并同步代码仓**：`couli/CLAUDE.md` 的「反馈循环、三债防护与伴生文档站约束」一节与 `site/` 目前只在本机工作树、尚未提交；先经规划 PR 入库，再把精简指针同步进 `rebate-platform/AGENTS.md`。（→ 2026-12-10 这一节与 `site/` 已随文档站的规划 PR 提交；`rebate-platform/AGENTS.md` 的指针还没同步）
 {.steps}

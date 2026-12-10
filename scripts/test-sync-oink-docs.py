@@ -258,6 +258,23 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertNotIn("docs/guides/本机.md", state.on_remote)
         self.assertEqual(state.removed, set())
 
+    def test_a_source_git_ignores_is_local_only_not_waiting_to_be_merged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, clone = self._repo_pair(tmp)
+            (clone / ".gitignore").write_text("docs/guides/私下/\n", encoding="utf-8")
+            for rel in ("docs/guides/私下/研究.md", "docs/guides/私下/图.png", "docs/guides/草稿.md"):
+                (clone / rel).parent.mkdir(parents=True, exist_ok=True)
+                (clone / rel).write_text("# x\n", encoding="utf-8")
+            with mock.patch.object(mod, "REPO_ROOT", clone):
+                state = mod.mirror_state()
+        self.assertEqual(state.local_only, {"docs/guides/私下/研究.md"})        # pages only; the image is not a page
+        self.assertEqual(state.unmerged, {"docs/guides/草稿.md"})                # an untracked draft can still be merged
+        note, front = mod.mirror_page_note("docs/guides/私下/研究.md", state)
+        self.assertIn("> [!NOTE] 本机专有资料，不进远端主干", note)
+        self.assertNotIn("还没有合入", note)
+        self.assertEqual(front, {"unmerged_source": True, "mirror_drift": "local_only"})    # still no edit link: not on GitHub
+        self.assertIn("源文件还没有合入远端主干", mod.mirror_page_note("docs/guides/草稿.md", state)[0])
+
     def test_a_squash_merge_leaves_no_page_marked(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             origin, clone = self._repo_pair(tmp)
@@ -337,6 +354,25 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertFalse([name for name, text in clean.items()
                           if "[!WARNING] 本页与远端主干不一致" in text or "[!WARNING] 本站镜像落后" in text
                           or "[!WARNING] 源文件还没有合入" in text or "mirror_drift:" in text])
+
+    def test_each_top_level_section_is_its_own_sidebar_root(self) -> None:
+        # Without this the theme falls back to docs_section and shows the plan tree beside every page.
+        level = mod.MirrorState(remote="abc1234", head="abc1234")
+        with mock.patch.object(mod, "mirror_state", return_value=level):
+            rendered, _, _, _ = mod.build_target_files(mod.SyncOptions())
+        roots = sorted(name for name, text in rendered.items() if 'sidebar_root_for: "self"' in text.split("\n---\n")[0])
+        self.assertEqual(roots, ["decisions/_index.md", "design/_index.md", "plan/_index.md"])     # and no nested section
+        for native in ("devlog/_index.md", "context/_index.md"):
+            head = (mod.SITE_DIR / "content" / native).read_text(encoding="utf-8").split("\n---\n")[0]
+            self.assertIn("sidebar_root_for: self", head, native)
+
+    def test_the_preview_does_not_refresh_open_pages_unless_asked(self) -> None:
+        # Hugo refreshes every open page on each rebuild, and the dev-lane overview rebuilds about once a minute.
+        quiet = mod.hugo_serve_command("hugo", "127.0.0.1", 1313)
+        self.assertIn("--disableLiveReload", quiet)
+        self.assertEqual(quiet[quiet.index("--baseURL") + 1], "http://127.0.0.1:1313/")
+        self.assertNotIn("--disableLiveReload", mod.hugo_serve_command("hugo", "127.0.0.1", 1313, live_reload=True))
+        self.assertFalse(mod.SyncOptions().live_reload)
 
     def test_summary_counts_dropped_cells_and_keeps_warnings_apart(self) -> None:
         buffer = io.StringIO()
