@@ -40,6 +40,7 @@ weight: 30
 | 12 月 13 日 | F42 | 正式构建时其他进程仍能改写开发线总览 | 正式构建、独立生成和后台刷新共用文件锁。用 1 天窗口构建，同时运行默认总览命令，后者等构建结束才写入。生成的总览没有超出范围的变更链接。 |
 | 12 月 13 日 | F45 | 文件或目录读取失败时漏查，仍显示体检通过 | 在临时目录模拟权限错误、读盘失败、文件刚删除。前两类按相对路径报错，已删除的文件跳过，其他页面的错误仍能检出。 |
 | 12 月 13 日 | F46、F52 | 另起一行的配置或本页级联日期未参与发布判断 | 39 个页面分别在两个时点按正式和含草稿模式构建，156 次判断与 Hugo 一致，包含续行锚点及同一条级联里同名值的两种顺序。总览保留未发布页面的记录，不给它们添加空链接。上级栏目继承、指定目标与花括号级联仍需人工核对。 |
+| 12 月 13 日 | F47、F53、F82、F85 | 输出覆盖和相对地址与 Hugo 不符，镜像和总览缺少锚点核对 | 在临时站点核对 18 个链接。14 个有效，包含短横列表开启的全文包、源文件、目录首页、站点标志和自定义 HTML 页的相对链接。未生成的 RSS 与缺失的页面各报 1 个错误，镜像、总览各有 1 个失效锚点提醒，与正式 HTML 一致。 |
 
 ## 复测步骤 {#recheck}
 
@@ -51,6 +52,7 @@ python3 -B scripts/test-sync-brand.py
 python3 -B scripts/test-jev-triage.py
 python3 -B scripts/test-kanban-plan.py
 python3 -B scripts/test-source-state.py
+python3 -B scripts/test-check-devlog.py
 python3 -B scripts/test-sync-dev-lanes.py
 python3 -B scripts/test-sync-oink-docs.py
 python3 -B scripts/test-kanban-ledger.py

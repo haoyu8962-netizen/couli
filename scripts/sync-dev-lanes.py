@@ -499,12 +499,13 @@ def site_urls(sync_options: object = None) -> Dict[str, str]:
         return {}
 
 
-def doc_health(code_repo: Optional[str] = None, sync_options=None) -> Dict[str, object]:
+def doc_health(code_repo: Optional[str] = None, sync_options=None, overview=None) -> Dict[str, object]:
     """What scripts/check-devlog.py finds in the hand-written pages, and the status each dated record declares."""
     try:
         lint = load_script("check_devlog", "check-devlog.py")
         pages = lint.load_pages()
         facts = lint.gather_facts(code_repo=code_repo, sync_options=sync_options)
+        facts.overview = overview
         found = lint.run(pages, facts)
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "findings": [], "dated": []}
@@ -710,7 +711,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         lane["last_notice_at"] = latest.get("at")
     code_web = sources["ledger"].get("web_url")
     query_prs = fetch and prefetched_board is None
-    return {
+    overview = {
         "generated_at": now, "planning": sources["planning"], "ledger": sources["ledger"],
         "runs_available": sources["runs"]["available"], "spec_ref": sources.get("spec_ref") or {},
         # A successful fetch of the same SHA need not invalidate parsed planning data.
@@ -720,7 +721,6 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
         "code_prs": open_prs(code_web, query_prs, now), "plan_prs": open_prs(web, query_prs, now),
-        "docs": doc_health(code_path, sync_options),
         "lines": lines, "running": running, "todo": todo, "orphans": orphans,
         "history_available": history is not None,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
@@ -728,6 +728,9 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "operations": metrics.get("operations"), "acceptance": metrics.get("acceptance"),
         "warnings": list(data["warnings"]), "code_web": sources["ledger"].get("web_url"), "plan_web": web,
     }
+    # The health section is always present. Inspect this run's headings, not a previous lanes.md.
+    overview["docs"] = doc_health(code_path, sync_options, lambda: render(overview))
+    return overview
 
 
 # ---------------------------------------------------------------- page

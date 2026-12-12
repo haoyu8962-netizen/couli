@@ -582,6 +582,105 @@ class RunTests(unittest.TestCase):
         unknown = checks(self.run_pages(page("context/a.md", text), index, leaf, home, known_urls=None), "link")
         self.assertNotIn("/plan/llms-full.txt", [item.message.split("：")[1] for item in unknown])
 
+    def test_outputs_lists_replace_instead_of_extend_page_defaults(self):
+        for outputs in ("[HTML, markdown, print, LLMSFULL]", "\n  - HTML\n  - markdown\n  - print\n  - LLMSFULL",
+                        " # selected\n- HTML\n- 'markdown'\n- print\n- llmsfull # full text"):
+            with self.subTest(outputs=outputs):
+                root = page("context/_index.md", f"---\ntitle: Root\noutputs: {outputs}\n---")
+                section = page("context/no-feed/_index.md", "---\ntitle: S\noutputs: [HTML, markdown]\n---")
+                nested = page("context/sub/_index.md", "---\ntitle: N\noutputs: [HTML, RSS, print, LLMSFULL]\n---")
+                html = page("context/normal.md", "---\ntitle: H\noutputs: [HTML]\n---")
+                home = page("_index.md", "---\ntitle: Home\noutputs: [HTML]\n---")
+                good = ["/context/llms-full.txt", "/context/no-feed/index.md", "/context/sub/index.xml",
+                        "/_print/context/", "/context/normal/index.md", "/context/normal/index.html"]
+                bad = ["/context/index.xml", "/context/no-feed/index.xml", "/context/sub/llms-full.txt",
+                       "/_print/context/no-feed/", "/navigation.json", "/llms.txt"]
+                reader = page("context/reader.md", "---\ntitle: Read\n---\n" + "\n".join(f"[x]({u})" for u in good + bad))
+                found = checks(self.run_pages(reader, root, section, nested, html, home), "link")
+                self.assertEqual([(f.level, f.line) for f in found], [("ERROR", i + 4 + len(good)) for i in range(len(bad))])
+
+    def test_source_paths_and_explicit_indexes_resolve_to_the_same_page(self):
+        target = page("context/project-map.md", "---\ntitle: Home\nslug: actual\n---\n## One {#one}\n")
+        paths = ["project-map.md", "./project-map.md?layout=1#one", "/context/project-map.md",
+                 "/context/actual/index.html", "/images/logo-mark.svg", "/context/actual/index.html#missing",
+                 "project-map.md#missing", "missing.md", "/context/absent/index.html", "/images/no-such-logo.svg"]
+        reader = page("context/reader.md", "---\ntitle: Reader\n---\n" + "\n".join(f"[x]({u})" for u in paths))
+        found = checks(self.run_pages(reader, target), "link")
+        self.assertEqual([(f.level, f.line) for f in found],
+                         [("WARN", 9), ("WARN", 10), ("ERROR", 11), ("ERROR", 12), ("ERROR", 13)])
+
+    def test_relative_uses_the_published_file_folder_and_the_markdown_source_folder(self):
+        target = page("context/other.md", "---\ntitle: Other\nslug: outputs\n---\n## Section\n")
+        reader = page("context/custom.md", "---\ntitle: Reader\nurl: /context/note.html\noutputs: [HTML]\n---\n"
+                      "[existing](outputs/) [via source](other.md#section) [no directory](note.html/outputs/)\n")
+        found = checks(self.run_pages(reader, target), "link")
+        self.assertEqual([f.message.split("：")[-1] for f in found], ["note.html/outputs/"])
+        directory = page("context/reader.md", "---\ntitle: Reader\n---\n[bad](outputs/) [ok](../outputs/) [ok](other.md)\n")
+        self.assertEqual([f.message.split("：")[-1] for f in checks(self.run_pages(directory, target), "link")], ["outputs/"])
+
+    def test_source_fallback_is_case_insensitive_and_empty_outputs_use_defaults(self):
+        root = page("context/_index.md", "---\ntitle: Root\noutputs: []\n---")
+        target = page("context/short.md", "---\ntitle: Child\nslug: hidden\n---\n## Target\n")
+        local = page("devlog/notes/short.md", "---\ntitle: Nearby\n---\n## Local\n")
+        good = ["context/short.md#target", "/context/SHORT.md", "./context/short/", "SHORT.md#local",
+                "/context/index.xml", "/_print/context/", "css/project.css", "/css/project.css"]
+        missing = ["../context/short.md", "/css/no-file.css", "/context/missing.md"]
+        reader = page("devlog/notes/reader.md", "---\ntitle: Read\n---\n"
+                      + "\n".join(f"[check]({url})" for url in good + missing))
+        found = checks(self.run_pages(root, local, reader, target), "link")
+        self.assertEqual([f.message.split("：")[-1] for f in found], missing)
+
+    def test_root_content_lookup_includes_new_pages_and_excludes_generated_sections(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("guide.md", ".temp.md", "context/current.md", "plan/unselected.md"):
+                p = root / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("---\ntitle: Page\ndescription: Intro\n---\n[guide](GUIDE.md)\n")
+            pages = lint.load_pages(root)
+        self.assertEqual({p.rel for p in pages}, {"guide.md", "context/current.md"})
+        self.assertEqual(checks(self.run_pages(*pages), "link"), [])
+
+    def test_hugo_resolves_content_keys_before_the_browser_uses_the_permalink(self):
+        section = page("context/block/_index.md", "---\ntitle: Block\nslug: relocated\n---")
+        target = page("context/block/child.md", "---\ntitle: Child\nslug: actual\noutputs: [HTML]\n---\n## One")
+        links = ["block/", "block/index.html", "block/child", "block/child/", "block/child.md#one",
+                 "/context/block/child/index.md#one", "/context/relocated/actual/index.html",
+                 "block/index.xml", "block/child.md#gone", "/context/relocated/actual/index.md"]
+        reader = page("context/reader.md", "---\ntitle: Reader\nurl: /custom/note.html\n---\n"
+                      + "\n".join(f"[test]({url})" for url in links))
+        found = checks(self.run_pages(reader, target, section), "link")
+        self.assertEqual([(f.level, f.line) for f in found], [("ERROR", 12), ("WARN", 13), ("ERROR", 14)])
+
+    def test_generated_anchors_come_from_verified_targets_or_report_the_unknown(self):
+        import tempfile
+        from unittest import mock
+        sync = lint.load_script("sync_oink_docs", "sync-oink-docs.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            content = root / "site/content"
+            mirror, overview = content / "plan/11-collaboration.md", content / "devlog/lanes.md"
+            source = root / "docs/guide.md"
+            for p in (mirror, overview, source):
+                p.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text("## Present\n")
+            mirror.write_text('---\nsource_path: "docs/guide.md"\nsource_sha256: "' + sync.source_digest(source.read_text())
+                              + '"\n---\n## Present\n')
+            overview.write_text("## 本轮 {#today}\n")
+            target = "/plan/11-collaboration/"
+            reader = page("context/a.md", "---\ntitle: R\n---\n[ok](" + target + "#present) [ok](/devlog/lanes/#today)\n"
+                          "[lost](" + target + "#gone)\n[lost](/devlog/lanes/#gone)\n")
+            context = dict(known_urls={target}, mirrored_files={target: ("plan/11-collaboration.md", "docs/guide.md")})
+            with mock.patch.object(lint, "CONTENT", content), mock.patch.object(lint, "REPO_ROOT", root):
+                found = checks(self.run_pages(reader, **context), "link")
+                self.assertEqual([(f.level, f.line) for f in found], [("WARN", 5), ("WARN", 6)])
+                source.write_text("## Different\n")
+                overview.unlink()
+                found = checks(self.run_pages(reader, **context), "link")
+                self.assertEqual(len(found), 4)
+                self.assertTrue(all(f.level == "WARN" and "无法核对" in f.message for f in found))
+
     def test_relative_links_and_derived_anchors(self) -> None:
         target = page("devlog/workflow.md", "---\ntitle: t\ndescription: d\n---\n## 写什么、放哪里\n\n## Risk Tiers (L1 / L2)\n\n"
                                             "## 重复\n\n## 重复\n\n## 有编号 {#explicit}\n")
@@ -1379,9 +1478,9 @@ class RunTests(unittest.TestCase):
                 "[d](/old/two/) [e](/devlog/zz/e/#first-steps) [e2](/devlog/zz/e/#given) [e3](/devlog/zz/e/#second-head)\n"
                 "[old path](/devlog/notes/a/) [old slug](/devlog/zz/b/) [old section](/devlog/notes/)\n")
         found = checks(self.run_pages(page("context/x.md", text), moved, slugged, aliased, listed, section, setext), "link")
+        # Hugo's Markdown link hook still recognizes both original source paths. The hybrid path has no target.
         self.assertEqual([(item.level, item.line, item.message.split("：")[1]) for item in found], [
-            ("WARN", 6, "/devlog/zz/e/#second-head"), ("ERROR", 7, "/devlog/notes/"), ("ERROR", 7, "/devlog/notes/a/"),
-            ("ERROR", 7, "/devlog/zz/b/")])
+            ("WARN", 6, "/devlog/zz/e/#second-head"), ("ERROR", 7, "/devlog/zz/b/")])
         self.assertEqual(lint.own_url("AGENTS.md"), "/agents/")
         self.assertEqual(lint.own_url("devlog/notes/b.md", slugged.front), "/devlog/notes/fancy-name/")
         self.assertEqual(lint.own_url("devlog/notes/_index.md", section.front), "/devlog/notes/")     # its folder's slug is the section's

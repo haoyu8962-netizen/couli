@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lint the hand-written pages of the docs site so stale or malformed records are caught by a script.
 
-Covers site/content/devlog/, site/content/context/ and site/content/AGENTS.md (the mirrored
+Covers site/content/devlog/, site/content/context/ and root Markdown pages in site/content/ (the mirrored
 sections plan/, decisions/, design/ are generated and checked by sync-oink-docs.py --check).
 
 Checks (ERROR fails the run, WARN does not):
@@ -50,8 +50,9 @@ import sys
 import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from functools import cached_property
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -59,7 +60,7 @@ REPO_ROOT = SCRIPTS.parent
 CONTENT = REPO_ROOT / "site" / "content"
 STATIC = REPO_ROOT / "site" / "static"
 GENERATED_PAGES = {"devlog/lanes.md"}                      # written by sync-dev-lanes.py
-HANDWRITTEN = ("devlog", "context", "AGENTS.md", "_index.md")
+HANDWRITTEN_DIRS = ("devlog", "context")
 MIRRORED = ("plan", "decisions", "design")
 REQUIRED_DIRS = ("devlog/architecture/", "devlog/audits/", "devlog/reports/")
 REQUIRED_EXEMPT = {"report-template.md"}
@@ -923,11 +924,10 @@ def flow_items(value: str) -> List[str]:
     return [front_value(item) for item in items + [inner[start:]] if item.strip()]
 
 
-def aliases(page: Page) -> List[str]:
-    """The addresses a page also answers to ("aliases", an inline list, a block list or one value), as site keys.
-    A relative alias is read against the folder the page is served in, as Hugo does."""
+def front_list(page: Page, key: str) -> List[str]:
+    """Top-level scalar or sequence, in flow or block form (also accepts unindented dashes)."""
     written: List[str] = []
-    value = page.front.get("aliases", "")
+    value = page.front.get(key, "")
     if value.startswith("["):
         written = flow_items(value)
     elif value:
@@ -936,9 +936,11 @@ def aliases(page: Page) -> List[str]:
         inside = False
         for line in page.lines[1: max(page.body_start - 2, 1)]:
             if KEY.match(line) and not line[:1].isspace():
-                inside = unquote_key(KEY.match(line).group("key")).lower() == "aliases"
+                inside = unquote_key(KEY.match(line).group("key")).lower() == key
             elif inside and (item := re.match(r"\s*-\s+(.*)", line)):
-                written.append(front_value(item.group(1)))
+                value = front_value(item.group(1))
+                if value:
+                    written.append(value)
     return written
 
 
@@ -952,7 +954,7 @@ def site_addresses(pages: List[Page]) -> Tuple[Dict[str, str], Dict[str, Set[str
         parent = posixpath.dirname(addresses[page.rel].rstrip("/")) + "/"
         others[page.rel] = {written_url(alias) if alias.startswith("/") else
                             written_url(posixpath.normpath(posixpath.join(parent, alias)))
-                            for alias in aliases(page) if alias}
+                            for alias in front_list(page, "aliases") if alias}
     return addresses, others
 
 
@@ -971,17 +973,14 @@ def load_pages(content: Path = CONTENT) -> List[Page]:
         if not isinstance(error, FileNotFoundError):
             pages.append(Page(path.relative_to(content).as_posix(), "", {}, 1, [], read_error=type(error).__name__))
 
-    for entry in HANDWRITTEN:
-        target = content / entry
-        if entry.endswith(".md"):
-            files.append(target)
-            continue
-        # Path.rglob silently ignores unreadable directories on some Python versions.
-        def scan_error(error: OSError) -> None:
-            failed(Path(error.filename) if error.filename else target, error)
+    # Path.rglob silently ignores unreadable directories on some Python versions.
+    def scan_error(error: OSError) -> None:
+        failed(Path(error.filename) if error.filename else content, error)
 
-        for root, _, names in os.walk(target, onerror=scan_error):
-            files.extend(Path(root) / name for name in names if name.endswith(".md") and not name.startswith(".tmp-"))
+    for root, dirs, names in os.walk(content, onerror=scan_error):
+        if Path(root) == content:
+            dirs[:] = [entry for entry in dirs if entry in HANDWRITTEN_DIRS]
+        files.extend(Path(root) / name for name in names if name.endswith(".md") and not name.startswith("."))
     for path in sorted(files):
         rel = path.relative_to(content).as_posix()
         if rel in GENERATED_PAGES:
@@ -1024,6 +1023,8 @@ class Facts:
     known_urls: Optional[Set[str]] = None        # URLs of mirrored pages; None = cannot tell
     mirrored_sections: Set[str] = field(default_factory=set)   # ... those that are section indexes
     full_text: Set[str] = field(default_factory=set)           # ... those that also build llms-full.txt
+    mirrored_files: Dict[str, Tuple[str, str]] = field(default_factory=dict)   # URL -> content path, original source
+    overview: Optional[Callable[[], str]] = None     # the current overview, before its findings have been attached
     changes_days: int = 14
     windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, kept only by the date window
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
@@ -1103,6 +1104,9 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
             | {sync.target_to_url(spec.target_rel) for spec in specs if "LLMSFULL" in (spec.extra_fm.get("outputs") or [])}
         facts.known_urls = {url.lower() for url in urls | indexes}
         facts.mirrored_sections = {url.lower() for url in indexes}
+        facts.mirrored_files = {sync.target_to_url(rel).lower(): (rel, "") for rel in sections}
+        facts.mirrored_files.update({sync.target_to_url(spec.target_rel).lower(): (spec.target_rel, spec.source_rel)
+                                     for spec in specs})
         facts.full_text = {url.lower() for url in full}
         facts.changes_days = opts.changes_days
         facts.windowed = {} if opts.include_archive else {sync.target_to_url(spec.target_rel).lower(): spec.source_rel for spec in specs
@@ -1652,7 +1656,7 @@ def heading_ids(page: Page) -> Set[str]:
 class Site:
     """What exists on the site, as the link check needs it."""
     urls: Set[str]                      # every page and static file
-    anchors: Dict[str, Set[str]]        # hand-written page -> its anchors
+    anchors: Dict[str, Optional[Set[str]]]    # URL -> heading ids, None for an unverified copy
     sections: Set[str]                  # section indexes (they also build index.xml)
     full_text: Set[str]                 # sections that build llms-full.txt
     drafts: Set[str]                    # hand-written pages marked draft: true
@@ -1661,6 +1665,81 @@ class Site:
     windowed: Dict[str, str] = field(default_factory=dict)
     addresses: Dict[str, str] = field(default_factory=dict)     # hand-written page (its path) -> its address
     aliases: Set[str] = field(default_factory=set)              # addresses that only redirect to a page
+    formats: Dict[str, Set[str]] = field(default_factory=dict)  # per-page output overrides
+    generated: Dict[str, Tuple[str, str]] = field(default_factory=dict)
+    overview: Optional[Callable[[], str]] = None
+    assets: Set[str] = field(default_factory=set)
+
+    @cached_property
+    def source_keys(self) -> Dict[str, str]:
+        return {rel.lower(): url for rel, url in self.addresses.items()}
+
+    def format_enabled(self, url: str, name: str) -> bool:
+        if url in self.formats:
+            return name in self.formats[url]
+        if name in ("llms", "navjson"):
+            return url == "/"
+        if name in ("rss", "print"):
+            return url in self.sections
+        if name == "llmsfull":
+            return url in self.full_text
+        return url in self.urls and url not in self.aliases
+
+    def resolve(self, page: Page, here: str, bare: str) -> str:
+        if not bare:
+            return here
+        # Hugo looks up a content key relative to the source file, before slugs or a custom permalink.
+        # /x, /x/index.html and x.md can all identify the same page.
+        # A relative name can also identify content at the site root. Parent traversals are
+        # relative to this file only. Output names such as index.xml must never resolve to a page.
+        local = posixpath.dirname("/" + page.rel)
+        bases = (local,) if bare.startswith(("/", "../")) or local == "/" else (local, "/")
+        for base in bases:
+            rel = posixpath.normpath(posixpath.join(base, bare)).lstrip("/").lower()
+            stem, ext = posixpath.splitext(rel)
+            if ext in ("", ".html", ".md"):
+                if posixpath.basename(stem) in ("index", "_index"):
+                    stem = posixpath.dirname(stem)
+                for name in (stem + ".md", posixpath.join(stem, "_index.md"), posixpath.join(stem, "index.md")):
+                    if name in self.source_keys:
+                        return self.source_keys[name]
+            if "/" + rel in self.assets:
+                return "/" + rel
+        # In the browser the base of /x/note.html is /x/, and the base of /x/note/ is /x/note/.
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(here), bare))
+        if bare.endswith("/") and path != "/":
+            path += "/"
+        folder, name = posixpath.split(path)
+        owner = folder.rstrip("/").lower() + "/"
+        # Unresolved links use the files published at that address. An alias has only HTML.
+        if owner in self.urls and (name.lower() == "index.html" or
+                                   (name.lower() == "index.md" and self.format_enabled(owner, "markdown"))):
+            return owner
+        return path
+
+    def check_anchor(self, url: str, anchor: str) -> Optional[str]:
+        """Only load generated bodies that an actual link cites, once per run."""
+        if url not in self.anchors and url in self.generated:
+            rel, source = self.generated[url]
+            self.anchors[url] = None
+            try:
+                text = self.overview() if self.overview and rel == "devlog/lanes.md" else (CONTENT / rel).read_text(encoding="utf-8")
+                page = parse_page(rel, text)
+                if source:
+                    sync = load_script("sync_oink_docs", "sync-oink-docs.py")
+                    digest = sync.source_digest((REPO_ROOT / source).read_text(encoding="utf-8"))
+                    if page.front.get("source_path") != source or page.front.get("source_sha256") != digest:
+                        return "镜像版本与来源不符，无法核对锚点"
+                self.anchors[url] = heading_ids(page)
+            except (OSError, UnicodeError):
+                pass
+        if url in self.anchors:
+            ids = self.anchors[url]
+            if ids is None:
+                return "没有可验证的生成页，无法核对锚点"
+            if anchor not in ids:
+                return "目标页没有这个锚点"
+        return None
 
     def mirrored(self, key: str) -> bool:
         return key.startswith(tuple(f"/{section}/" for section in MIRRORED))
@@ -1674,11 +1753,10 @@ class Site:
         if self.mirrored(parent) and not self.mirrored_known:
             return None
         if name in ("llms.txt", "navigation.json"):
-            return parent == "/"                # built for the home page only
-        if name == "index.md":
-            # Every page and section has a Markdown twin. An alias has none: Hugo writes only its index.html.
-            return parent in self.urls and parent not in self.aliases
-        return parent in (self.sections if name == "index.xml" else self.full_text)
+            return parent == "/" and self.format_enabled(parent, "llms" if name == "llms.txt" else "navjson")
+        if name == "llms-full.txt":
+            return parent in self.sections and self.format_enabled(parent, "llmsfull")
+        return self.format_enabled(parent, "markdown" if name == "index.md" else "rss")
 
 
 def check_links(page: Page, site: Site) -> List[Finding]:
@@ -1690,12 +1768,7 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if not written or EXTERNAL.match(written):
                 continue
             bare = unquote(written.split("#")[0].split("?")[0])    # "%E4%B8%AD" is what a browser asks for as "中"
-            if written.startswith("/"):
-                path = bare
-            elif not bare:                      # "#anchor": this page
-                path = here
-            else:                               # relative: resolved the way a browser does, against this page's address
-                path = posixpath.normpath(posixpath.join(here, bare)) + ("/" if bare.endswith("/") else "")
+            path = site.resolve(page, here, bare)
             anchor = unquote(written.partition("#")[2])
             key = site_key(path)
             if posixpath.basename(path.lower()) in BUILT_NAMES:
@@ -1714,8 +1787,8 @@ def check_links(page: Page, site: Site) -> List[Finding]:
                     continue
                 found.append(Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}"))
                 continue
-            if anchor and key in site.anchors and anchor not in site.anchors[key]:
-                found.append(Finding("WARN", "link", page.rel, number, f"目标页没有这个锚点：{written}"))
+            if anchor and (problem := site.check_anchor(key, anchor)):
+                found.append(Finding("WARN", "link", page.rel, number, f"{problem}：{written}"))
             if key in site.drafts and not page.draft and key != here:
                 found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
             if key in site.windowed and not page.dated:
@@ -2164,19 +2237,32 @@ def run(pages: Optional[List[Page]] = None, facts: Optional[Facts] = None) -> Li
     own |= redirects
     statics = {"/" + path.relative_to(STATIC).as_posix().lower() for path in STATIC.rglob("*") if path.is_file()} \
         if STATIC.is_dir() else set()
+    # The Markdown link hook publishes a referenced theme resource at its path below assets/.
+    asset_root = REPO_ROOT / "site/assets"
+    assets = {"/" + path.relative_to(asset_root).as_posix().lower() for path in asset_root.rglob("*") if path.is_file()}
+    formats = {address[page.rel]: {name.lower() for name in names}
+               for page in pages if "outputs" in page.front and (names := front_list(page, "outputs"))}
+    # OINK only emits LLMSFULL for top-level sections.
+    for page in pages:
+        if page.name != "_index.md" or len(Path(page.rel).parts) != 2:
+            formats.get(address[page.rel], set()).discard("llmsfull")
+    generated = {**facts.mirrored_files, **{page_url(rel): (rel, "") for rel in GENERATED_PAGES}}
+    source_urls = {rel: url for url, (rel, _) in generated.items()}
     home = {"/"}
     site = Site(
-        urls=own | statics | (facts.known_urls or set()),
-        anchors={address[page.rel]: heading_ids(page) for page in pages},
+        urls=own | statics | assets | (facts.known_urls or set()), assets=assets,
+        anchors={address[page.rel]: heading_ids(page) for page in pages if not page.read_error},
         sections={address[page.rel] for page in pages if page.name == "_index.md"} - home | facts.mirrored_sections,
-        full_text={address[page.rel] for page in pages
-                   if page.name == "_index.md" and "LLMSFULL" in page.front.get("outputs", "")} | facts.full_text,
+        full_text=facts.full_text,
         drafts={url for page in pages if page.draft for url in {address[page.rel]} | also[page.rel]},
         mirrored_known=facts.known_urls is not None,
         changes_days=facts.changes_days, windowed=facts.windowed,
-        addresses=address,
-        aliases=redirects,
+        addresses={**address, **source_urls}, aliases=redirects, formats=formats,
+        generated=generated, overview=facts.overview,
     )
+    for url in site.sections | set(formats):
+        if site.format_enabled(url, "print"):
+            site.urls.add("/_print" + url)
     found: List[Finding] = []
     for page in pages:
         if page.read_error:

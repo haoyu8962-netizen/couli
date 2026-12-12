@@ -264,6 +264,23 @@ class SourceState(unittest.TestCase):
                 self.assertEqual(visible, expected)
                 self.assertFalse(any(row["url"] and "future" in row["url"] for row in docs["findings"]))
 
+    def test_overview_checks_current_headings_only_once_even_with_stale_disk_copy(self):
+        lint = lanes.load_script("check_devlog", "check-devlog.py")
+        reader = lint.parse_page("context/reader.md", "---\ntitle: Reader\n---\n"
+                                 "[current](/devlog/lanes/#current) [outdated](/devlog/lanes/#old)\n")
+        path = sync.CONTENT_DIR / "devlog/lanes.md"
+        path.parent.mkdir(parents=True)
+        path.write_text("## Before {#old}\n")
+        render = mock.Mock(return_value="## Now {#current}\n")
+        with mock.patch.object(lint, "CONTENT", sync.CONTENT_DIR), \
+                mock.patch.object(lint, "load_pages", return_value=[reader]), \
+                mock.patch.object(lint, "gather_facts", return_value=lint.Facts()):
+            docs = lanes.doc_health(overview=render)
+        self.assertIsNone(docs["error"])
+        render.assert_called_once_with()
+        links = [f["message"] for f in docs["findings"] if f["check"] == "link"]
+        self.assertEqual(links, ["目标页没有这个锚点：/devlog/lanes/#old"])
+
     def test_lint_uses_selected_engineering_repository(self):
         lint = lanes.load_script("check_devlog", "check-devlog.py")
         with mock.patch.object(lint, "gather_facts", side_effect=ValueError("stop here")) as facts:
