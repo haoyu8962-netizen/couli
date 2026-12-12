@@ -57,7 +57,7 @@ DOC_ROWS = 30            # findings of the hand-written page check shown on the 
 STAMP_PREFIX = "> 生成于 "   # the one line that changes on every run; ignored when comparing pages
 
 ACTIVE = ("open", "in_progress", "blocked")
-TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
+TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
 PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*\Z")
 CONVENTIONAL = re.compile(r"^[a-z]+(?:\([^)]*\))?[:：]\s*")        # "feat(agent): ", "fix: "
 LEDGER_UPKEEP = re.compile(r"(?:chore\(ops\)|ops\(tasks\))")       # ledger bookkeeping, not work on a task
@@ -638,7 +638,10 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         if (item["kind"] == "decision" and item["status"] in ACTIVE and not item.get("same_as")
                 and str(item.get("owner") or "").startswith("负责人")):
             source = str((item.get("src") or {}).get("file") or "")
+            terms = [text for name, text in item.get("fields", [])
+                     if "默认" in name or "现在怎么处理" in name or "阻塞任务" in name]
             owner_items.append({"id": item["id"], "title": item["title"], "group": item["group"],
+                                "terms": "。".join(terms),
                                 "due": item.get("due_short") or item.get("due") or "", "overdue": bool(item.get("overdue")),
                                 "site": urls.get(source), "github": github_blob(web, source) if source else None})
 
@@ -763,17 +766,20 @@ def render(data: Dict[str, object]) -> str:
         rows = []
         for item in ordered[:OWNER_ROWS]:
             due = free_cell(item.get("due")) if has_due(item) else "—"
-            rows.append([md_cell(item["id"]), free_cell(item["title"], 110),
+            title = free_cell(item["title"], 110)
+            if item.get("terms"):
+                title += " · " + free_cell(item["terms"], 240)
+            rows.append([md_cell(item["id"]), title,
                          f"**{due}（已过）**" if item.get("overdue") else due,
                          link(free_cell(item["group"]), item.get("site"), item.get("github"))])
-        owner_part += [f"规划文档里还有 {len(items)} 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发）"
+        owner_part += [f"规划文档里还有 {len(items)} 项写着等负责人拍板或确认"
                        + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
-                       + "。每一项的背景和现在按什么默认做法处理，写在出处那一页里；也可以用看板逐项看：`python3 scripts/kanban.py`。", "",
-                       *table(["编号", "事项", "期限", "出处"], rows), ""]
+                       + "。默认处理和依赖限制以每一项的原文为准；也可以用看板逐项看：`python3 scripts/kanban.py`。", "",
+                       *table(["编号", "事项与现行处理", "期限", "出处"], rows), ""]
         if len(items) > OWNER_ROWS:
             owner_part += [f"另有 {len(items) - OWNER_ROWS} 项没有列出。", ""]
         now["owner"] = (f"**等负责人拍板或确认 {len(items)} 项**" + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
-                        + "，都已有默认做法，不阻塞开发。[逐项看](#owner-open)")
+                        + "。派工前请[逐项核对依赖限制](#owner-open)。")
     else:
         owner_part += ["规划文档里没有等负责人拍板的事项。", ""]
         now["owner"] = "规划文档里没有等负责人拍板的事项。"
@@ -802,7 +808,8 @@ def render(data: Dict[str, object]) -> str:
     if operations:
         rows.append(["接口实现", f"{operations['total'] - operations['planned']} / {operations['total']} 个已实现（其余仍标 `planned`）"])
     if acceptance is not None:
-        rows.append(["验收记录", f"{acceptance.get('passed', 0)} / {acceptance.get('rows', 0)} 条通过"
+        rows.append(["验收记录", f"共 {acceptance.get('rows', 0)} 条，结果为 pass 或 waived 且记录齐全 {acceptance.get('passed', 0)} 条"
+                     f"，同类结果待补证据 {acceptance.get('incomplete', 0)} 条"
                      if acceptance.get("exists") else "代码仓库主干上还没有验收记录文件（0 条）"])
     baseline_part = ["## 基线 {#baseline}", "", *table(["项目", "现状"], rows, "fields"), ""]
     now["baseline"] = ("**本站镜像**：" + ("本机没有规划仓库远端主干的提交，无法判断是否落后" if remote is None

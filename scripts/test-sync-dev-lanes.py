@@ -568,7 +568,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn("同期还有 3 个台账维护提交", page)
         self.assertIn("**本机缺这份文件，本站没有**", page)
         self.assertIn("[丁](/decisions/changes/2026-12/20261202-d/) | 已同步", page)
-        self.assertIn("规划文档里还有 5 项写着等负责人拍板或确认（都已有默认做法，不阻塞开发），其中 1 项已过登记的期限。", page)
+        self.assertIn("规划文档里还有 5 项写着等负责人拍板或确认，其中 1 项已过登记的期限。", page)
         # each item is named and says where it is written; the one past its date comes first, then the one with a date
         owner = [line for line in page.split("\n") if line.startswith(("| Q-", "| C-", "| 活动"))]
         self.assertEqual(owner, [
@@ -847,6 +847,16 @@ class CollectTests(unittest.TestCase):
         page = lanes.render(self.collect())
         self.assertIn("| Q-A13 | 商店截图 | **W7 提审前（已过）** | [06 A 节](/plan/06-open-questions/) |", page)
         self.assertIn("| C-30 | 系数 | — | 08 §14.3 |", page)
+
+    def test_owner_rows_carry_dependency_limits_and_evidence_counts(self):
+        self.board_data["open_items"][1]["fields"] = [["建议（默认处理）", "暂不处理，依赖它的部分不做"]]
+        self.board_data["ledger"]["metrics"]["acceptance"] = {
+            "exists": True, "rows": 3, "passed": 1, "incomplete": 2,
+        }
+        page = lanes.render(self.collect())
+        self.assertIn("暂不处理，依赖它的部分不做", page)
+        self.assertNotIn("不阻塞开发", page)
+        self.assertIn("记录齐全 1 条，同类结果待补证据 2 条", page)
 
     def test_a_decision_is_synced_only_when_the_local_copy_is_the_merged_one(self) -> None:
         only = lambda data: {item["path"].split("-")[-1]: (item["local"], item["same"]) for item in data["decisions"]}
