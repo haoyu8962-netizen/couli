@@ -13,7 +13,7 @@ search_keywords: [组件中心, 通用组件, 返利金额, 商品卡, 平台入
 > [!IMPORTANT] L2 · 交互稿评审
 > **同一组件在组件中心与页面里使用同一套样例和操作。** 按业务任务核对展示、点击和返回路径。原生端遵循[三端 UI 规范](/design/ui-rules/)，金额、账户和归属继续按既有规则处理。
 >
-> [57 页逐页复核](/devlog/audits/20261213-app-page-consistency/#pages) · [运营可配置范围](#ops) · [打开组件中心](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/) · [第 4 批交互稿](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck) · [上一轮 12 项复核](/devlog/audits/20261212-app-batch4-flow-review/#fixed)
+> [原生与 H5 派单及 Prompt](/devlog/architecture/20261213-app-delivery-plan/#start) · [57 页逐页复核](/devlog/audits/20261213-app-page-consistency/#pages) · [运营可配置范围](#ops) · [打开组件中心](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/) · [第 4 批交互稿](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck) · [上一轮 12 项复核](/devlog/audits/20261212-app-batch4-flow-review/#fixed)
 
 ## 方案与取舍 {#decision}
 
