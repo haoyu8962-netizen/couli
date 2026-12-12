@@ -984,6 +984,7 @@ class Facts:
     known_urls: Optional[Set[str]] = None        # URLs of mirrored pages; None = cannot tell
     mirrored_sections: Set[str] = field(default_factory=set)   # ... those that are section indexes
     full_text: Set[str] = field(default_factory=set)           # ... those that also build llms-full.txt
+    changes_days: int = 14
     windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, kept only by the date window
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
     today: date = field(default_factory=site_today)      # in the site's time zone, where Hugo reads a bare date
@@ -1019,7 +1020,7 @@ def merged_numbers(kb, repo, base: Optional[str] = None) -> Optional[Set[int]]:
     return numbers
 
 
-def gather_facts(code_repo: Optional[str] = None) -> Facts:
+def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
     now = datetime.now(SITE_ZONE)                   # read once, so the day and the moment agree
     facts = Facts(today=now.date(), now=now)
     try:
@@ -1051,19 +1052,20 @@ def gather_facts(code_repo: Optional[str] = None) -> Facts:
         pass
     try:
         sync = load_script("sync_oink_docs", "sync-oink-docs.py")
-        specs, sections, _ = sync.collect_doc_specs(sync.SyncOptions())
+        opts = sync_options or sync.SyncOptions()
+        specs, sections, _ = sync.collect_doc_specs(opts)
         urls = {sync.target_to_url(spec.target_rel) for spec in specs} | {sync.target_to_url(rel) for rel in sections}
         indexes = {sync.target_to_url(rel) for rel in sections} \
             | {sync.target_to_url(spec.target_rel) for spec in specs if spec.target_rel.endswith("_index.md")}
-        for section in MIRRORED:           # month folders and the like exist on disk once synced
-            for path in (CONTENT / section).rglob("_index.md") if (CONTENT / section).is_dir() else []:
-                indexes.add(page_url(path.relative_to(CONTENT).as_posix()))
+        # The selected sections already include month folders. A previous
+        # archive build may have left extra indexes that will not be published.
         full = {sync.target_to_url(rel) for rel, meta in sections.items() if "LLMSFULL" in (meta.get("outputs") or [])} \
             | {sync.target_to_url(spec.target_rel) for spec in specs if "LLMSFULL" in (spec.extra_fm.get("outputs") or [])}
         facts.known_urls = {url.lower() for url in urls | indexes}
         facts.mirrored_sections = {url.lower() for url in indexes}
         facts.full_text = {url.lower() for url in full}
-        facts.windowed = {sync.target_to_url(spec.target_rel).lower(): spec.source_rel for spec in specs
+        facts.changes_days = opts.changes_days
+        facts.windowed = {} if opts.include_archive else {sync.target_to_url(spec.target_rel).lower(): spec.source_rel for spec in specs
                           if spec.source_rel.startswith("docs/changes/") and spec.source_rel not in sync.PINNED_ACTIVE_CHANGES}
     except Exception:
         facts.known_urls = None
@@ -1598,6 +1600,7 @@ class Site:
     full_text: Set[str]                 # sections that build llms-full.txt
     drafts: Set[str]                    # hand-written pages marked draft: true
     mirrored_known: bool                # False: the mirrored sections could not be listed, so links into them are not judged
+    changes_days: int = 14
     windowed: Dict[str, str] = field(default_factory=dict)
     addresses: Dict[str, str] = field(default_factory=dict)     # hand-written page (its path) -> its address
     aliases: Set[str] = field(default_factory=set)              # addresses that only redirect to a page
@@ -1647,7 +1650,7 @@ def check_links(page: Page, site: Site) -> List[Finding]:
                 if owner in site.drafts and not page.draft and owner != here:
                     found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
                 if owner in site.windowed and not page.dated:
-                    found.append(Finding("WARN", "link", page.rel, number, windowed_message(written)))
+                    found.append(Finding("WARN", "link", page.rel, number, windowed_message(written, site.changes_days)))
                 continue
             if key not in site.urls:
                 if not site.mirrored_known and site.mirrored(key):
@@ -1659,7 +1662,7 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if key in site.drafts and not page.draft and key != here:
                 found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
             if key in site.windowed and not page.dated:
-                found.append(Finding("WARN", "link", page.rel, number, windowed_message(written)))
+                found.append(Finding("WARN", "link", page.rel, number, windowed_message(written, site.changes_days)))
     return found
 
 
@@ -1667,8 +1670,8 @@ def draft_message(written: str) -> str:
     return f"链接指向草稿页 {written}：正式构建（--build）不含草稿，这条链接在那里打不开；目标定稿后去掉它的 draft"
 
 
-def windowed_message(written: str) -> str:
-    return (f"常驻页面链到变更记录 {written}：这份记录过了 14 天窗口就不在站里了，改链现行规则所在的页面，"
+def windowed_message(written: str, days: int) -> str:
+    return (f"常驻页面链到变更记录 {written}：这份记录过了 {days} 天窗口就不在站里了，改链现行规则所在的页面，"
             "或把它加进 sync-oink-docs.py 的置顶名单")
 
 
@@ -2113,7 +2116,7 @@ def run(pages: Optional[List[Page]] = None, facts: Optional[Facts] = None) -> Li
                    if page.name == "_index.md" and "LLMSFULL" in page.front.get("outputs", "")} | facts.full_text,
         drafts={url for page in pages if page.draft for url in {address[page.rel]} | also[page.rel]},
         mirrored_known=facts.known_urls is not None,
-        windowed=facts.windowed,
+        changes_days=facts.changes_days, windowed=facts.windowed,
         addresses=address,
         aliases=redirects,
     )

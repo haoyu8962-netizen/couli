@@ -2188,7 +2188,7 @@ def main() -> int:
             print("[oink] Check failed: the dev-lane overview (site/content/devlog/lanes.md) is missing, so every link to "
                   "/devlog/lanes/ is broken — run `python3 scripts/sync-oink-docs.py` to generate it.", file=sys.stderr)
             failed = True
-        if lint_pages():
+        if lint_pages(opts):
             print("[oink] Check failed: hand-written pages have errors (see [devlog] lines above).", file=sys.stderr)
             failed = True
         return 1 if failed else 0
@@ -2216,11 +2216,11 @@ def fetch_remote_main() -> bool:
     return False
 
 
-def lint_pages() -> int:
+def lint_pages(opts: SyncOptions) -> int:
     """Run scripts/check-devlog.py over the hand-written pages; returns the number of errors."""
     try:
         lint = load_sibling("check_devlog", "check-devlog.py")
-        found = lint.run()
+        found = lint.run(facts=lint.gather_facts(sync_options=opts))
     except Exception as exc:        # a check that could not run has not passed
         print(f"[oink] ERROR: 手写页面没有检查成（{type(exc).__name__}: {exc}）", file=sys.stderr)
         return 1

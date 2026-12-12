@@ -475,6 +475,15 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("example.de", page)
         self.assertIn("这次没能检查手写页面（读不到 ［网址已隐去］ 上的文件）。", page)
 
+    def test_draft_rows_without_public_urls_are_plain_labels(self):
+        page = lanes.render(page_data(docs={"error": None,
+            "findings": [{"level": "WARN", "path": "devlog/draft.md", "url": None, "line": 3, "message": "草稿"}],
+            "dated": [{"date": "2026-12-10", "title": "联调记录", "url": None, "status": "现行", "draft": True}]}))
+        self.assertIn("联调记录", page)
+        self.assertIn("devlog/draft.md", page)
+        for text in ("[联调记录](", "[devlog/draft.md](", "](None)"):
+            self.assertNotIn(text, page)
+
     def test_the_other_typed_columns_are_masked_too(self) -> None:
         # a status, a due date, a step, a note, a warning: typed by people or carrying the text of an error
         page = lanes.render(page_data(

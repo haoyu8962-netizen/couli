@@ -499,23 +499,30 @@ def site_urls(sync_options: object = None) -> Dict[str, str]:
         return {}
 
 
-def doc_health(code_repo: Optional[str] = None) -> Dict[str, object]:
+def doc_health(code_repo: Optional[str] = None, sync_options=None) -> Dict[str, object]:
     """What scripts/check-devlog.py finds in the hand-written pages, and the status each dated record declares."""
     try:
         lint = load_script("check_devlog", "check-devlog.py")
         pages = lint.load_pages()
-        found = lint.run(pages, lint.gather_facts(code_repo=code_repo))
+        found = lint.run(pages, lint.gather_facts(code_repo=code_repo, sync_options=sync_options))
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "findings": [], "dated": []}
     addresses = lint.site_addresses(pages)[0]        # url, slug and the slugs of the sections above a page count
-    url = lambda rel: addresses.get(rel) or lint.page_url(rel)
+    # Only Hugo's preview includes drafts (-D). Still show their titles,
+    # paths and findings in production, without publishing a dead link.
+    preview = bool(sync_options and sync_options.lanes)
+    hidden = {page.rel for page in pages if page.draft and not preview}
+
+    def url(rel):
+        return None if rel in hidden else addresses.get(rel)
+
     return {
         "error": None,
         "findings": [{"level": item.level, "check": item.check, "path": item.path, "url": url(item.path),
                       "line": item.line, "message": item.message} for item in found],
-        "dated": sorted(({"date": page.dated, "title": page.front.get("linkTitle") or page.front.get("title") or page.name,
+        "dated": sorted(({"date": page.dated, "title": page.front.get("linktitle") or page.front.get("title") or page.name,
                           "url": url(page.rel), "status": page.front.get("doc_status") or "",
-                          "draft": page.front.get("draft", "").lower() == "true"} for page in pages if page.dated),
+                          "draft": page.draft} for page in pages if page.dated),
                         key=lambda row: row["date"], reverse=True),
     }
 
@@ -701,7 +708,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         # under --serve that does not fetch still says that the last fetch failed, as the data-source warning does
         "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
-        "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path),
+        "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path, sync_options),
         "lines": lines, "running": running, "todo": todo, "orphans": orphans,
         "history_available": history is not None,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
@@ -1102,7 +1109,7 @@ def render(data: Dict[str, object]) -> str:
         docs_part += ["`scripts/check-devlog.py` 检查手写页面里脚本能判定的问题：写成未合并但已合并的 PR、不在远端主干上的基线提交、"
                       "缺少的强制区、失效的站内链接、放了太久的草稿、公开库不该出现的路径与地址。", ""]
         if docs["findings"]:
-            rows = [["**错误**" if item["level"] == "ERROR" else "提醒", f"[{md_cell(item['path'])}]({item['url']})", str(item["line"]),
+            rows = [["**错误**" if item["level"] == "ERROR" else "提醒", link(md_cell(item["path"]), item["url"], None), str(item["line"]),
                      free_cell(item["message"], 120)] for item in docs["findings"][:DOC_ROWS]]
             docs_part += [f"现在有 {errors} 个错误、{notes} 个提醒：", "", *table(["级别", "页面", "行", "问题"], rows), ""]
             if len(docs["findings"]) > DOC_ROWS:
@@ -1110,7 +1117,7 @@ def render(data: Dict[str, object]) -> str:
         else:
             docs_part += ["现在没有查出问题。", ""]
         if docs["dated"]:
-            rows = [[row["date"], f"[{free_cell(row['title'], 60)}]({row['url']})", free_cell(row["status"]) or "**没有写**",
+            rows = [[row["date"], link(free_cell(row["title"], 60), row["url"], None), free_cell(row["status"]) or "**没有写**",
                      "草稿" if row["draft"] else "—"] for row in docs["dated"]]
             docs_part += ["带日期的记录各自声明的状态（现行的要保持与现状一致；快照不改正文，后来的变化写在文首的「后续进展」里）：", "",
                           *table(["日期", "页面", "状态", "草稿"], rows), ""]

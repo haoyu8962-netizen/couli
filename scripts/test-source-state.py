@@ -200,11 +200,52 @@ class SourceState(unittest.TestCase):
         self.assertIn(self.a[:7], text.getvalue())
         self.assertNotIn("与远端主干一致", text.getvalue())
 
+    def test_link_check_and_overview_use_the_selected_window_and_outputs(self):
+        lint = lanes.load_script("check_devlog", "check-devlog.py")
+        other = self.file.with_name("20261108-latest.md")
+        other.write_text("# New\n")
+        name = self.file.relative_to(self.plan).as_posix()
+        selected = next(sp for sp in sync.collect_doc_specs(sync.SyncOptions())[0] if sp.source_rel == name)
+        old = sync.target_to_url(selected.target_rel)
+        page = lint.parse_page("devlog/example.md", "---\ntitle: Test\n---\n[older](" + old + ")\n"
+                               "[pack](/plan/llms-full.txt)\n[proposal](/decisions/proposals/)\n")
+        stale = sync.CONTENT_DIR / "decisions/proposals/_index.md"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("# An obsolete generated section\n")
+        with mock.patch.object(lint, "CONTENT", sync.CONTENT_DIR), mock.patch.object(lint, "load_pages", return_value=[page]), \
+                mock.patch.object(kb, "ROOT", self.plan), mock.patch.object(kb, "sibling", return_value=self.root / "absent"):
+            for opts, count in ((sync.SyncOptions(changes_days=1), 3), (sync.SyncOptions(), 2),
+                                (sync.SyncOptions(include_archive=True), 0)):
+                with self.subTest(opts=opts):
+                    docs = lanes.doc_health(sync_options=opts)
+                    self.assertIsNone(docs["error"])
+                    links = [f for f in docs["findings"] if f["check"] == "link" and f["level"] == "ERROR"]
+                    self.assertEqual(len(links), count, links)
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(sync.lint_pages(opts), count)
+
+    def test_overview_knows_whether_the_build_includes_drafts(self):
+        lint = lanes.load_script("check_devlog", "check-devlog.py")
+        draft = lint.parse_page("devlog/20261105-draft.md", "---\ntitle: 未发布\ndraft: TRUE\n---\n")
+        live = lint.parse_page("devlog/20261105-live.md", "---\ntitle: 已发布\n---\n")
+        with mock.patch.object(lint, "load_pages", return_value=[draft, live]), \
+                mock.patch.object(lint, "gather_facts", return_value=lint.Facts()):
+            for preview in (False, True):
+                docs = lanes.doc_health(sync_options=sync.SyncOptions(lanes=preview))
+                self.assertIsNone(docs["error"])
+                by_title = {item["title"]: item for item in docs["dated"]}
+                self.assertTrue(by_title["未发布"]["draft"])
+                self.assertTrue(by_title["已发布"]["url"])
+                self.assertEqual(bool(by_title["未发布"]["url"]), preview)
+                issues = [row for row in docs["findings"] if row["path"] == draft.rel]
+                self.assertTrue(issues)
+                self.assertTrue(all(bool(row["url"]) == preview for row in issues))
+
     def test_lint_uses_selected_engineering_repository(self):
         lint = lanes.load_script("check_devlog", "check-devlog.py")
         with mock.patch.object(lint, "gather_facts", side_effect=ValueError("stop here")) as facts:
             lanes.doc_health("selected")
-        facts.assert_called_once_with(code_repo="selected")
+        facts.assert_called_once_with(code_repo="selected", sync_options=None)
 
 
 if __name__ == "__main__":
