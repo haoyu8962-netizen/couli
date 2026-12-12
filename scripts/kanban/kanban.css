@@ -11,7 +11,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-background-admin-canvas);
+  background: var(--brand-admin-canvas);
   color: var(--color-text-primary);
   font-family: var(--font-family-system);
   font-size: var(--font-size-footnote);
@@ -816,7 +816,7 @@ table.matrix .cap:hover {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--color-text-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-background-surface);
   font-size: var(--font-size-caption);
   transform: translateX(-50%);
 }

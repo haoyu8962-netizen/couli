@@ -4,12 +4,13 @@
 from __future__ import annotations
 
 import importlib.util
-import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+
+from git_test_support import clone_repo, git, isolate_git as setUpModule
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -24,13 +25,6 @@ def load(name: str, filename: str):
 
 lanes = load("sync_dev_lanes", "sync-dev-lanes.py")
 kb = lanes.load_script("kanban", "kanban.py")
-
-
-def git(repo: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                           "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-                          capture_output=True, text=True, check=True)
-    return done.stdout.strip()
 
 
 def commit(repo: Path, path: str, text: str, message: str) -> None:
@@ -346,7 +340,7 @@ class BaselineTests(unittest.TestCase):
         git(self.origin, "init", "-q", "-b", "main")
         commit(self.origin, "docs/changes/20261201-甲.md", "# 甲\n", "docs: first")
         self.clone = root / "clone"
-        subprocess.run(["git", "clone", "-q", str(self.origin), str(self.clone)], check=True, capture_output=True)
+        clone_repo(self.origin, self.clone)
 
     def remote(self):
         git(self.clone, "fetch", "-q", "origin")
@@ -766,7 +760,7 @@ class CollectTests(unittest.TestCase):
                       "chore(ops): B3-03t done（#1143） (#1145)", "ops(tasks)：CT-24zzw 台账补丁 1 (#1150)"):
             git(self.code_origin, "commit", "-q", "--allow-empty", "-m", title)
         for origin, clone in ((self.plan_origin, self.plan), (self.code_origin, self.code)):
-            subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, capture_output=True)
+            clone_repo(origin, clone)
         (root / "runs").mkdir()
         entries = [
             {"id": "B3-03t", "status": "done", "state": "done", "title": "接线", "deps": [], "type": "impl", "pr": 1143},

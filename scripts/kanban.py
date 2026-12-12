@@ -1594,9 +1594,23 @@ STATIC_ROUTES = {
     "/": (STATIC / "index.html", "text/html; charset=utf-8"),
     "/static/kanban.css": (STATIC / "kanban.css", "text/css; charset=utf-8"),
     "/static/kanban.js": (STATIC / "kanban.js", "text/javascript; charset=utf-8"),
-    "/tokens.css": (ROOT / "design" / "tokens" / "variables.css", "text/css; charset=utf-8"),
-    "/logo.svg": (ROOT / "design" / "logo" / "source" / "logo-mark.svg", "image/svg+xml"),
 }
+BRAND_ROUTES = {
+    "/tokens.css": ("tokens", "css", "text/css; charset=utf-8"),
+    "/logo.svg": ("assets", "logoMark", "image/svg+xml"),
+}
+
+
+def brand_files():
+    """Use the same local assets for the live board and the self-contained export."""
+    config = json.loads((ROOT / "brand.config.json").read_text(encoding="utf-8"))
+    files = {}
+    for route, (group, key, _) in BRAND_ROUTES.items():
+        path = (ROOT / config[group][key]).resolve()
+        if not path.is_relative_to(ROOT / "design") or path.suffix.lower() != Path(route).suffix:
+            raise ValueError(f"Invalid brand file for {route}")
+        files[route] = path
+    return files
 
 
 def handler_for(board, hosts):
@@ -1625,6 +1639,8 @@ def handler_for(board, hosts):
                 if path in STATIC_ROUTES:
                     file, content_type = STATIC_ROUTES[path]
                     return self.send(200, file.read_bytes(), content_type)
+                if path in BRAND_ROUTES:
+                    return self.send(200, brand_files()[path].read_bytes(), BRAND_ROUTES[path][2])
                 if path == "/api/version":
                     fetched = max(filter(None, (board.plan.fetch_at, board.code.fetch_at)), default=None)
                     return self.send_json({"version": board.version(), "fetched_at": fetched and fetched.strftime("%H:%M:%S")})
@@ -1645,10 +1661,11 @@ def handler_for(board, hosts):
 def export_html(data):
     """One self-contained file: styles, script and data inlined, no server needed."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "design" / "tokens" / "variables.css").read_text(encoding="utf-8")
+    files = brand_files()
+    css = files["/tokens.css"].read_text(encoding="utf-8")
     css += (STATIC / "kanban.css").read_text(encoding="utf-8")
     script = (STATIC / "kanban.js").read_text(encoding="utf-8")
-    logo = (ROOT / "design" / "logo" / "source" / "logo-mark.svg").read_bytes()
+    logo = files["/logo.svg"].read_bytes()
     import base64
     logo_url = "data:image/svg+xml;base64," + base64.b64encode(logo).decode("ascii")
     payload = json.dumps(data, ensure_ascii=False)

@@ -9,6 +9,8 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
+from git_test_support import clone_repo, git, isolate_git as setUpModule
+
 SCRIPTS = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("check_devlog", SCRIPTS / "check-devlog.py")
 lint = importlib.util.module_from_spec(spec)
@@ -450,16 +452,11 @@ class RunTests(unittest.TestCase):
         self.assertEqual([item.line for item in checks(self.run_pages(parsed), "pending-pr")], [16])
 
     def test_only_the_new_numbering_counts_as_merged(self) -> None:
-        import subprocess, tempfile
+        import tempfile
         kb = lint.load_script("kanban", "kanban.py")
         with tempfile.TemporaryDirectory() as tmp:
             origin, clone = Path(tmp) / "origin", Path(tmp) / "clone"
             origin.mkdir()
-
-            def git(repo: Path, *args: str) -> str:
-                return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                                       "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-                                      check=True, capture_output=True, text=True).stdout.strip()
 
             git(origin, "init", "-q", "-b", "main")
             for title in ("old work (#54)", "old work (#331)"):
@@ -467,7 +464,7 @@ class RunTests(unittest.TestCase):
             base = git(origin, "rev-parse", "HEAD")
             for title in ("new work (#1)", "Merge pull request #2 from x/y", "chore: no number"):
                 git(origin, "commit", "-q", "--allow-empty", "-m", title)
-            subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, capture_output=True)
+            clone_repo(origin, clone)
             repo = kb.Repo(clone)
             self.assertEqual(lint.merged_numbers(kb, repo, base), {1, 2})
             self.assertEqual(lint.merged_numbers(kb, repo), {1, 2, 54, 331})          # a repository that never moved

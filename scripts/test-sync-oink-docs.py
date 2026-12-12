@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from git_test_support import clone_repo, git, isolate_git as setUpModule
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = REPO_ROOT / "scripts" / "sync-oink-docs.py"
 
@@ -243,11 +245,6 @@ class SyncOinkDocsTests(unittest.TestCase):
             self.assertEqual(kept.read_text(encoding="utf-8"), "new")
 
     def _repo_pair(self, tmp: str) -> "tuple[Path, Path]":
-        def git(repo: Path, *args: str) -> None:
-            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                            "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-                           check=True, capture_output=True)
-
         def commit(repo: Path, rel: str, text: str, message: str) -> None:
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (repo / rel).write_text(text, encoding="utf-8")
@@ -260,7 +257,7 @@ class SyncOinkDocsTests(unittest.TestCase):
         git(origin, "init", "-q", "-b", "main")
         commit(origin, "规划/00.md", "# 00\n\n旧。\n", "docs: base")
         commit(origin, "docs/changes/20261201-甲.md", "# 甲\n", "docs: 甲 (#1)")
-        subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, capture_output=True)
+        clone_repo(origin, clone)
         return origin, clone
 
     def test_mirror_state_tells_behind_from_unmerged(self) -> None:
