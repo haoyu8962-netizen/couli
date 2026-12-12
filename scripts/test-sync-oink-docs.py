@@ -29,7 +29,7 @@ spec.loader.exec_module(mod)
 
 class SyncOinkDocsTests(unittest.TestCase):
     def test_p0_01_revision_pruning_never_drops_active_prose(self) -> None:
-        """All 6 specimen docs retain active prose/rules/scope across 0 / 1 / 3 / archive settings."""
+        """Specimen docs retain active prose/rules/scope across 0 / 1 / 3 / archive settings."""
         cases = [
             mod.SyncOptions(include_archive=False, max_revisions=0),
             mod.SyncOptions(include_archive=False, max_revisions=1),
@@ -51,15 +51,82 @@ class SyncOinkDocsTests(unittest.TestCase):
             "plan/08-rules/11-inv.md": ["订单状态统一按 BR-FUND-01", "CLAWED_BACK"],
             "plan/08-rules/12-text.md": ["订单状态写法", "display_status"],
             "plan/08-rules/13-naming.md": ["共 262 项", "规范名"],
+            "plan/05-milestones-tasks.md": ["任何决策被推翻，先改本文再派任务。", "平台能力只引用 09 的 CAP 编号"],
+            "plan/09-platform-capabilities/_index.md": ["来源：四路研究代理"],
+            "decisions/guides/brand-integration.md": ["本文中的三端接入位置是规划位置"],
             "plan/12-diagrams.md": ["**可用范围", "不得作为开发依据的待定节点", "**状态**：生效"],
         }
         for opts in cases:
             rendered, _, _, _ = mod.build_target_files(opts)
+            overview = rendered["plan/00-overview.md"]
+            for line in overview.splitlines():
+                if "首页悬浮按钮（原 P1）" in line:
+                    self.assertIn("2026-11-20", line)
+                    self.assertIn("2026-11-21", line)
             for target, needles in assertions.items():
                 self.assertIn(target, rendered, f"missing {target} under {opts}")
                 text = rendered[target]
                 for needle in needles:
                     self.assertIn(needle, text, f"lost {needle!r} in {target} under {opts}")
+
+    def test_mixed_dated_intro_keeps_unlabelled_authority(self):
+        raw = ("2026-01-01 更新（要保留同一句里的句号。还有括注）"
+               "。所有修改先对照原表。2026-02-01 调整 · 生效范围仅限本页。2026-03-01 补充。\n")
+        text = mod.improve_readability(raw, mod.SyncOptions(max_revisions=0))
+        self.assertIn("所有修改先对照原表。", text)
+        self.assertIn("生效范围仅限本页。", text)
+        self.assertIn("2026-01-01 更新（要保留同一句里的句号。还有括注）。所有修改先对照原表。", text)
+
+    def test_a_superseded_change_is_never_promoted_to_undated_prose(self):
+        old = "2026-11-20 运营位后台可配：负责人要求交付。按 §8 回写：悬浮按钮提前到批 1。"
+        new = "2026-11-21 调整：悬浮按钮挪到批 2。"
+        raw = old + new + "\n\n2026-11-22 更新。\n2026-11-23 再次更新。\n"
+        for count in (0, 1, 3):
+            text = mod.improve_readability(raw, mod.SyncOptions(max_revisions=count))
+            self.assertIn(old, text)
+            self.assertIn(new, text)
+            self.assertEqual(text.count("悬浮按钮提前到批 1"), 1)
+
+    def test_middle_dot_in_revision_cannot_detach_an_old_decision(self):
+        decision = "悬浮按钮提前到批 1"
+        correction = "2026-12-15 调整：悬浮按钮仍在批 2，前一晚的决定作废。"
+        for clause, separator in (
+            ("晚 · 负责人要求把首页悬浮按钮提前到批 1。", "\n"),
+            ("运营位后台可配 · 按 §8 回写：悬浮按钮提前到批 1。", ""),
+            ("运营位后台可配 · 按 §8 回写：悬浮按钮提前到批 1。负责人要求交付。", ""),
+            ("运营位后台可配 · 悬浮按钮提前到批 1；", ""),
+            ("运营位后台可配 · 负责人指示：悬浮按钮提前到批 1。", "\n"),
+            (" · 负责人指示：悬浮按钮提前到批 1。", "\n"),
+        ):
+            source = "2026-12-14 " + clause + separator + correction + "\n\n2026-11-01 旧记录。\n2026-11-02 补充。\n"
+            for count, archive in ((0, False), (1, False), (3, False), (3, True)):
+                with self.subTest(clause=clause, count=count, archive=archive):
+                    text = mod.improve_readability(source, mod.SyncOptions(max_revisions=count, include_archive=archive))
+                    lines = [line for line in text.splitlines() if decision in line]
+                    if archive or count == 3:
+                        self.assertEqual(len(lines), 1)
+                        self.assertIn("仍在批 2", text)
+                    for line in lines:
+                        self.assertIn("2026-12-14", line)
+
+    def test_only_named_scope_can_leave_a_dated_revision(self):
+        for phrase in ("阶段与决策编号见 00", "来源：四路研究代理", "先读[总则](guide.md)", "维护：编排会话"):
+            dated, notes = mod.split_inline_chained_dates("2026-11-20 更新 · " + phrase)
+            self.assertEqual((dated, notes), (["2026-11-20 更新"], [phrase]))
+        for separator in (" · ", "。", "；"):
+            raw = "2026-11-20 调整 · 来源：原表" + separator + "负责人要求交付。"
+            self.assertEqual(mod.split_inline_chained_dates(raw), ([], [raw]))
+        for phrase in ("按 §8 回写：提前到批 1。", "设计结论待复核。", "使用前请先核对。"):
+            raw = "2026-11-20 晚 · " + phrase
+            self.assertEqual(mod.split_inline_chained_dates(raw), ([raw], []))
+
+    def test_standalone_revisions_keep_phrases_and_ui_labels_in_context(self):
+        raw = ("2026-01-01 调整「我的 · 更多服务」。没有新增任务编号。\n"
+               "2026-01-02 更新（调整「首页 · 消息」） · 使用前请先核对。\n")
+        text = mod.improve_readability(raw, mod.SyncOptions(max_revisions=0))
+        self.assertNotIn("没有新增任务编号", text)
+        self.assertNotIn("更多服务", text)
+        self.assertNotIn("使用前请先核对。", text)
 
     def test_code_dates_and_blank_lines_are_not_history(self):
         for marker in ("````", "~~~"):

@@ -1060,62 +1060,60 @@ def _rewrite_md_link_token(
     return tok
 
 
-def split_inline_chained_dates(line: str) -> Tuple[List[str], List[str]]:
-    """Split a single long line containing chained `202X-XX-XX` revision items.
+# A middle dot is also common inside change subjects ("晚 · 负责人要求…").
+# Only explicit scope, attribution and reading instructions may leave their date.
+SCOPE_PREFIX = re.compile(
+    r"(?:阶段与决策编号见|本文是|本文不|业务规则只引用|规则只引用|生效范围|"
+    r"(?:合并自|来源|维护|依据|用途|状态列)\s*[:：]|依据\s*\[|先读\[总则\])"
+)
 
-    Returns `(dated_chunks, trailing_non_dated_scope_chunks)`.
-    Tracks parenthesis depth so dates inside `（负责人 2026-10-05 确认）` are never split.
-    Any trailing `·`-delimited non-revision scope sentence (e.g. `阶段与决策编号见 00...`
-    or `本文是 contracts/ 的初稿来源`) is separated out so it is NEVER pruned (fixes P0-01).
-    """
-    n = len(line)
-    splits: List[int] = [0]
+
+def split_inline_chained_dates(line: str) -> Tuple[List[str], List[str]]:
+    """Return dated changes and explicit scope notes, keeping ambiguous chains intact."""
+    dates = [0]
+    scope: Dict[int, int] = {}
+    mixed = False
     depth = 0
     in_code = False
     i = 0
-
-    while i < n:
+    while i < len(line):
         ch = line[i]
+        i += 1
         if ch == "`":
             in_code = not in_code
-            i += 1
+        if in_code:
             continue
-        if not in_code:
-            if ch in "（(":
-                depth += 1
-            elif ch in "）)":
-                depth = max(0, depth - 1)
-            elif depth == 0 and i > 12:
-                # 1. Next dated revision entry after clear separator
-                m_date = re.match(
-                    r"^(?:[·。；;]\s*|\s+)(202\d-\d{2}-\d{2})(?=\s|[（·：:]|晚|早|修订|同步|按|补|改|负责人|第|功能|设计|后台|编排|评审|裁定|用语|新增|接口|同日)",
-                    line[i:],
-                )
-                if m_date and (line[i] in "·。；;" or (i > 0 and line[i - 1] in "·。；;）)")):
-                    date_start = i + m_date.start(1)
-                    splits.append(date_start)
-                    i = date_start + 10
-                    continue
+        if ch in "（(「『【“[":
+            depth += 1
+        elif ch in "）)」』】”]":
+            depth = max(0, depth - 1)
+        elif depth == 0 and (ch in "·。；;" or (ch in " \t" and i > 1 and line[i-2] in "）)")):
+            start = i
+            while start < len(line) and line[start].isspace():
+                start += 1
+            if DATE_HEAD_RE.match(line[start:start + 10]):
+                dates.append(start)
+                i = start + 10
+            elif start < len(line):
+                if dates[-1] in scope and ch in "·。；;" and not SCOPE_PREFIX.match(line, start):
+                    # A subsequent unlabeled clause could still describe the revision.
+                    return [], [line.strip()]
+                if (ch == "·" and start > i and SCOPE_PREFIX.match(line, start)
+                        and line[dates[-1] + 10:i-1].strip()):
+                    scope.setdefault(dates[-1], start)
+                elif ch == "。" and not line.startswith("同日", start):
+                    mixed = True
 
-                # 2. Trailing ` · ` introducing a non-revision scope/authority statement
-                m_scope = re.match(
-                    r"^\s*·\s+(?!202\d-\d{2}-\d{2}|同日)(阶段与决策编号见|本文是|本文不|本节|规则只引用|业务规则|契约与|状态列|用途)",
-                    line[i:],
-                )
-                if m_scope:
-                    scope_start = i + m_scope.start(1)
-                    splits.append(scope_start)
-                    i = scope_start + 2
-                    continue
-        i += 1
-
+    if mixed and len(dates) > 1:
+        return [], [line.strip()]
+    splits = sorted(dates + list(scope.values()))
     if len(splits) == 1:
         return [line.strip()], []
 
     dated_parts: List[str] = []
     scope_parts: List[str] = []
     for idx, start in enumerate(splits):
-        end = splits[idx + 1] if idx + 1 < len(splits) else n
+        end = splits[idx + 1] if idx + 1 < len(splits) else len(line)
         chunk = line[start:end].strip()
         chunk = re.sub(r"^[·；;]\s*", "", chunk)
         chunk = re.sub(r"\s*[·]\s*$", "", chunk)
@@ -1136,6 +1134,8 @@ def format_revision_entry(entry: str) -> Tuple[str, str]:
     rest = m.group(2).strip()
     rest = re.sub(r"^[·•]\s*", "", rest)
 
+    if not rest:
+        return date_str, f"**`{date_str}`**"
     m_topic = re.match(r"^([^：:（(\[\n]{2,28})([：:（(].*)$", rest, re.S)
     if m_topic:
         topic = m_topic.group(1).strip()
@@ -1162,7 +1162,7 @@ def is_doc_intro_sentence(chunk: str) -> bool:
         "补充资料",
         "同一对象",
     )
-    return any(clean.startswith(mk) or mk in clean[:24] for mk in intro_markers)
+    return clean.startswith(intro_markers)
 
 
 def extract_parenthetical_revisions(line: str) -> Optional[Tuple[str, List[str]]]:
@@ -1184,7 +1184,7 @@ def extract_parenthetical_revisions(line: str) -> Optional[Tuple[str, List[str]]
     if close_idx == -1 or (close_idx - open_idx) < 300:
         return None
     inner = line[open_idx + 1 : close_idx].strip()
-    parts, _ = split_inline_chained_dates(inner)
+    parts, notes = split_inline_chained_dates(inner)
     if len(parts) < 2:
         return None
     prefix = line[:open_idx].strip()
@@ -1193,7 +1193,7 @@ def extract_parenthetical_revisions(line: str) -> Optional[Tuple[str, List[str]]
         intro = (prefix + suffix).strip()
     else:
         intro = (prefix.rstrip("，,") + "。" + (" " + suffix if suffix else "")).strip()
-    return intro, parts
+    return "\n\n".join([intro, *notes]), parts
 
 
 def _split_paragraph_blocks(lines: List[str]) -> List[List[str]]:
@@ -1270,13 +1270,9 @@ def collapse_revision_block(block_lines: List[str], opts: SyncOptions) -> Option
                     dated_chunks, scope_chunks = split_inline_chained_dates(stripped)
                     for idx, chunk in enumerate(dated_chunks):
                         if not seen_first_dated and idx == 0 and is_doc_intro_sentence(chunk):
-                            intro_text = re.sub(
-                                r"^202\d-\d{2}-\d{2}(?:（[^）]*）)?\s*[·•]\s*", "", chunk
-                            ).strip()
-                            if intro_text:
-                                before_blocks.append(intro_text)
-                            else:
-                                dated_entries.append(chunk)
+                            # Keep the date even on a lead paragraph. It may include
+                            # instructions issued at the time, followed by a correction.
+                            before_blocks.append(chunk)
                             seen_first_dated = True
                         else:
                             seen_first_dated = True
