@@ -765,7 +765,7 @@ def code_metrics(code, ref, planning):
 
 # ---------------------------------------------------------------- 状态归类
 
-DONE_WORD = (r"已定|已确认|已完成|已交付|已处理|已结案|已落实|已改|已补|已覆盖|已按默认处理|当前基线|负责人选定|负责人自行处理"
+DONE_WORD = (r"已定|已决定|已确认|已完成|已交付|已处理|已结案|已落实|已改|已补|已覆盖|已按默认处理|当前基线|负责人选定|负责人自行处理"
              r"|已开通|已获批|已备案|已到位|已提供|已答复|已同意|已签约|已取得|已收到|已拿到")
 VOID_WORD = r"已取消|取消|不再适用|不再处理|风险登记|转入|作废|废弃|不采纳|无需|不需要"
 OPEN_WORD = r"待(?!遇)|未处理|未回答|未定|未开始|未落实"
@@ -855,12 +855,14 @@ class Items:
     def add(self, ident, kind, group, title, status_raw, path, line, *, status=None, due="", owner="",
             fields=(), tracked=True, quoted=None):
         """quoted: whether status_raw is the document's own wording (default: when it was classified here)."""
+        unclassified = False
         if quoted is None:
             quoted = tracked and status is None
         if status is None:
             status = classify(status_raw) if tracked else "open"
             if status is None:
                 self.unclassified.append(f"{rel(path)}:{line} {ident}「{clip(status_raw, 40)}」")
+                unclassified = True
                 status = "open"
         self.seen[ident] = self.seen.get(ident, 0) + 1
         if self.seen[ident] > 1:
@@ -870,7 +872,7 @@ class Items:
         self.items.append({
             "id": ident, "kind": kind, "group": group, "title": title,
             "status": status, "status_raw": status_raw if tracked else "未登记（这张表没有状态列）",
-            "status_quoted": quoted,
+            "status_quoted": quoted, "status_unclassified": unclassified,
             "tracked": tracked, "due": plain(due), "due_short": clip(strip_parens(plain(due)) or plain(due), 16),
             "due_date": day.isoformat() if day else None,
             "overdue": bool(tracked and day and day < self.today and not on_hold
@@ -978,11 +980,27 @@ def parse_pending(items, warn):
             item = items.add(ident, kind, f"06 {section}", title, status, DOC_PENDING, line, due=due,
                              owner=next(filter(None, role.groups())) if role else default_owner, tracked=tracked,
                              fields=row_fields(table, cells, {0, 1, status_at, due_at}))
+            if re.search(r"不交(?:给)?\s*Jev", text, re.I):
+                item["manual_reason"] = text
             if not tracked and kind == "legal":
                 item["status_raw"] = "未登记（06 写明负责人称法务文本已基本完成，只是没有逐项标记）"
     missing = [rule[0] for rule in PENDING_SECTIONS if rule[0] not in found]
     if missing:
         warn("06 里没有读到这些小节的表：" + "、".join(text.replace("\\", "").strip() for text in missing))
+
+
+def mark_duplicate(item, listed):
+    """Only an explicit identity marks a duplicate. A BR citation may be a dependency."""
+    if not item["group"].startswith("06 "):
+        return
+    for name, value in item["fields"]:
+        text = plain(value)
+        if name == "同题":
+            text = "同题：" + text
+        match = re.fullmatch(r"同题\s*[:：]\s*(BR-[A-Z]+-\d+)", text)
+        if match and match.group(1) in listed:
+            item["same_as"] = match.group(1)
+            return
 
 
 RULE_STATUS = (("已确认", "done"), ("默认假设", "in_progress"), ("待决策", "open"), ("待验证", "blocked"), ("废弃", "void"))
@@ -1353,9 +1371,7 @@ def build(board, version, plan_ref):
         if item["kind"] in ("account", "legal"):
             item["overdue"] = False   # 06 says these are largely done but not ticked off row by row
         # 06 and 08 §14.1 both list a few decisions; keep both cards, count the decision once.
-        same = re.search(r"(BR-[A-Z]+-\d+)（待决策", " ".join(text for _, text in item["fields"]))
-        if item["group"].startswith("06 ") and same and same.group(1) in listed:
-            item["same_as"] = same.group(1)
+        mark_duplicate(item, listed)
     active = ("open", "in_progress", "blocked")
 
     def of(*groups):
