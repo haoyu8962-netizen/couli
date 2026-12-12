@@ -1,7 +1,7 @@
 ---
-title: "凑狸第 4 批设计稿如何派单 · 原生、H5 与运营后台"
+title: "凑狸 App UI 由 GPT 开发 · 第 4 批派单与验收"
 linkTitle: "12-13 App 派单与 Prompt"
-description: "从已实现的商品卡开始，对照 57 个页面找出复用、续作和新增范围。附原生与 H5 分工、后台发布和回滚路径、可复制的任务提示词。"
+description: "GPT 直接实现三端原生和 App 内自有 H5 界面，Claude 独立验收与评审。附原生与 H5 分工、后台发布和回滚路径、可复制的任务提示词。"
 date: 2026-12-13
 lastmod: 2026-12-13
 doc_status: 现行
@@ -10,47 +10,55 @@ weight: 2
 search_keywords: [GPT, Prompt, 派单, App, 组件, 后台下发, H5, 原生, 设计稿, 任务书, SDUI]
 ---
 
-> [!IMPORTANT] L2 · 派单建议，涉及资金、归属、授权的工作另按 L3 验收
-> **先把[第一条 Prompt](#start)发给能访问本机工程的 GPT。** 请它核对旧代码和在途任务。首个改版试点选安卓搜索商品卡，首个补开发流程选查返利，首个运营试点选新增一张同模板互动卡。三项分别验收。
+> [!IMPORTANT] L2 · 主开发已确认，工程派单待同步，涉及资金、归属、授权的工作另按 L3 验收
+> **GPT / Codex 直接负责 App UI 开发。** 已实现的页面按新稿修改，未完成的接着开发。Claude 独立写验收测试，新的 Claude 会话审代码。
+> [工程编排与登记](#start) · [给 GPT 的开发指令](#scope) · [先改安卓商品卡](#patch) · [续做查返利](#new)
 >
 > [任务顺序](#queue) · [原生与 H5](#ownership) · [后台怎么发](#ops) · [八条 Prompt](#prompts) · [57 项逐页分工](#matrix) · [验收](#acceptance)
 
-本次固定设计 **B4-20261213-01**。使用[固定画板](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck)、[组件中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/library/#goods)、[逐页清单 CSV](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/pages.csv) 和 [GPT 读取清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/manifest.json)。这些是本机资料。主画板以后仍会更新，已派任务继续按指定版本验收，修订时记录替代范围。[上轮浏览器复核](/devlog/audits/20261213-app-page-consistency/#evidence)仅证明交互稿在所测环境下可运行。
+本次设计基线为 **B4-20261213-01**，派单材料更新到 **UI-r2**。画板与组件样例不变。使用[固定画板](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck)、[组件中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#goods)、[逐页清单 CSV](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/pages.csv) 和 [GPT 读取清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/manifest.json)。这些是本机资料。主画板以后仍会更新，已派任务继续按指定版本验收，修订时记录替代范围。[上轮浏览器复核](/devlog/audits/20261213-app-page-consistency/#evidence)仅证明交互稿在所测环境下可运行。
 
-## 1. 先发给 GPT · 只读盘点与分单 {#start}
+## 1. 给工程编排会话 · 登记分工并派给 GPT {#start}
 
 ```text
-你负责凑狸 B4-20261213-01 的只读开发盘点。
-在 couli、rebate-platform 与三端仓所在的本机执行。
-只读。不要改代码、认领、解冻或发布。
-
-先读本机站 http://127.0.0.1:1313 的以下两份资料。
-/apk-practice/couli-b4/handoff/20261213/manifest.json
+请按规划 11 §1.1 和 §7.3 第 17 项执行负责人 2026-12-13 的决定
+「让 GPT 直接负责 App UI 开发」。角色已确认，按实际任务核对开工条件。
+本机 http://127.0.0.1:1313 下的交接资料为
 /devlog/architecture/20261213-app-delivery-plan/
-无法连接时读取同版私有包内的 manifest.json 和 DELIVERY.md。
+/apk-practice/couli-b4/handoff/20261213-ui-r2/manifest.json
+离线可查 UI-r2 交接包中的 DELIVERY.md 与 manifest.json。
 
-逐项对照 57 个页面的画板和组件。查开发线总览、各仓
-AGENTS.md、生效规格与最新可核验的 origin/main。
-同时核实在途任务、工作树、SPEC_REF、contract.lock、
-实际挂载、版本和权限。不能由路由名推断页面已交付。
+核对规划与各仓主干、工程批准记录、受保护路径、派工工具和实现名单。
+已有记录沿用，缺项按工程流程同步，保留非 UI 的原有规则。
+核查在途分支、作者与验收测试，保护已有修改，冲突文件串行交接。
+对已放行的 App UI 子任务登记 impl: codex、tester: claude
+或原生端等价分工。Claude 独立写验收测试，先按规定过审、验证先红。
+把真实任务号、工作树、允许路径、设计版本、交互样例和基线证据
+随第 3 条交给 GPT 直接实现。新 Claude 会话只读审实现。
 
-输出逐页逐端差异表。每项附文件、符号、旧任务和验收入口。
-已实现的列最小修改，部分实现的列续作位置。
-缺失的列负责端、接口和回退。占位与未实测单独标明。
-按建议组号归类，已有任务不重复创建，冻结项只记录。
-最后只展开安卓搜索商品卡试点的任务书，写明可改范围、
-禁止改动、验收反例和撤回办法。先不启动实现。
+优先核对安卓已有搜索横排卡，双列布局单独登记。
+有其他已放行的 UI 任务就按依赖继续派发。冻结项与未同步的工程校验
+列明具体阻塞、归属和下一步。不得跳过校验、扩大权限或直接上线。
+交回登记记录、已派任务与待处理项，严格区分三者。
 ```
 
 ## 先派什么 {#first}
 
-1. **现在能做**。派只读盘点，核对原生仓主干与在途工作、页面宿主、接口、任务编号及设计冲突。给每页填证据列。已有工作接着做，避免让两个会话同时改同一个组件。
+1. **现在能做**。同步工程分工，核对原生仓主干与在途工作、页面宿主、接口、任务编号及设计冲突。给每页填证据列。已有工作接着做，避免让两个会话同时改同一个组件。
 2. **满足放行条件后**。一次只改一个可验收的切片。以商品卡为例，先查旧文案键和映射，再对比同一商品在横排、双列和详情里的结果。试点通过后再迁移其他使用方。
 3. **新流程按入口到返回验收**。先确认服务端能给什么、客户端在哪里接，再做正常、空、失效和取消路径。可从已有的单条解析起步，批量纠错另核接口。承接页不可用时不先露出首页入口。
 
 [开发线总览](/devlog/lanes/#freeze)和[首单冻结范围](/decisions/changes/2026-12/20261202-d7e62369/)决定是否能开工。核对时首单仍聚焦安卓、拼多多先行、淘宝第二。仅影响观感的改版没有自动放行。原生新端、运营位、收藏和榜单等按各自范围排队。**这里的组号为建议，不写入实际任务台账。**
 
-按[现行协作规则](/plan/11-collaboration/)，GPT／Codex 适合做差异核查、指定的规则或验收测试及独立评审，主实现交由编排安排的 Claude 实现者。希望 GPT 直接改 UI 时，先用[单项试点申请](#scope)明确范围与独立复核，保留原来的提交、合并和发布职责。放行某项工作和变更实现者分工是两件事。
+[规划 11 §1.1、§7.3 第 17 项](/plan/11-collaboration/)已记录[本次分工决定](/decisions/changes/2026-12/20261213-app-gpt-cd9e5/)。工程仓的批准记录、可派实现的任务名单和对应校验还需同步。编排负责登记、运行测试、提交和合并。GPT 在分配的工作树内写 UI 代码，业务逻辑仍由原负责方处理。
+
+| 任务范围 | 主实现 | 交接要求 |
+| --- | --- | --- |
+| Android、iOS、鸿蒙原生页面和组件 | GPT / Codex | 主干与在途实现分开核实，复用已有组件，交付界面状态、交互、焦点与返回路径 |
+| App 内自有 H5 与混合页面的展示部分 | GPT / Codex | 教程、消息、邀请和收益等页面消费已有接口，复核有桥、无桥、内容失效和返回 |
+| 接口、文案契约、后台编辑与下发、站外 H5、系统桥、资金与授权 | 原负责方 | 与 UI 分开派，按原风险级和发布流程验收 |
+
+**在途任务**保留原分支、作者和验证记录。已经由 GPT 编写规则测试的工作，按原隔离流程重建独立验收基线或拆续单。避免同一个实现者验收自己的改动。
 
 ## 如何拆任务 {#queue}
 
@@ -81,8 +89,8 @@ flowchart TD
 
 | 建议组 | 前置 | 交付边界 |
 | --- | --- | --- |
-| B4-00 主干盘点与规格对齐 | 现在可做只读盘点 | 核实版本、旧任务、冲突、证据。没有放行的工作只输出建议 |
-| B4-01 商品卡试点 | 对应规格、文案契约及单项放行 | 安卓搜索先验收一张卡。再逐个迁移同组件使用处，保留详情动作 |
+| B4-00 主干盘点与规格对齐 | 先核对分工与开工条件 | 核实版本、旧任务、冲突、证据。没有放行的工作只输出建议 |
+| B4-01 商品卡试点 | 对应规格、文案契约及单项放行 | 01a 改已有搜索横排卡。01b 单独核实双列布局、切换和返回位置。详情保留购买 |
 | B4-02 查返利与购物 | 01 通过，识别增量另核 C1 | 复用搜索、原生识别和报价复核。先拼多多，再淘宝。AI 按端拆单 |
 | B4-03 订单、我的与设置 | 对应范围放行，卡片依赖 01 | 订单列表与详情分组，账户与设置另组。新稿不加找回功能，旧入口另评 |
 | B4-04 钱包与提现 | 逐项放行，涉及资金与身份单独评审 | 区分改版和业务变更。只改展示，保持真实数据、授权及原操作 |
@@ -148,7 +156,7 @@ flowchart TD
 
 ## 后续可复制的 Prompt {#prompts}
 
-[第 1 条在文首](#start)。第 2、3 条用于处理规格和角色差异。第 4 至 7 条按实际任务选用，第 8 条给独立验收会话。每个开发会话只领一个范围明确的子任务。清单地址只对运行本机站的环境有效。
+[第 1 条在文首](#start)。第 2 条处理规格冲突，第 3 条是 GPT 主开发指令。第 4、5、7 条是具体实现示例，第 6 条给后台编排，第 8 条给独立 Claude 评审会话。每个开发会话只领一个范围明确的子任务。清单地址只对运行本机站的环境有效。
 
 ### 2. 给规划与契约负责人 · 先消除冲突 {#align}
 
@@ -169,46 +177,57 @@ flowchart TD
 标清需回写和需决定的范围，未获批不改正式规则，不放行功能。
 ```
 
-### 3. 希望 GPT 直接写 UI 时 · 单项试点申请 {#scope}
+### 3. 给 GPT · 直接实现 App UI {#scope}
+
+已确定由 GPT 主开发。工程侧按[第 1 条](#start)同步派工后，随真实任务书使用下方指令。已有实现与新增页面都适用。
 
 ```text
-请只提出 B4-01 安卓商品卡展示改动的试点申请。
-目标是允许 GPT 在独立任务工作树修改指定的 UI 文件，
-仍由另一独立角色完成测试或审查。先核对现行分工、
-冻结范围和审批记录，列出需要调整的事项、可写文件、
-验证人及回退方式。
-仅限已完成文案契约对齐后的安卓搜索横排、双列展示。禁止改价、
-改返利算法、动转链归属、付款、授权、服务端契约和发布开关。
-不扩大到整个 App 或其他平台。本消息只要求提出申请，不代表已批准。
-没有生效记录时按原分工执行，只交付试点建议。
+你是凑狸 App UI 主开发 GPT / Codex。直接实现本次任务书中
+已放行的界面与交互，按允许的路径交付代码和可复核的变更。
+从任务书读取真实任务号、工作树、目标端、允许路径、设计版本、
+交互样例和验收用例。B4-20261213-01 对照清单可在本机读取。
+http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/manifest.json
+
+先对照目标仓规范、在途改动、路由实际挂载、组件、接口和锁定版本。
+已有页保留路由与状态，只改有差异的部分。未完成页沿原结构补完。
+新增页复用组件和接口，补齐入口、返回、空态、错误、重试与无障碍。
+后台内容只消费已登记模板和动作。混合页仅实现分给你的展示交互。
+契约缺口与业务判断单列交回，继续完成不依赖它们的已放行部分。
+不覆盖他人改动，不改验收测试、业务契约、归属、资金、权限和发布配置。
+
+写实现及任务允许的单元测试，按仓库规则做类型检查和静态检查。
+把构建、实跑测试、设备及截图对照列给编排执行，按返回结果修复。
+交回变更文件、复现步骤、实测与待验清单、回退办法。
+不自行提交、合并或发布。交全新 Claude 会话独立评审。
 ```
 
-### 4. 给已授权的实现者 · 修改已有安卓商品卡 {#patch}
+### 4. 给 GPT · 修改安卓搜索横排商品卡 {#patch}
+
+```text
+按第 3 条的开发分工执行已放行的安卓搜索横排商品卡子任务 B4-01a。
+目标样例和详情反例见本机组件中心。
+http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#goods.list
+另看 #price.normal。先核对 BR-TEXT-12、BR-TEXT-14 和文案键。
+若卡片与详情还共用一条购买文案，先按第 2 条处理正式契约冲突。
+
+从 SearchScreen 的 ProductCardList 查起，沿 ProductCard、
+ProductCardMapper 和 PriceModels 定位搜索横排的展示逻辑。
+有明确单一报价时，金额按钮只显示「预估返」和金额。详情保留购买。
+保留 onBuyIntent、已有覆盖文案、隐藏金额、无报价与失效行为。
+不得改全局 BuyButton、默认搜索展示、价格算法和交易动作。
+图片进详情、信息按钮看说明、金额按钮走原流程。取消返回保留筛选与位置。
+读屏只播报一次金额。对照明暗、最大字号、长金额与下架状态。
+交回代码差异、测试要求和回退办法，由编排安排设备取证。
+搜索双列布局另派 B4-01b，不要把首页网格预览当成已接好的搜索双列。
+```
+
+### 5. 给 GPT · 补完安卓查返利界面 {#new}
 
 ```text
 以下路径相对于 http://127.0.0.1:1313 。
-仅在任务已登记且获准实施时执行 B4-01。对照以下商品卡样例。
-/apk-practice/couli-b4/handoff/20261213/batch4/library/#goods.list
-再切换 #goods.grid，另开 #price.normal 作反例。
-按已生效的文案分场景方案修改安卓搜索结果横排与双列的共用商品卡。
-先跑原页面并定位 ProductCard、映射层、金额格式化和使用方。
-沿用原路由、状态管理、报价、授权、点击处理和下单前确认。
-有单一有效金额时卡片仅保留「预估返」加金额，详情页仍有「购买」。
-没有金额时不得编造数值。图片进详情、说明打开说明、
-金额按钮走原流程，不得误触。
-保留服务端要求的披露、失效、隐私和无障碍行为。覆盖明暗、
-最大字号、长金额、下架和取消返回。比较修改前后截图，
-提交给编排者的报告含改动文件、可复现操作、实际测试、
-未验项及回退。不要顺手重写整个搜索页或改其他端。
-```
-
-### 5. 给已授权的实现者 · 补未完的查返利流程 {#new}
-
-```text
-以下路径相对于 http://127.0.0.1:1313 。
-按 B4-02 做安卓查返利的一个独立子任务，
+按第 3 条直接实现 B4-02 的一个安卓查返利界面子任务，
 仅在范围和契约已经放行后实施。参考以下样例。
-/apk-practice/couli-b4/handoff/20261213/batch4/library/#parse.batch
+/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#parse.batch
 另对照 #parse.ok。
 先查已有输入识别、剪贴板同意、搜索与解析接口和在途工作，
 能复用就接入。交付首页搜索和互动卡共用的查返利操作。单条正确、
@@ -230,6 +249,8 @@ flowchart TD
 为 B4-06、07 拆任务。先读 home-schema、routes、
 页面读取和管理端现有实现，查 CT-27a、B1-36 以及相关在途任务，
 复用已有后台和发布能力。
+原生模板渲染及 App 内自有 H5 界面交给 GPT，独立 Claude 写验收，
+新 Claude 会话审实现。契约、下发服务与后台编辑器按原分工。
 分别输出契约与正反样例、服务端校验及版本过滤、运营表单与预览、
 安卓原生渲染、后续双端适配、联调回滚六类任务。区分现有能力、
 待补及仅提案。每项给依赖、允许字段、拒绝条件、发布范围、
@@ -241,12 +262,12 @@ flowchart TD
 任意脚本或未登记跳转交给运营。不得发布到生产。
 ```
 
-### 7. 给已授权的 H5 实现者 · 新手指南 {#web}
+### 7. 给 GPT · 实现 App 内自有 H5 新手指南 {#web}
 
 ```text
 以下路径相对于 http://127.0.0.1:1313 。
-仅在已获准的 B4-05 子任务内改自有 H5。参照课程目录。
-/apk-practice/couli-b4/handoff/20261213/batch4/library/#lessons.guide
+按第 3 条实现已放行的 B4-05 自有 H5 界面子任务。参照课程目录。
+/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#lessons.guide
 再切换 #lessons.article。先复用 Help 分类、
 单篇文章与现有内容接口，按目录、步骤、问答、练习、返回续读验收。
 区分文章可更新与课程编排、进度同步尚缺的能力。
@@ -258,14 +279,16 @@ flowchart TD
 截图、未验项和撤回办法。
 ```
 
-### 8. 给独立 GPT 会话 · 交付复核 {#review}
+### 8. 给全新 Claude 会话 · 只读复核 GPT 的实现 {#review}
 
 ```text
 以下路径相对于 http://127.0.0.1:1313 。
-只读复核已分派的一个变更。按以下交付要求复核。
+你独立于本单实现和验收测试作者。只读复核 GPT 交回的一个 UI 变更。
 /devlog/architecture/20261213-app-delivery-plan/#acceptance
 对照任务书、有效规范、B4-20261213-01 的同一样例、
-提交差异和实际运行产物。用独立会话复现，不复述实现者结论。
+提交差异和实际运行产物。从独立验收证据核对结果，缺实测时交编排补跑。
+先核对编排交回的验收测试基线、文件哈希与实现差异，确认未修改冻结用例、
+未超出允许路径。缺证据时列为待验，越界修改退回。
 检查路由能否进入和返回，显示与动作是否一致，权限和版本是否正确，
 空数据、断网、过期、退出账号、旧客户端和回滚是否安全。
 涉及后台时对照发布的版本、实际响应、客户端展示与撤回后的结果。
@@ -277,12 +300,12 @@ flowchart TD
 
 ## 单项交付与验收 {#acceptance}
 
-每张实际任务书使用同一个格式。用真实任务号替换建议组号，附上可访问的目标版本和具体样例。编排确认依赖、目标仓与可写范围后再分派。
+每张 App UI 任务书明确 GPT 主实现、独立 Claude 验收测试作者和全新的 Claude 评审会话。用真实任务号替换建议组号，附上可访问的目标版本和具体样例。编排确认依赖、目标仓与可写范围后再分派。
 
 | 字段 | 安卓商品卡试点的填写示例 |
 | --- | --- |
-| 目标与反例 | [横排卡](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/library/#goods.list)、[双列卡](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/library/#goods.grid)只保留预估返金额。[详情页](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/library/#price.normal)保留购买 |
-| 范围 | 安卓搜索商品卡展示与映射。先确认公共组件使用方，未经确认不改其他端或交易流程 |
+| 目标与反例 | [横排卡（01a）](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#goods.list)、[双列卡（01b）](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#goods.grid)只保留预估返金额。[详情页](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/library/#price.normal)保留购买 |
+| 范围 | 01a 只改已有安卓搜索横排卡展示与映射。01b 另行核实并接入双列。先确认公共组件使用方，未经确认不改其他端或交易流程 |
 | 前置 | 正式文案场景已对齐，任务获准。记录基线提交、锁定契约版本、设备和开关 |
 | 操作证据 | 同一商品分别点图片、信息按钮和预估返按钮。核对详情、说明、原有授权或下单确认流程互不串触。取消后位置和筛选不丢 |
 | 状态与视觉 | 检查有券、无券、无金额、金额隐藏、异常与失效。浅深色、默认和最大字号、最长内容下核查价格行、返利标签、主按钮和金额格。沿用三端视觉验收表 |
@@ -291,115 +314,118 @@ flowchart TD
 
 ## 逐页分工 {#matrix}
 
+57 项中，32 项原生、18 项 App 内自有 H5、5 项混合页面的**界面部分**由 GPT 负责，2 项站外 H5 沿用原分工。后端、桥与交易行为单独验收。清单已逐项标注实现、测试与评审角色。
+
 左列打开固定画板，第二列给出建议主责与可复用宿主，第三列为派单重点。横排与双列商品卡作为共用组件另列 01，「更多服务」与搜索顶部另列 07。子页标注父级路由的，不应因此新增同名路由。**表内的新增、扩展都是待核计划。**
 
 ### B4-02 查返利与购物 {#pages-02}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [搜索与结果](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=query.start#search) | 原生 · `Search` | **改造**　复用商品卡和已有检索。核对排序范围与平台能力，不用展示样本替代全量排序 |
-| [商品详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=price.normal#detail) | 原生 · `ProductDetail` | **改造**　保留详情购买按钮、已有授权和外跳流程，补报价变化与下架态 |
-| [AI 助手](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=assistant.start#ai) | 原生 · `AgentChat` | **分端**　安卓与鸿蒙核对现有商品卡，iOS 先核主干占位及在途实现，不合并改模型 |
-| [查返利](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=parse.empty#rebateCheck) | 原生 | **扩展**　复用原生识别与解析。独立入口、批量纠错和重新查询需补，不改变读取同意 |
+| [搜索与结果](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=query.start#search) | 原生 · `Search` | **改造**　复用商品卡和已有检索。核对排序范围与平台能力，不用展示样本替代全量排序 |
+| [商品详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=price.normal#detail) | 原生 · `ProductDetail` | **改造**　保留详情购买按钮、已有授权和外跳流程，补报价变化与下架态 |
+| [AI 助手](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=assistant.start#ai) | 原生 · `AgentChat` | **分端**　安卓与鸿蒙核对现有商品卡，iOS 先核主干占位及在途实现，不合并改模型 |
+| [查返利](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=parse.empty#rebateCheck) | 原生 | **扩展**　复用原生识别与解析。独立入口、批量纠错和重新查询需补，不改变读取同意 |
 {.wide}
 
 ### B4-03 订单、我的与设置 {#pages-03}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [我的订单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=orders.self#orders) | 原生 · `OrderList` | **改造**　核对现有自购与分享筛选、月份和状态回显 |
-| [订单帮助](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=orders.help#order-help) | 混合 · `Help` | **扩展**　原生保留订单上下文，帮助正文走可信 H5。新稿无找回表单，历史入口单列兼容 |
-| [我的](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=balance.me#me) | 原生 · `Me` | **改造**　固定账号与钱包入口，更多服务另接配置，不用运营内容覆盖个人数据 |
-| [设置](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.settings#settings) | 原生 · `Settings` | **改造**　按身份展示操作，开关与进入子页分开 |
-| [修改昵称](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.nickname#settings) | 原生 · `Settings` | **改造**　已有设置子页，检查校验、保存和取消 |
-| [更换手机号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.phone#settings) | 原生 · `Settings` | **改造**　复用换绑验证，核实端上入口，未确认不保存 |
-| [授权管理](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.auth#settings) | 原生 · `AuthManage` | **改造**　按实际平台授权状态展示，保留撤销和返回 |
-| [注销账号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.delete#settings) | 原生 · `DeleteAccount` | **改造**　保留身份及公开版门槛，验证取消和退出 |
-| [隐私中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.main#settings) | 原生 · `PrivacyCenter` | **改造**　沿用系统权限与固定协议入口，清单正文复用协议页 |
-| [通知设置](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=account.notifications#settings) | 原生 · `Settings` | **改造**　区分系统通知权限和应用内偏好 |
-| [关于凑狸](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.about#settings) | 原生 · `About` | **改造**　按安装版本与备案信息展示 |
-| [联系客服](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=service.normal#contact) | 原生 | **改造**　复用客服唤起及失败半屏，保留手动重试，不新建等价路由 |
-| [分享订单详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=orders.shareDetail#share-orders) | 原生 · `OrderDetail` | **扩展**　按分享订单权限核验明细与脱敏，缺字段时不可推算 |
-| [订单详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=orders.detail#orders) | 原生 · `OrderDetail` | **改造**　保留订单时间线、进度与上下文帮助 |
+| [我的订单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=orders.self#orders) | 原生 · `OrderList` | **改造**　核对现有自购与分享筛选、月份和状态回显 |
+| [订单帮助](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=orders.help#order-help) | 混合 · `Help` | **扩展**　原生保留订单上下文，帮助正文走可信 H5。新稿无找回表单，历史入口单列兼容 |
+| [我的](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=balance.me#me) | 原生 · `Me` | **改造**　固定账号与钱包入口，更多服务另接配置，不用运营内容覆盖个人数据 |
+| [设置](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.settings#settings) | 原生 · `Settings` | **改造**　按身份展示操作，开关与进入子页分开 |
+| [修改昵称](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.nickname#settings) | 原生 · `Settings` | **改造**　已有设置子页，检查校验、保存和取消 |
+| [更换手机号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.phone#settings) | 原生 · `Settings` | **改造**　复用换绑验证，核实端上入口，未确认不保存 |
+| [授权管理](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.auth#settings) | 原生 · `AuthManage` | **改造**　按实际平台授权状态展示，保留撤销和返回 |
+| [注销账号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.delete#settings) | 原生 · `DeleteAccount` | **改造**　保留身份及公开版门槛，验证取消和退出 |
+| [隐私中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.main#settings) | 原生 · `PrivacyCenter` | **改造**　沿用系统权限与固定协议入口，清单正文复用协议页 |
+| [通知设置](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=account.notifications#settings) | 原生 · `Settings` | **改造**　区分系统通知权限和应用内偏好 |
+| [关于凑狸](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.about#settings) | 原生 · `About` | **改造**　按安装版本与备案信息展示 |
+| [联系客服](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=service.normal#contact) | 原生 | **改造**　复用客服唤起及失败半屏，保留手动重试，不新建等价路由 |
+| [分享订单详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=orders.shareDetail#share-orders) | 原生 · `OrderDetail` | **扩展**　按分享订单权限核验明细与脱敏，缺字段时不可推算 |
+| [订单详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=orders.detail#orders) | 原生 · `OrderDetail` | **改造**　保留订单时间线、进度与上下文帮助 |
 {.wide}
 
 ### B4-04 钱包与提现 {#pages-04}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [我的钱包](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=balance.wallet#wallet) | 原生 · `Wallet` | **改造**　保留金额显隐范围和缺失重试，关联流水 |
-| [提现](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cashForm.entry#wallet) | 原生 · `Withdraw` | **改造**　金额和资格由服务决定，完成前置后回填，不自动提交 |
-| [提现须知](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cash.rules#withdrawRules) | 混合 · `Withdraw` | **扩展**　原生展示实际限制，通用说明可引用已审核的帮助文章 |
-| [提现记录](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cash.records#wallet) | 原生 · `WithdrawRecords` | **改造**　复用提现记录与状态，核实消息定位 |
-| [余额流水](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=statements.ledger#wallet) | H5 · `Ledger` | **改造**　复用余额流水，查看来源和按账期返回 |
-| [实名认证](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cashForm.verify#me-real) | 原生 · `RealName` | **改造**　身份判断保留在原流程，失败后可返回提现 |
-| [收款账号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cashForm.payee#wallet) | 原生 · `PayoutAccount` | **改造**　原生验证收款账号，核对取消不覆盖旧值 |
-| [劳务协议](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=cashForm.agree#wallet) | 原生 · `LaborAgreement` | **改造**　正文按有效版本读取，签署和确认在原生 |
+| [我的钱包](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=balance.wallet#wallet) | 原生 · `Wallet` | **改造**　保留金额显隐范围和缺失重试，关联流水 |
+| [提现](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cashForm.entry#wallet) | 原生 · `Withdraw` | **改造**　金额和资格由服务决定，完成前置后回填，不自动提交 |
+| [提现须知](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cash.rules#withdrawRules) | 混合 · `Withdraw` | **扩展**　原生展示实际限制，通用说明可引用已审核的帮助文章 |
+| [提现记录](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cash.records#wallet) | 原生 · `WithdrawRecords` | **改造**　复用提现记录与状态，核实消息定位 |
+| [余额流水](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=statements.ledger#wallet) | H5 · `Ledger` | **改造**　复用余额流水，查看来源和按账期返回 |
+| [实名认证](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cashForm.verify#me-real) | 原生 · `RealName` | **改造**　身份判断保留在原流程，失败后可返回提现 |
+| [收款账号](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cashForm.payee#wallet) | 原生 · `PayoutAccount` | **改造**　原生验证收款账号，核对取消不覆盖旧值 |
+| [劳务协议](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=cashForm.agree#wallet) | 原生 · `LaborAgreement` | **改造**　正文按有效版本读取，签署和确认在原生 |
 {.wide}
 
 ### B4-05 指南、消息和内容 {#pages-05}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [新手指南](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=lessons.guide#guide) | H5 · `Help` | **扩展**　先用帮助文章承接，课程顺序、跨课进度和练习需扩展 |
-| [消息中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=notices.all#inbox) | H5 · `Messages` | **改造**　复用消息和未读数据，核对跨端已读与落点 |
-| [帮助中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=lessons.help#help) | H5 · `Help` | **改造**　既有帮助列表与详情，核实分类和练习返回位置 |
-| [用户协议](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.terms#settings) | H5 · `Agreement` | **改造**　复用协议版本与包内副本，核验离线回退 |
-| [隐私政策](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.policy#settings) | H5 · `Agreement` | **改造**　核对线上版本和本地可读副本，保留首启访问 |
-| [个人信息收集清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.collection#settings) | H5 · `Agreement` | **复用**　同一协议阅读器，按类型展示收集清单 |
-| [第三方共享清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=privacy.sharing#settings) | H5 · `Agreement` | **复用**　同一协议阅读器，按类型展示共享清单 |
-| [意见反馈](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=service.feedback#feedback) | H5 | **新增**　建议可信 H5 表单。先确认反馈受理、隐私与失败重试，不能假报成功 |
-| [公告详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=notices.bulletin#inbox) | H5 · `Notice` | **改造**　复用公告正文，过期保留返回 |
-| [课程详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=lessons.article#guide) | H5 · `Help` | **扩展**　正文复用文章，练习按已登记动作，取消后留在本课 |
-| [帮助详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=lessons.answer#help) | H5 · `Help` | **复用**　使用已有单篇文章，返回问题列表原位置 |
-| [平台教程](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=stores.lesson#learn-jd) | 混合 · `Help` | **扩展**　原生展示平台操作与同版比例，帮助文章承载教程和问答 |
+| [新手指南](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=lessons.guide#guide) | H5 · `Help` | **扩展**　先用帮助文章承接，课程顺序、跨课进度和练习需扩展 |
+| [消息中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=notices.all#inbox) | H5 · `Messages` | **改造**　复用消息和未读数据，核对跨端已读与落点 |
+| [帮助中心](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=lessons.help#help) | H5 · `Help` | **改造**　既有帮助列表与详情，核实分类和练习返回位置 |
+| [用户协议](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.terms#settings) | H5 · `Agreement` | **改造**　复用协议版本与包内副本，核验离线回退 |
+| [隐私政策](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.policy#settings) | H5 · `Agreement` | **改造**　核对线上版本和本地可读副本，保留首启访问 |
+| [个人信息收集清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.collection#settings) | H5 · `Agreement` | **复用**　同一协议阅读器，按类型展示收集清单 |
+| [第三方共享清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=privacy.sharing#settings) | H5 · `Agreement` | **复用**　同一协议阅读器，按类型展示共享清单 |
+| [意见反馈](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=service.feedback#feedback) | H5 | **新增**　建议可信 H5 表单。先确认反馈受理、隐私与失败重试，不能假报成功 |
+| [公告详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=notices.bulletin#inbox) | H5 · `Notice` | **改造**　复用公告正文，过期保留返回 |
+| [课程详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=lessons.article#guide) | H5 · `Help` | **扩展**　正文复用文章，练习按已登记动作，取消后留在本课 |
+| [帮助详情](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=lessons.answer#help) | H5 · `Help` | **复用**　使用已有单篇文章，返回问题列表原位置 |
+| [平台教程](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=stores.lesson#learn-jd) | 混合 · `Help` | **扩展**　原生展示平台操作与同版比例，帮助文章承载教程和问答 |
 {.wide}
 
 ### B4-06 新版首页与后台投放 {#pages-06}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=home.member#rates) | 原生 · `Home` | **改造**　现有首页渲染器保留搜索和兜底。新增平台栏、互动卡组，个人进度独立读业务接口 |
+| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=home.member#rates) | 原生 · `Home` | **改造**　现有首页渲染器保留搜索和兜底。新增平台栏、互动卡组，个人进度独立读业务接口 |
 {.wide}
 
 ### B4-08 分享赚、邀请与收益 {#pages-08}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [分享赚 · 编辑](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=share.edit#share) | 原生 · `ProductShare` | **待接通**　找回在途编辑与系统分享工作，核实合并状态和开放版本 |
-| [邀请好友](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=invite.owner#invite) | H5 · `InviteShare` | **改造**　复用邀请页，活动奖励按资格、阶段和开关另验 |
-| [补填邀请码](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=invite.code#me-backfill) | 原生 · `InviteBackfill` | **待接通**　核对原生宿主与账号资格，路由登记不代表可达 |
-| [分享赚 · 选品](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=share.select#shareHub) | 原生 · `ShareHub` | **待接通**　检查在途选品实现与链接识别，公开版入口按版本开放 |
-| [分享链接预览](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=share.friend#share) | 外部 H5 | **改造**　分享中间页已有代码，浏览器不注入桥。App 内 LinkLanding 另核 |
-| [收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=earnings.normal#earn-demo) | H5 · `Earnings` | **待接通**　已有 H5 代码，路由版本未开放。只读汇总跳回原生订单 |
-| [邀请海报预览](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=inviteMore.poster#invite) | 混合 · `InviteShare` | **扩展**　邀请页渲染海报，保存和系统分享只调用已支持动作 |
-| [好友打开邀请链接](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=invite.guest#invite-preview) | 外部 H5 | **待核**　分开核验邀请落地、邀请码传递及原生拉起，不能复用商品落地归属 |
-| [邀请好友规则](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=inviteMore.rules#invite) | H5 · `InviteShare` | **复用**　同一邀请流程展开审核规则，区分邀请关系和奖励 |
-| [邀请奖励活动规则](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=inviteMore.reward#invite) | H5 · `InviteShare` | **扩展**　只展示有效活动条款，奖励能力另行放行 |
+| [分享赚 · 编辑](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=share.edit#share) | 原生 · `ProductShare` | **待接通**　找回在途编辑与系统分享工作，核实合并状态和开放版本 |
+| [邀请好友](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=invite.owner#invite) | H5 · `InviteShare` | **改造**　复用邀请页，活动奖励按资格、阶段和开关另验 |
+| [补填邀请码](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=invite.code#me-backfill) | 原生 · `InviteBackfill` | **待接通**　核对原生宿主与账号资格，路由登记不代表可达 |
+| [分享赚 · 选品](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=share.select#shareHub) | 原生 · `ShareHub` | **待接通**　检查在途选品实现与链接识别，公开版入口按版本开放 |
+| [分享链接预览](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=share.friend#share) | 外部 H5 | **改造**　分享中间页已有代码，浏览器不注入桥。App 内 LinkLanding 另核 |
+| [收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=earnings.normal#earn-demo) | H5 · `Earnings` | **待接通**　已有 H5 代码，路由版本未开放。只读汇总跳回原生订单 |
+| [邀请海报预览](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=inviteMore.poster#invite) | 混合 · `InviteShare` | **扩展**　邀请页渲染海报，保存和系统分享只调用已支持动作 |
+| [好友打开邀请链接](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=invite.guest#invite-preview) | 外部 H5 | **待核**　分开核验邀请落地、邀请码传递及原生拉起，不能复用商品落地归属 |
+| [邀请好友规则](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=inviteMore.rules#invite) | H5 · `InviteShare` | **复用**　同一邀请流程展开审核规则，区分邀请关系和奖励 |
+| [邀请奖励活动规则](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=inviteMore.reward#invite) | H5 · `InviteShare` | **扩展**　只展示有效活动条款，奖励能力另行放行 |
 {.wide}
 
 ### B4-09 榜单、收藏与发现 {#pages-09}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [全部分类](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=picks.categories#categories) | 原生 · `Search` | **新增**　建议在搜索内增加分类层级，需类目树与可用搜索词 |
-| [热销榜](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=rank.full#rank) | 原生 · `HotRankList` | **待接通**　路由版本未开放，核对榜源和名次。预览与完整榜单分开 |
-| [活动日历](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=events.now#campaign) | H5 | **新增**　建议先做只读活动日历，需活动源、时区、过期状态及落点 |
-| [我的收藏](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=goods.star#favorites) | 原生 · `Favorites` | **待接通**　核对收藏接口、路由版本、批量移除和失效状态 |
-| [浏览足迹](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=saved.history#rates) | 原生 | **新增**　先定记录范围、跨账号隔离与清除策略，清空不影响收藏 |
-| [活动商品](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=events.topic#campaign) | 混合 | **新增**　建议活动介绍用 H5，商品与返利复用原生结果和详情。须先登记目标 |
-| [主题清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=picks.budget#list-budget) | 原生 | **新增**　建议复用结果列表，新增清单引用和按有效报价重新筛选 |
+| [全部分类](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=picks.categories#categories) | 原生 · `Search` | **新增**　建议在搜索内增加分类层级，需类目树与可用搜索词 |
+| [热销榜](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=rank.full#rank) | 原生 · `HotRankList` | **待接通**　路由版本未开放，核对榜源和名次。预览与完整榜单分开 |
+| [活动日历](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=events.now#campaign) | H5 | **新增**　建议先做只读活动日历，需活动源、时区、过期状态及落点 |
+| [我的收藏](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=goods.star#favorites) | 原生 · `Favorites` | **待接通**　核对收藏接口、路由版本、批量移除和失效状态 |
+| [浏览足迹](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=saved.history#rates) | 原生 | **新增**　先定记录范围、跨账号隔离与清除策略，清空不影响收藏 |
+| [活动商品](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=events.topic#campaign) | 混合 | **新增**　建议活动介绍用 H5，商品与返利复用原生结果和详情。须先登记目标 |
+| [主题清单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=picks.budget#list-budget) | 原生 | **新增**　建议复用结果列表，新增清单引用和按有效报价重新筛选 |
 {.wide}
 
 ### B4-10 月度账单 {#pages-10}
 
 | 页面 | 建议承接 | 如何处理 |
 | --- | --- | --- |
-| [月度账单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213/batch4/?layout=deck&sample=statements.bill#bill) | H5 | **新增**　建议只读月账单，属 P1。先核实账期和专属接口，不从收益汇总推算 |
+| [月度账单](http://127.0.0.1:1313/apk-practice/couli-b4/handoff/20261213-ui-r2/batch4/?layout=deck&sample=statements.bill#bill) | H5 | **新增**　建议只读月账单，属 P1。先核实账期和专属接口，不从收益汇总推算 |
 {.wide}
 
 ## 反向质疑区 · 如果当前思路错了，最可能在哪翻车？ {#challenge}
 
+- 规划已经调整，旧派单工具仍可能沿用原分工。核对实际生成的任务书、实现者身份与允许路径，用后台、站外页和资金写入任务反向测试，防止 UI 权限外溢。
 - 只搜到页面文件就判为已实现，可能忽略未挂载宿主、占位或版本未开放。至少保留一次从真实入口进入和返回的证据。
 - 整页发布成功容易掩盖新版卡组、参考比例和旧端兼容缺口。必须比较发布版本、响应内容与实际展示三处。后台预览通过不能代替旧端回退测试。
 - 为追求统一而替换共用文案，可能误改详情、无金额或隐私状态。把同一商品的详情当作必须保持不变的对照。
@@ -409,6 +435,7 @@ flowchart TD
 
 | 项目 | 本轮证据 | 仍需验证 |
 | --- | --- | --- |
+| 分工与派单 | 2026-12-13 更新规划、任务模板及交接包。在 1440 和 1280 像素宽度核对 8 条指令和复制按钮、57 项页面链接、页内跳转及控制台，未见报错。清单分工和画板文件已校验 | 工程批准登记和校验尚未切换。需核对实际派单、独立验收和评审记录 |
 | 本机固定稿 | 在 390 像素宽度逐一打开 57 项，检查指向的组件，点击 53 个非底栏页的返回。另载入 29 组共 141 个样例，检查空白、溢出和控制台错误 | 只证明交接资料可用。不能推断原生三端交付进度 |
 | 代码与接口 | 2026-12-13 核对本次获取的规划、平台及三端远端主干、关键工作树、路由、文案、页面配置和任务记录。Gemini 4 Neon 对脱敏分工摘要补充了验收风险 | 属静态核查。派工时重读台账、版本与在途变更，逐端补运行证据 |
 | 新能力与生产 | 互动卡组、平台参考比例、新课程进度、月度账单等均按提案处理。未修改 App、后台或生产配置，未创建真实任务 | 尚未进行线上下发、客户端实机联调或资金、归属、授权闭环验收 |
