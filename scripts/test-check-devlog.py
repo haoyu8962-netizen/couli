@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Tests for scripts/check-devlog.py. Run: python3 scripts/test-check-devlog.py"""
+"""Tests for scripts/check-devlog.py. Run: python3 scripts/test-check-devlog.py
+
+Set COULI_TEST_HUGO=1 to also render the list/quote fixtures using the cached site theme.
+"""
 
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 import unittest
 from datetime import date, datetime
@@ -133,6 +137,146 @@ class BodyReadingTests(unittest.TestCase):
                                                                 "| 构建 | 跑过 |\n\n</details>\n"}
         for name, table in shown.items():
             self.assertEqual(self.required(GOOD_REPORT.replace(self.EVIDENCE, table)), [], name)
+
+    def test_only_rendered_cells_can_satisfy_a_required_table(self) -> None:
+        for original, word in (("| 构建 | 跑过 | 无 |", "证据边界"), ("| 路径 | 甲 | 乙 |", "对比表")):
+            for row in ("| | | | 隐藏 |", " | | | | `代码` |", "| <!--仅注释--> | | | 隐藏 |"):
+                text = GOOD_REPORT.replace(original, row)
+                found = lint.check_required(page("devlog/reports/20261202-x.md", text))
+                self.assertEqual(len(found), 1, row)
+                self.assertIn(word, found[0].message)
+                self.assertEqual(found[0].line, text.splitlines().index(row) + 1)
+            for visible in ("| `构建` | | | 隐藏 |", "| | | 已运行 | 另有一列 |", r"| \|构建 | | |"):
+                self.assertEqual(self.required(GOOD_REPORT.replace(original, visible)), [])
+        quoted = "> | A | B |\n> | - | - |\n> | | | 被丢弃 |\n"
+        self.assertTrue(self.required(GOOD_REPORT.replace(self.EVIDENCE, quoted)))
+        self.assertEqual(self.required(GOOD_REPORT.replace(self.EVIDENCE, quoted + "> | `通过` | |\n")), [])
+
+    def test_diagram_fence_indentation_is_relative_to_its_container(self) -> None:
+        code = '```mermaid\nflowchart TD\n  A["输入"] --> B["输出"]\n```'
+        for before, indent, diagram in (("", "    ", False), ("", "\t", False), ("", "   ", True),
+                                        ("", ">     ", False), ("", ">    ", True),
+                                        ("- list\n\n", "    ", True), ("- list\n\n", "      ", False),
+                                        ("10. list\n\n", "      ", True), ("- one\n  - two\n\n", "      ", True),
+                                        ("> - list\n>\n", ">     ", True), ("> - list\n>\n", ">       ", False),
+                                        ("- list\ntext\n", "    ", True), ("1. 步骤\n说明\n", "    ", True),
+                                        ("> - list\n> text\n", ">     ", True), ("- list\n## Next\n", "    ", False),
+                                        ("- one\n  - two\ntext\n", "    ", True), ("-     code\n", "    ", True),
+                                        ("- list\n\noutside\n\n", "    ", False)):
+            with self.subTest(before=before, indent=indent):
+                sample = before + "\n".join(indent + line for line in code.splitlines())
+                self.assertEqual(self.required(GOOD_REPORT.replace(code, sample)), [] if diagram else ["没有 Mermaid 图"])
+        for indent in ("\t", "    "):
+            sample = "-\t" + code.replace("\n", "\n" + indent)
+            self.assertEqual(self.required(GOOD_REPORT.replace(code, sample)), [])
+
+    def test_quotes_end_only_the_list_items_to_their_right(self) -> None:
+        # Hugo 0.171, OINK: diagram container, rendered link, paragraph id, non-empty table.
+        # Each sample is followed by ordinary prose so a misclosed fence cannot hide it.
+        code = '```mermaid\nflowchart TD\n  A["输入"] --> B["输出"]\n```'
+        table = self.COMPARE.partition("\n{.wide}")[0]
+        after = "\n\n[正文](/after/)\n{#after}\n"
+        fixtures = []
+        for before, indent, shown in (
+                ("- 项\n\n> 引用\n\n", "    ", False),
+                ("- 项\n\n > 引用\n\n", "\t", False),
+                ("1. 项\n\n> [!NOTE]\n> 提示\n\n", "    ", False),
+                ("10. 项\n\n   > 引用\n\n", "     ", False),
+                ("- 外\n  - 内\n\n> 引用\n\n", "    ", False),
+                ("- 项\n\n> ```\n> 内容\n> ```\n\n", "    ", False),
+                ("> - 项\n>\n> > 引用\n>\n", ">     ", False),
+                ("> - 项\n>\n> > ```\n> > 示例\n> > ```\n>\n", ">     ", False),
+                ("- 外\n  > - 内\n> 引用\n>\n", ">     ", False),
+                ("- 外\n  - 内\n    > - 三\n  > 引用\n  >\n", "  >     ", False),
+                ("- 外\n  > - 内\n  > 引用\n  >\n", "  >     ", True),
+                ("- 外\n  - 内\n\n  > 引用\n\n", "      ", False),
+                ("- 外\n  - 内\n\n  > 引用\n\n", "    ", True),
+                ("- 项\n\n  > 引用\n\n", "    ", True),
+                ("1. 项\n\n   > [!NOTE]\n   > 提示\n\n", "     ", True),
+                ("- 项\n\n", "    > ", True), ("", "    > ", False),
+                ("- 项\n\n> 引用\n\n", "   ", True)):
+            def sample(block):
+                return before + "\n".join(indent + line for line in block.splitlines()) + after
+
+            with self.subTest(before=before, indent=indent, block="diagram"):
+                self.assertEqual(self.required(GOOD_REPORT.replace(code, sample(code))), [] if shown else ["没有 Mermaid 图"])
+            with self.subTest(before=before, indent=indent, block="table"):
+                errors = self.required(GOOD_REPORT.replace(self.COMPARE, sample(table)))
+                self.assertEqual(errors, [] if shown else ["没有对比表（「证据边界」一节里的那张不算）"])
+            text = sample("[样例](/example/)\n{#example}")
+            with self.subTest(before=before, indent=indent, block="link"):
+                self.assertEqual([m.split("：")[-1] for m in self.lint_links(text)],
+                                 ["/example/", "/after/"] if shown else ["/after/"])
+            with self.subTest(before=before, indent=indent, block="id"):
+                target = page("context/a.md", "---\ntitle: t\n---\n" + text)
+                self.assertEqual(lint.heading_ids(target), {"example", "after"} if shown else {"after"})
+            fixtures.append((sample(code), sample(table), text, shown))
+        if os.environ.get("COULI_TEST_HUGO") == "1":
+            self.compare_with_hugo(fixtures)
+
+    def compare_with_hugo(self, fixtures) -> None:
+        # Use the real theme in an empty site. Never write to the preview or fetch modules.
+        import shutil
+        import subprocess
+        import tempfile
+
+        site = SCRIPTS.parent / "site"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("hugo.yml", "go.mod", "go.sum"):
+                shutil.copyfile(site / name, root / name)
+            for name in ("layouts", "assets"):
+                shutil.copytree(site / name, root / name)
+            content = root / "content" / "context"
+            content.mkdir(parents=True)
+            for i, (diagram, table, text, _) in enumerate(fixtures):
+                for k, body in enumerate((diagram, table, text)):
+                    (content / f"probe-{i}-{k}.md").write_text("---\ntitle: Probe\n---\n\n" + body, encoding="utf-8")
+            subprocess.run(["hugo", "--environment", "production", "--destination", str(root / "public")],
+                           cwd=root, check=True, timeout=60, env=dict(os.environ, GOPROXY="off", HUGO_MODULE_PROXY="off",
+                                                                      GOTOOLCHAIN="local", HUGO_ENABLEGITINFO="false"))
+            for i, (_, _, _, shown) in enumerate(fixtures):
+                for k, markers in enumerate((("data-td-diagram-source",), ("<table",), ('href="/example/"', 'id="example"'))):
+                    with self.subTest(fixture=i, block=k):
+                        html = (root / "public" / "context" / f"probe-{i}-{k}" / "index.html").read_text(encoding="utf-8")
+                        self.assertIn('href="/after/"', html)
+                        self.assertIn('id="after"', html)
+                        for marker in markers:
+                            self.assertEqual(marker in html, shown, marker)
+
+    def test_lazy_continuations_preserve_the_enclosing_quote_and_list(self) -> None:
+        for before, indent in (("> - 项\n说明\n", ">     "), ("> > - 项\n> 说明\n", "> >     "),
+                               ("- 项\n      说明\n顶格续行\n", "    ")):
+            with self.subTest(before=before):
+                body = before + indent + "```mermaid\n" + indent + "flowchart TD\n" + indent + "{#hidden}\n" + indent + "```\n"
+                target = page("context/a.md", "---\ntitle: t\n---\n" + body + "\n[正文](/after/)\n{#after}\n")
+                self.assertEqual([info for _, info, _ in target.fences()], ["mermaid"])
+                self.assertEqual(lint.heading_ids(target), {"after"})
+        self.assertEqual(self.lint_links("-     [代码](/hidden/)\n\n[正文](/after/)\n"), self.lint_links("[正文](/after/)"))
+
+    def test_list_paragraph_ids_need_an_element_to_attach_to(self) -> None:
+        # Tight items render directly into <li>. Loose items and nested quotes have a <p>.
+        for body, shown in (("- 项\n  {#id}", False), ("- 项\n  {#id}\n- 下项", False),
+                            ("> - 项\n说明\n>     [链接](/x/)\n>     {#id}", False),
+                            ("> > - 项\n> 说明\n> >     [链接](/x/)\n> >     {#id}", False),
+                            ("- 项\n      说明\n顶格续行\n    [链接](/x/)\n    {#id}", False),
+                            ("- 项\n\n  子段落\n  {#id}", True), ("- 项\n  {#id}\n\n- 下项", True),
+                            ("- 项\n\n- 下项\n  {#id}", True), ("- 项\n  > 引用\n  > {#id}", True),
+                            ("- 项\n  {#id}\n\n  > 引用", True),
+                            ("- 项\n  | A |\n  | - |\n  | x |\n  {#id}", True)):
+            with self.subTest(body=body):
+                target = page("context/a.md", "---\ntitle: t\n---\n" + body + "\n\n正文\n")
+                self.assertEqual("id" in lint.heading_ids(target), shown)
+
+    def test_diagrams_use_the_themes_exact_language_name(self) -> None:
+        for info in ("mermaid-example", "mermaid.js", "mermaid#tag", "mermaid+extra", "MERMAID", "{.mermaid}",
+                     "mermaid　示例", "mermaid\tfoo", "mermaid\u00a0x", "mermaid　", "\u00a0mermaid", "mermaid\u00a0"):
+            with self.subTest(info=info):
+                self.assertEqual(self.required(GOOD_REPORT.replace("```mermaid", "```" + info)), ["没有 Mermaid 图"])
+        for info in ("mermaid", "mermaid {.wide}", "mermaid{#id}", 'mermaid title="Test"',
+                     "mermaid{#id} 说明", "mermaid{", "mermaid{.a", "mermaid\t"):
+            with self.subTest(info=info):
+                self.assertEqual(self.required(GOOD_REPORT.replace("```mermaid", "```" + info)), [])
 
     def test_headings_hugo_does_not_render_are_no_sections(self) -> None:
         for hidden in ("<!--\n## 反向质疑\n-->\n", "<details>\n## 反向质疑\n</details>\n", "    ## 反向质疑\n",
@@ -680,6 +824,86 @@ class RunTests(unittest.TestCase):
                 found = checks(self.run_pages(reader, **context), "link")
                 self.assertEqual(len(found), 4)
                 self.assertTrue(all(f.level == "WARN" and "无法核对" in f.message for f in found))
+
+    def test_only_visible_markdown_defines_links_and_anchors(self) -> None:
+        text = """---
+title: Example
+description: Example {#metadata}
+---
+
+<!-- [x](/comment/) -->
+
+    [x](/indented/)
+    ## Wrong {#indented}
+
+``[example](/double/)`` and `{#code}`
+
+``a
+[b](/multi/)`` and [actual](/real/)
+
+<!--
+## Ghost {#hidden}
+
+## More
+-->
+
+```md
+## Example {#fenced}
+[x](/fenced/)
+```
+
+## Example `hello`
+
+## Code `{#inline}`
+
+## OK {#ok .test}
+
+[`label`](</real2/> "title")
+
+| Name | Age |
+| --- | --- |
+| a | b | [dropped](/extra/) |
+
+[bad](#indented) [bad](#fenced) [bad](#hidden) [bad](#more) [ok](#ok)
+"""
+        target = page("context/reader.md", text)
+        self.assertEqual(lint.heading_ids(target), {"example-hello", "code-inline", "ok"})
+        found = checks(self.run_pages(target), "link")
+        self.assertEqual([item.message.split("：")[-1] for item in found if item.level == "ERROR"], ["/real/", "/real2/"])
+        self.assertEqual({item.message.split("：")[-1] for item in found if item.level == "WARN"},
+                         {"#indented", "#fenced", "#hidden", "#more"})
+
+    def test_markdown_table_mask_preserves_link_positions_inside_containers(self) -> None:
+        for before, header, row in (("", " ", " "), ("", "  ", "  "), ("", "   ", "   "),
+                                    ("- item\n\n", "  ", "  "), ("", ">  ", ">  "), ("", "- ", "  "),
+                                    ("", "> - ", ">   ")):
+            with self.subTest(before=before, header=header, row=row):
+                data = row + '| a | [x](</missing link/> "title") | [dropped](/extra/) |  '
+                text = before + header + "| A | B |\n" + row + "| - | - |\n" + data + "\n"
+                target = page("context/a.md", "---\ntitle: t\n---\n" + text)
+                found = checks(self.run_pages(target), "link")
+                self.assertEqual([f.message.split("：")[-1] for f in found], ["/missing link/"])
+                self.assertEqual(len(dict(target.markdown)[found[0].line]), len(data))
+
+    def test_quoted_paragraph_attribute_and_code_delimiter_in_link_label(self) -> None:
+        body = "> 段落\n> {#quoted}\n\n[`a](b`](/actual/)\n"
+        target = page("context/a.md", "---\ntitle: t\n---\n" + body)
+        self.assertEqual(lint.heading_ids(target), {"quoted"})
+        self.assertEqual([f.message.split("：")[-1] for f in checks(self.run_pages(target), "link")], ["/actual/"])
+
+    def test_lazy_list_lines_keep_a_fenced_example_out_of_body_checks(self) -> None:
+        body = "- 步骤一\n说明\n    ```bash\n    echo #48 待合并\n    curl /x/ <name> [x](/missing/)\n    ```\n"
+        target = page("context/a.md", "---\ntitle: t\n---\n" + body)
+        self.assertEqual([(line, info) for line, info, _ in target.fences()], [(6, "bash")])
+        found = self.run_pages(target)
+        self.assertEqual([f for f in found if f.check in ("pending-pr", "link", "raw-html", "fence")], [])
+
+    def test_tab_indented_fence_does_not_hide_the_rest_of_a_page(self) -> None:
+        text = "---\ntitle: t\n---\n\t```\n#48 待合并。\n[bad](/missing/)\n"
+        found = self.run_pages(page("context/a.md", text))
+        self.assertEqual(checks(found, "fence"), [])
+        self.assertEqual([f.line for f in checks(found, "link")], [6])
+        self.assertEqual([f.line for f in checks(found, "pending-pr")], [5])
 
     def test_relative_links_and_derived_anchors(self) -> None:
         target = page("devlog/workflow.md", "---\ntitle: t\ndescription: d\n---\n## 写什么、放哪里\n\n## Risk Tiers (L1 / L2)\n\n"
@@ -1414,8 +1638,7 @@ class RunTests(unittest.TestCase):
         self.assertEqual([number for number, line in got.body() if line], [7, 13, 14, 15, 16, 18])
         self.assertEqual(checks(self.run_pages(got), "fence"), [])
         # every check reads what follows an unclosed fence as code: say so instead of passing in silence
-        for body, line in (("正文\n\n```bash\necho 1\n\n后面 <n> 没人看\n", 6), ("- 项\n  ```\n  代码\n后面\n", 5),
-                           ("\t```\n后面\n", 4)):
+        for body, line in (("正文\n\n```bash\necho 1\n\n后面 <n> 没人看\n", 6), ("- 项\n  ```\n  代码\n", 5)):
             found = checks(self.run_pages(page("context/a.md", "---\ntitle: t\n---\n" + body)), "fence")
             self.assertEqual([(item.level, item.line) for item in found], [("WARN", line)], body)
             self.assertIn("没有结束", found[0].message)

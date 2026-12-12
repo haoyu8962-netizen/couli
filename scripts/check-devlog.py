@@ -136,7 +136,7 @@ PAGE_FRAME = frozenset("head body html".split())
 BARE_VOID = frozenset("br hr wbr".split())                      # void elements that mean something without attributes
 HTML_TAG = re.compile(r"(?<!\{\{)<(/?)([A-Za-z][A-Za-z0-9-]*)"
                       r"((?:\s+[A-Za-z_:][\w.:-]*(?:\s*=\s*(?:[^\s\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*)\s*/?>")
-QUOTE_MARK = re.compile(r"[ \t]{0,3}>[ \t]?")                       # one level of quote or callout in front of a line
+QUOTE_MARK = re.compile(r"[ \t]*>[ \t]?")                          # indentation is relative to the enclosing list
 LIST_MARK = re.compile(r"([-*+]|\d{1,9}[.)])([ \t]+|$)")             # a list item's marker, its indentation taken off
 BREAK = re.compile(r"#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$|=+[ \t]*$")     # a heading or a rule: no paragraph to carry on
 BLOCK_ELEMENTS = (r"address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir"
@@ -312,8 +312,15 @@ class Page:
         match = DATED.match(self.name)
         return "-".join(match.groups()) if match else None
 
+    @cached_property
+    def blocks(self) -> List[Tuple[int, str, str]]:
+        return list(self._walk())
+
     def walk(self) -> Iterable[Tuple[int, str, str]]:
-        """(line number, text, "body" | "open" | "inside" | "close") for each body line, by fenced code block.
+        return iter(self.blocks)
+
+    def _walk(self) -> Iterable[Tuple[int, str, str]]:
+        """(line number, text, "body" | "indented" | "open" | "inside" | "close") for each body line.
 
         A fence closes on a line of the same character, at least as long, with nothing after it and no more
         than three columns further in, so a four-backtick block that shows a three-backtick example stays one
@@ -323,29 +330,31 @@ class Page:
         paragraph that starts with a code span. Inside an HTML block ("<details>" and the lines under it, up to
         the next blank line) a fence is text like any other: Markdown is not read there.
         """
-        # An open fence: its character, its length, the quote depth and the list item column it opened at, and
-        # the column of the fence itself.
-        fence: Optional[Tuple[str, int, int, int, int]] = None
+        # Open list item columns, by quote depth. A fence can be indented up to three extra
+        # columns relative to the current item, including on a continuation line after a blank.
+        lists: Dict[int, List[int]] = {}
+        # Fence character, length, quote depth and list content column.
+        fence: Optional[Tuple[str, int, int, int]] = None
         # An open HTML block: what ends it ("" = a blank line), its quote depth and its list item column.
         html: Optional[Tuple[str, int, int]] = None
         above: Optional[Tuple[str, int]] = None     # the paragraph line above, without quote marks and indentation, and its quote depth
         for number in range(self.body_start, len(self.lines) + 1):
             line = self.lines[number - 1]
             if fence is not None:
-                inner, depth = unquoted(line, fence[2])
+                inner, depth = unquoted(line, fence[2], lists=lists)
                 if depth < fence[2] or inner.strip() and indentation(inner) < fence[3]:
                     fence = None                    # the quote or the list item is over, and the code block inside it with it
                 else:
                     stripped = inner.lstrip()
                     run = re.match(r"(`{3,}|~{3,})", stripped)
                     if run and run.group(1)[0] == fence[0] and len(run.group(1)) >= fence[1] \
-                            and stripped[len(run.group(1)):].strip() == "" and indentation(inner) <= fence[4] + 3:
+                            and stripped[len(run.group(1)):].strip() == "" and indentation(inner) <= fence[3] + 3:
                         fence = None
                         yield number, line, "close"
                     else:
                         yield number, line, "inside"
                     continue
-            inner, depth = unquoted(line)
+            inner, depth = unquoted(line, lists=lists)
             plain = inner.lstrip(" \t")
             if html is not None:
                 if depth >= html[1] and (html[0] or plain) and (not plain or indentation(inner) >= html[2]):
@@ -354,11 +363,35 @@ class Page:
                         html = None
                     continue
                 html = None                         # a blank line, or the quote or the list item it stood in is over
-            text, column = item_text(inner)
-            stripped = text.lstrip(" \t")
+            # A lazy continuation may reach the left margin without ending the list
+            # paragraph, even when it also omits a quote mark.
             carries = above is not None and depth <= above[1] and not ONE_LINE_BLOCK.match(above[0])
-            above = (plain, depth) if plain else None
-            opened = html_block(stripped, fresh=not carries or column > 0) if indentation(text) < 4 else None
+            lazy = carries and bool(plain) and not BLOCK_START.match(plain) and not re.match(r"`{3,}|~{3,}", plain)
+            if lazy and depth < above[1]:
+                yield number, line, "body"
+                continue
+            if lists and max(lists) > depth:
+                lists = {level: items for level, items in lists.items() if level <= depth}
+            items = lists.setdefault(depth, [])
+            width = indentation(inner)
+            while plain and not lazy and items and width < items[-1]:
+                items.pop()
+            column = items[-1] if items else 0
+            if width >= column + 4:
+                # A quoted fence may be the entire intervening block. Once body() removes it,
+                # the next pass cannot tell that it ended an earlier list item.
+                literal = plain and not (carries and depth == above[1])
+                yield number, line, "indented" if literal else "body"
+                if not lazy:
+                    above = None
+                continue
+            text, item = item_text(inner)
+            if item:
+                items.append(item)
+                column = item
+            stripped = text.lstrip(" \t")
+            above = (stripped, depth) if stripped else None
+            opened = html_block(stripped, fresh=not carries or item > 0)
             run = re.match(r"(`{3,}|~{3,})", stripped)
             if opened is not None:
                 if not opened[1]:
@@ -366,15 +399,20 @@ class Page:
                 above = None
                 yield number, line, "body"
             elif run and not (run.group(1)[0] == "`" and "`" in stripped[run.end():]):      # "```a``` b" is a code span
-                fence = (run.group(1)[0], len(run.group(1)), depth, column, column + indentation(text))
+                fence = (run.group(1)[0], len(run.group(1)), depth, column)
                 above = None
                 yield number, line, "open"
             else:
                 yield number, line, "body"
 
     def body(self) -> Iterable[Tuple[int, str]]:
-        """(line number, text) of body lines outside fenced code blocks."""
+        """(line number, text) of body lines outside code blocks."""
         return ((number, line) for number, line, state in self.walk() if state == "body")
+
+    @cached_property
+    def markdown(self) -> List[Tuple[int, str]]:
+        """Markdown positions outside code and hidden text. Masking preserves offsets in the source."""
+        return [(number, "" if inside else text) for number, text, inside in shown_as_html(self.body())]
 
     def fences(self) -> List[Tuple[int, str, List[str]]]:
         """(opening line number, info string, content lines) of each outermost fenced code block, ``` or ~~~.
@@ -384,20 +422,38 @@ class Page:
         for number, line, state in self.walk():
             if state == "open":
                 inner, depth = unquoted(line)
-                found.append((number, item_text(inner)[0].lstrip().lstrip("`~").strip(), []))
+                found.append((number, item_text(inner)[0].lstrip(" \t").lstrip("`~").strip(" \t"), []))
             elif state == "inside":
                 found[-1][2].append(unquoted(line, depth)[0])
         return found
 
 
-def unquoted(line: str, depth: Optional[int] = None) -> Tuple[str, int]:
+def unquoted(line: str, depth: Optional[int] = None, *, lists: Optional[Dict[int, List[int]]] = None) -> Tuple[str, int]:
     """`line` without the quote marks in front of it ("> ", one for each level of quote or callout), and how many
-    were taken off: all of them, or `depth` at most."""
+    were taken off: all of them, or `depth` at most. The block readers pass their open item columns.
+    Later passes replay the prefixes of lines already identified as Markdown or part of a fence."""
     taken = 0
     while depth is None or taken < depth:
         mark = QUOTE_MARK.match(line)
         if not mark:
             break
+        if lists is not None:
+            width = indentation(line)
+            items = lists.get(taken, [])
+            # A quote to the left of an item ends it. A quote at its content column
+            # (or up to three columns further in) still belongs to that item.
+            if items and width < items[-1]:
+                if depth is not None:          # the fence's containing item ended here
+                    break
+                while items and width < items[-1]:
+                    items.pop()
+                # The old item's nested quotes ended with it, even when this
+                # line opens a new quote at exactly the same depth.
+                for level in list(lists):
+                    if level > taken:
+                        del lists[level]
+            if width >= (items[-1] if items else 0) + 4:
+                break
         line, taken = line[mark.end():], taken + 1
     return line, taken
 
@@ -406,9 +462,9 @@ def indent_of(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
 
 
-def indentation(text: str) -> int:
+def indentation(text: str, start: int = 0) -> int:
     """How many columns of white space `text` opens with; a tab runs to the next multiple of four."""
-    width = 0
+    width = start
     for character in text:
         if character == " ":
             width += 1
@@ -416,7 +472,7 @@ def indentation(text: str) -> int:
             width += 4 - width % 4
         else:
             break
-    return width
+    return width - start
 
 
 def item_text(inner: str) -> Tuple[str, int]:
@@ -427,10 +483,13 @@ def item_text(inner: str) -> Tuple[str, int]:
     while True:
         text = inner.lstrip(" \t")
         mark = LIST_MARK.match(text)
-        gap = indentation(mark.group(2)) if mark else 0
-        if not mark or not 1 <= gap <= 4 or not text[mark.end():].strip():
+        if not mark or not text[mark.end():].strip():
             return inner, column
-        column += indentation(inner) + len(mark.group(1)) + gap
+        marker_end = column + indentation(inner, column) + len(mark.group(1))
+        gap = indentation(mark.group(2), marker_end)
+        if gap > 4:  # One column opens the item, the rest indent a literal code example.
+            return inner, marker_end + 1
+        column = marker_end + gap
         inner = text[mark.end():]
 
 
@@ -1293,7 +1352,7 @@ def check_required(page: Page) -> List[Finding]:
                        "\n".join(written)).split("\n")
     # A heading, a table or a callout counts only where Hugo renders one: not in an HTML block (a comment over
     # several lines is one) or an indented code block, and a table only as shown_as_html finds it.
-    shown_tables: List[Tuple[int, List[int]]] = []
+    shown_tables: List[Tuple[int, int, List[int]]] = []
     markdown = {number for number, _, inside in shown_as_html(body, tables=shown_tables) if not inside}
     heads = headings([line if number in markdown else "" for (number, _), line in zip(body, lines)])
     template = template_lines()
@@ -1335,10 +1394,20 @@ def check_required(page: Page) -> List[Finding]:
         return said
 
     at = {number: position for position, (number, _) in enumerate(body)}
-    # (position of the header row, data rows with text, quote markers removed) of each table with such a row.
-    tables = [(at[header], said) for header, rows in shown_tables
-              if (said := [cells.strip() for number in rows
-                           if re.search(r"\w", cells := re.sub(r"^\s*(?:>\s*)*", "", lines[at[number]]))])]
+    # Preserve code spans that supply evidence, but discard cells that do not appear in the HTML.
+    tables = []
+    empty_rows = {}
+    for header, columns, rows in shown_tables:
+        said = []
+        for number in rows:
+            row = item_text(unquoted(lines[at[number]])[0])[0]
+            visible = "|".join(row_cells(row)[1][:columns]).strip()
+            if re.search(r"\w", visible):
+                said.append(visible)
+        if said:
+            tables.append((at[header], said))
+        elif rows:
+            empty_rows[at[header]] = rows[0]
 
     def opens_quote(position: int, depth: int) -> bool:
         """Whether the quote line at `position`, `depth` quotes deep, opens its quote block: a quoted line with
@@ -1369,7 +1438,8 @@ def check_required(page: Page) -> List[Finding]:
     if not evidence:
         fail(page.body_start, "缺「证据边界：已实测 vs 仅静态推断」一节")
     elif not evidence_rows:
-        fail(body[evidence[0][0] - 1][0], "「证据边界」一节没有表格：要一张分开「已真实运行」与「仅静态推断」的表，至少一行")
+        number = next((n for pos, n in empty_rows.items() if pos in in_evidence), body[evidence[0][0] - 1][0])
+        fail(number, "「证据边界」一节没有表格：要一张分开「已真实运行」与「仅静态推断」的表，至少一行")
     elif template and all(from_template(row, template, close=False) or re.match(r"\|?\s*示例\s*[：:]", row)
                           for row in evidence_rows):
         fail(body[evidence[0][0] - 1][0], "「证据边界」的表格只有模板里的示例行：写本次真实跑过什么、哪些只是静态推断")
@@ -1410,8 +1480,10 @@ def check_required(page: Page) -> List[Finding]:
     elif template and all(from_template(text, template, close=True) for text in concluded):
         fail(body[callouts[0][0]][0], "结论提示块还是模板里的提示语：换成本次的结论")
     if not any(position not in in_evidence for position, _ in tables):
-        fail(page.body_start, "没有对比表（「证据边界」一节里的那张不算）")
-    diagrams = [block for _, info, block in page.fences() if re.match(r"mermaid\b", info, re.I)]
+        number = next((n for pos, n in empty_rows.items() if pos not in in_evidence), page.body_start)
+        fail(number, "没有对比表（「证据边界」一节里的那张不算）")
+    # Hugo splits at an ASCII space or the start of attributes, not arbitrary whitespace.
+    diagrams = [block for _, info, block in page.fences() if re.match(r"mermaid(?:[ {]|$)", info)]
     if not any("".join(block).strip() for block in diagrams):
         fail(page.body_start, "没有 Mermaid 图" if not diagrams else "Mermaid 图是空的")
     return found
@@ -1627,15 +1699,63 @@ def check_draft_age(page: Page, facts: Facts) -> List[Finding]:
                     f"draft: true 已经 {age} 天：内容已定稿、提案已合并就去掉草稿标记，否则它不会进正式构建和全文包")]
 
 
+def block_attribute_target(lines: List[str], at: int, depth: int) -> bool:
+    """Whether a standalone attribute line can attach to the preceding block.
+
+    In a tight list Hugo writes the first paragraph directly into the item, with
+    no paragraph element to receive an id. A blank separating items or an item's
+    own blocks makes it loose. A nested quote or table supplies its own element.
+    """
+    if not at or not lines[at - 1].strip():
+        return False
+    for start in range(at - 1, -1, -1):
+        inner, level = unquoted(lines[start])
+        text = inner.strip()
+        if not text or level > depth or "|" in text and DELIMITER_ROW.match(text):
+            break
+        if HEADING.match(text):
+            return start != at - 1
+        if mark := LIST_MARK.match(text):
+            if level != depth or text[mark.end():].startswith(">"):
+                break
+            width = indentation(inner)
+            column = item_text(inner)[1]
+            # A sibling on either side, or another block within this item.
+            for edge, step in ((start, -1), (at, 1)):
+                pos = edge + step
+                while 0 <= pos < len(lines) and not lines[pos].strip():
+                    pos += step
+                if pos == edge + step or not 0 <= pos < len(lines):
+                    continue
+                other, other_depth = unquoted(lines[pos], depth)
+                if other_depth != depth:
+                    continue
+                if step == 1 and indentation(other) >= column:
+                    return True
+                sibling = LIST_MARK.match(other.lstrip())
+                if sibling and indentation(other) == width and sibling.group(1)[-1] == mark.group(1)[-1]:
+                    return True
+            return False
+        if BLOCK_START.match(text):
+            break
+    return True
+
+
 def heading_ids(page: Page) -> Set[str]:
     """Anchors a page answers to: the ones written as {#id}, and the ids Hugo derives for other headings.
 
     Hugo's rule for a heading without an id: lower case, spaces and hyphens become hyphens, letters,
     digits and underscores stay (Chinese included), everything else is dropped; a repeat gets -1, -2 …
     """
-    ids = set(ANCHOR.findall(page.text))
+    lines = [line for _, line in page.markdown]
+    ids = set()
+    for position, line in enumerate(lines):
+        if "{" in line and "#" in line:
+            inner, depth = unquoted(line)
+            match = ANCHOR.fullmatch(inner.strip())
+            if match and block_attribute_target(lines, position, depth):
+                ids.add(match.group(1))
     counts: Dict[str, int] = {}
-    lines = [line for _, line in page.body()]
     for position, (_, title) in sorted(headings(lines).items()):
         # A setext heading ("First steps" over "---") carries its {#id} at the end of its text line, as "## " does.
         head = HEADING.match(lines[position]) or HEADING.match("# " + title.strip())
@@ -1643,7 +1763,13 @@ def heading_ids(page: Page) -> Set[str]:
         if written:
             ids.add(written.group(1))
             continue
-        text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", head.group(2))       # a link keeps its text
+        # The heading itself renders inline code as text. Restore that text only after
+        # locating the real heading and its optional attributes in the masked line.
+        original = page.lines[page.markdown[position][0] - 1]
+        if not HEADING.match(lines[position]):
+            original = "# " + original.strip()
+        text = HIDDEN.sub("", original[head.start(2):head.end(2)])
+        text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)       # a link keeps its text
         text = re.sub(r"<[^>]+>|[`*~]", "", text).strip()
         base = "".join("-" if char in "- " else char.lower() for char in text if char in "- _" or char.isalnum())
         if base:
@@ -1762,8 +1888,15 @@ class Site:
 def check_links(page: Page, site: Site) -> List[Finding]:
     found = []
     here = site.addresses.get(page.rel) or own_url(page.rel, page.front)
-    for number, line in page.body():
-        for link in LINK.finditer(re.sub(r"`[^`]*`", "", line)):
+    for number, masked in page.markdown:
+        if "](" not in masked:
+            continue
+        # Read angle-bracket destinations and titles from the original line. Only the
+        # Markdown delimiter needs to be visible in the mask, including in a table.
+        for delimiter in re.finditer(r"\]\(", masked):
+            link = LINK.match(page.lines[number - 1], delimiter.start())
+            if not link:
+                continue
             written = link.group(1) if link.group(1) is not None else link.group(2)
             if not written or EXTERNAL.match(written):
                 continue
@@ -1829,48 +1962,49 @@ def without_indented_code(lines: Iterable[Tuple[int, str]], held: Optional[Dict[
     (inside its quote: 0, or where the text of the innermost open list item starts).
     """
     kept: List[Tuple[int, str]] = []
-    # By quote depth: what the line above was ("blank", "code", "text", or "break" for a heading or a rule), and
-    # the columns at which the text of the open list items starts.
-    states: Dict[int, list] = {0: ["blank", []]}
+    # Only the paragraph immediately above can continue. Outer list columns, on
+    # the other hand, can survive a nested quote and any number of blank lines.
+    lists: Dict[int, List[int]] = {}
+    paragraph = False
     last, above = None, 0
     for number, line in lines:
         if last is not None and number != last + 1:
             kept.append((last + 1, ""))                 # a fenced block stood in between
-            for state in states.values():
-                state[0] = "blank"
+            paragraph = False
         last = number
         if not line.strip():
             kept.append((number, ""))
-            states, above = {0: ["blank", states[0][1]]}, 0         # a blank line ends every quote
+            paragraph, above = False, 0            # a blank line ends every quote
+            lists = {0: lists.get(0, [])}
             continue
-        inner, depth = unquoted(line)
+        inner, depth = unquoted(line, lists=lists)
         rest = inner.lstrip(" \t")
-        if depth < above and states[above][0] == "text" and rest and not BLOCK_START.match(rest):
+        if depth < above and paragraph and rest and not BLOCK_START.match(rest):
             kept.append((number, line))                 # a lazy line: it carries on the paragraph inside the quote
             continue
-        states = {level: state for level, state in states.items() if level <= depth}
-        state = states.setdefault(depth, ["blank", []])
+        if depth < above:
+            lists = {level: items for level, items in lists.items() if level <= depth}
+        paragraph = paragraph and depth == above
+        items = lists.setdefault(depth, [])
         above = depth
         if not rest:
             kept.append((number, line))                 # nothing but quote marks: a blank line inside the quote
-            state[0] = "blank"
+            paragraph = False
             continue
-        before, items = state
         width = indentation(inner)
-        if before != "text" or BLOCK_START.match(rest):             # anything else carries the paragraph above on
+        if not paragraph or BLOCK_START.match(rest):
             while items and width < items[-1]:
                 items.pop()
-        if width >= (items[-1] if items else 0) + 4 and before != "text":
-            state[0] = "code"
+        if width >= (items[-1] if items else 0) + 4 and not paragraph:
             continue
-        mark = LIST_MARK.match(rest)
-        if BREAK.match(rest):
-            state[0] = "break"
-        else:
-            if mark:
-                gap = indentation(mark.group(2))
-                items.append(width + len(mark.group(1)) + (gap if 1 <= gap <= 4 else 1))
-            state[0] = "text"
+        paragraph = not BREAK.match(rest)
+        if paragraph and (mark := LIST_MARK.match(rest)):
+            marker_end = width + len(mark.group(1))
+            gap = indentation(mark.group(2), marker_end)
+            items.append(marker_end + (gap if 1 <= gap <= 4 else 1))
+            if gap > 4:
+                paragraph = False
+                continue
         kept.append((number, line))
         if held is not None:
             held[number] = items[-1] if items else 0
@@ -1971,12 +2105,15 @@ def row_text(line: str, columns: int) -> str:
     inner = item_text(unquoted(line)[0])[0]
     opened, cells, closed = row_cells(inner)
     cells = [inline_text(cell) for cell in cells[:columns]] + [" " * len(cell) for cell in cells[columns:]]
-    return line[: len(line) - len(inner)] + "|" * opened + "|".join(cells) + "|" * closed
+    # row_cells strips both margins. Put the masked cells back at their original offsets.
+    start = len(line) - len(inner.lstrip())
+    masked = "|" * opened + "|".join(cells) + "|" * closed
+    return line[:start] + masked + line[start + len(masked):]
 
 
 def shown_as_html(lines: Iterable[Tuple[int, str]],
                   dropped: Optional[List[Tuple[int, int, int]]] = None,
-                  tables: Optional[List[Tuple[int, List[int]]]] = None) -> List[Tuple[int, str, bool]]:
+                  tables: Optional[List[Tuple[int, int, List[int]]]] = None) -> List[Tuple[int, str, bool]]:
     """The lines with everything a browser shows as written, or not at all, taken out: what is left in angle
     brackets is what it reads as an HTML tag. With each line, whether it stands inside an HTML block.
 
@@ -1988,8 +2125,7 @@ def shown_as_html(lines: Iterable[Tuple[int, str]],
 
     With `dropped`, each table row below the delimiter row that has text in cells beyond the last column is
     added to it as (line number, cells written, columns): the page does not show that text (see dropped_cells).
-    With `tables`, each table the page shows is added to it as (line number of its header row, line numbers of
-    the rows below its delimiter row).
+    With `tables`, record the header line number, visible column count and data line numbers.
     """
     held: Dict[int, int] = {}
     kept = without_indented_code(lines, held)
@@ -2012,7 +2148,7 @@ def shown_as_html(lines: Iterable[Tuple[int, str]],
                     if len(cells) > table[1] and any(cell.strip() for cell in cells[table[1]:]):
                         dropped.append((number, len(cells), table[1]))
             if table is not None and tables is not None:
-                tables.append((block[head][0], [number for number, _ in block[head + 2:]]))
+                tables.append((block[head][0], table[1], [number for number, _ in block[head + 2:]]))
             shown.extend(zip((number for number, _ in block), out))
             block.clear()
 
@@ -2195,8 +2331,7 @@ def check_raw_html(page: Page) -> List[Finding]:
 
 def check_fences(page: Page) -> List[Finding]:
     """A fenced code block that runs to the end of the file: every check reads what stands after its opening line
-    as code, so nothing there is checked. Hugo may end the block earlier (with the list item or the quote it
-    stands in), or not see a fence at all (one indented four columns is code already)."""
+    as code, so nothing there is checked. A quote or list can end its own fence earlier."""
     opened = None
     for number, _, state in page.walk():
         opened = number if state == "open" else None if state in ("close", "body") else opened
