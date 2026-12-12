@@ -721,6 +721,45 @@ class OpenPrTests(unittest.TestCase):
         lanes.PR_CACHE.clear()
         self.addCleanup(lanes.PR_CACHE.clear)
 
+    def test_fetch_mode_is_not_a_clock_value(self):
+        fresh = lanes.render(page_data(fetch_tried=True))
+        offline = lanes.render(page_data(fetch_tried=False, fetched_at=None))
+        failed = lanes.render(page_data(fetch_tried=True, fetch_failed=True))
+        earlier = lanes.render(page_data(fetch_tried=False, fetch_failed=True))
+        self.assertFalse(lanes.same_page(fresh, offline))
+        self.assertFalse(lanes.same_page(offline, failed))
+        self.assertFalse(lanes.same_page(failed, earlier))
+
+    def test_a_limit_has_a_lookahead_row(self):
+        import json
+        from unittest import mock
+        from types import SimpleNamespace
+        web = "https://github.com/org/repo"
+        for n in (59, 60, 61, 110):
+            def reply(cmd, **kwargs):
+                take = int(cmd[cmd.index("--limit") + 1])
+                return SimpleNamespace(returncode=0, stdout=json.dumps([{"number": i + 1} for i in range(min(take, n))]).encode())
+            with mock.patch.object(lanes.subprocess, "run", side_effect=reply):
+                page = lanes.render(page_data(code_web=web, code_prs=lanes.open_prs(web, True)))
+            if n > 60:
+                self.assertGreaterEqual(page.count("至少 61 个"), 2)
+                self.assertIn("只列 60", page)
+            else:
+                self.assertIn(f"代码仓库 {n} 个", page)
+                self.assertNotIn("至少 61 个", page)
+
+    def test_local_ledger_and_divergent_spec_are_not_merges(self):
+        page = lanes.render(page_data(ledger={"available": False, "local_only": True, "sha": "badd00d", "local_count": 1},
+                                      spec_ref={"sha": "1234567", "ahead": 3, "behind": 0}))
+        self.assertIn("代码仓库本地检出", page)
+        self.assertNotIn("两个仓库都读远端主干", page)
+        self.assertNotIn("台账子任务已合并", page)
+        for ahead, behind, label in ((3, 0, "领先"), (3, 2, "分叉"), (None, None, "未知")):
+            page = lanes.render(page_data(spec_ref={"sha": "1234567", "ahead": ahead, "behind": behind}))
+            row = next(s for s in page.splitlines() if "1234567" in s)
+            self.assertIn(label, row)
+            self.assertNotIn("一致", row)
+
     def test_a_stale_answer_is_not_shown_as_the_present(self) -> None:
         from datetime import timedelta
         from unittest import mock
@@ -756,6 +795,7 @@ class CollectTests(unittest.TestCase):
             origin.mkdir()
             git(origin, "init", "-q", "-b", "main")
         commit(self.plan_origin, "docs/changes/20261201-甲.md", "# 甲\n", "docs: 甲 (#1)")
+        commit(self.plan_origin, "规划/06_待补信息清单.md", "# 问题\nQ-A13\n", "docs: add owner question")
         for title in ("B2-19c：京东订单页 (#1142)", "feat(agent): B3-03t 接真模型的接线 (#1143)",
                       "chore(ops): B3-03t done（#1143） (#1145)", "ops(tasks)：CT-24zzw 台账补丁 1 (#1150)"):
             git(self.code_origin, "commit", "-q", "--allow-empty", "-m", title)
@@ -798,6 +838,12 @@ class CollectTests(unittest.TestCase):
             self.addCleanup(patch.stop)
         self.collect = lambda: lanes.collect(code_repo=str(self.code), runs_dir=str(root / "runs"),
                                              orch_dir=str(root / "no-orch"), fetch=False)
+
+    def test_successful_fetch_of_same_commit_uses_fresh_clock_even_when_board_is_cached(self):
+        self.board.plan.fetch_at = datetime(2026, 12, 10, 8, 30, tzinfo=lanes.TZ)
+        self.assertIsNone(self.board_data["sources"]["planning"].get("fetched_at"))
+        self.assertEqual(self.collect()["fetched_at"], "08:30:00")
+        self.assertIn("本次没有拉取远端（本进程上次拉取于 08:30:00）", lanes.render(self.collect()))
 
     def test_the_header_tells_a_failed_fetch_from_no_fetch(self) -> None:
         # the board as kanban.py builds it: Repo.fetch() sets fetch_at on success and fetch_error on failure
@@ -847,6 +893,15 @@ class CollectTests(unittest.TestCase):
         page = lanes.render(self.collect())
         self.assertIn("| Q-A13 | 商店截图 | **W7 提审前（已过）** | [06 A 节](/plan/06-open-questions/) |", page)
         self.assertIn("| C-30 | 系数 | — | 08 §14.3 |", page)
+
+    def test_owner_link_does_not_offer_a_different_local_text(self):
+        from unittest import mock
+        (self.plan / "规划/06_待补信息清单.md").write_text("# edited\n", encoding="utf-8")
+        with mock.patch.object(self.board.plan, "web_url", return_value="https://github.com/org/proj"):
+            item = self.collect()["owner_items"][0]
+        self.assertIsNone(item["site"])
+        self.assertIn(git(self.plan, "rev-parse", "origin/main"), item["github"])
+        self.assertTrue(item["github"].endswith("#L113"))
 
     def test_owner_rows_carry_dependency_limits_and_evidence_counts(self):
         self.board_data["open_items"][1]["fields"] = [["建议（默认处理）", "暂不处理，依赖它的部分不做"]]

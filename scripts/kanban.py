@@ -66,8 +66,12 @@ class Docs:
     def use(self, repo, sha):
         """Read from the given commit from now on; sha None goes back to the working tree."""
         if sha and sha != self.commit:
-            self.files = repo.files(sha, rel(PLAN), rel(DOC_DESIGN))
+            files = repo.files(sha, rel(PLAN), rel(DOC_DESIGN))
+            if not files:
+                return False
+            self.files = files
         self.commit = sha
+        return True
 
     def text(self, path):
         return self.files[rel(path)] if self.commit else path.read_text(encoding="utf-8")
@@ -295,6 +299,8 @@ def cat_blobs(repo, ref, paths):
         if len(header) != 3 or header[1] != b"blob":
             continue
         size = int(header[2])
+        if offset + size >= len(out) or out[offset + size] != 10:
+            return {}
         blobs[path] = out[offset : offset + size].decode("utf-8", "replace")
         offset += size + 1
     return blobs
@@ -303,8 +309,13 @@ def cat_blobs(repo, ref, paths):
 class Repo:
     """A git repository, read at the freshest main this machine knows of."""
 
+    # A verified fetch can resolve a fork for other readers in this process. It is
+    # evidence only while both refs still name the same pair of commits.
+    fetched_refs = {}
+
     def __init__(self, path):
         self.path = Path(path)
+        self.ref_warning = None
         self.fetch_at = None
         self.fetch_error = None
 
@@ -312,28 +323,35 @@ class Repo:
     def available(self):
         return (self.path / ".git").exists()
 
-    def ref(self):
-        """(name, sha, commit time) of main: the newer of the private fetch ref and origin/main.
+    def commit(self, ref):
+        parts = (git_text(self.path, "log", "-1", "--format=%H %ct", ref, "--") or "").split()
+        if len(parts) == 2 and parts[1].isdigit():
+            return ref, parts[0], int(parts[1])
+        return None
 
-        The checkout is only the last resort, for a repository without a remote; a checked-out
-        branch can carry work that is not merged.
-        """
-        best = None
-        for name in (FETCH_REF, "refs/remotes/origin/main", "HEAD"):
-            if name == "HEAD" and best:
-                break
-            line = git_text(self.path, "log", "-1", "--format=%H %ct", name, "--")
-            if not line:
-                continue
-            sha, stamp = line.split()
-            if best is None or int(stamp) > best[2]:
-                best = (name, sha, int(stamp))
-        return best
+    def main_refs(self):
+        return self.commit(FETCH_REF), self.commit("refs/remotes/origin/main")
+
+    def ref(self):
+        """A descendant wins regardless of committer clocks. Never guess between forks."""
+        self.ref_warning = None
+        private, origin = self.main_refs()
+        if private and origin and private[1] != origin[1]:
+            base = git_text(self.path, "merge-base", private[1], origin[1])
+            if base == private[1]:
+                return origin
+            if base == origin[1] or self.fetched_refs.get(self.path.resolve()) == (private, origin):
+                return private
+            self.ref_warning = "两份主干引用分叉或无法比较，未能确认远端版本"
+            return self.commit("HEAD")
+        return private or origin or self.commit("HEAD")
 
     def files(self, ref, *roots):
         """Text of every file under the given paths at one commit."""
         listing = git(self.path, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots) or b""
-        return cat_blobs(self.path, ref, [name for name in listing.decode("utf-8", "replace").split("\0") if name])
+        names = [name for name in listing.decode("utf-8", "replace").split("\0") if name]
+        blobs = cat_blobs(self.path, ref, names) if names else {}
+        return blobs if len(blobs) == len(names) else {}
 
     def fetch(self):
         """Refresh the private ref only.
@@ -347,7 +365,9 @@ class Repo:
         )
         if out is not None:
             self.fetch_at, self.fetch_error = datetime.now(TZ), None
+            self.fetched_refs[self.path.resolve()] = self.main_refs()
         else:
+            self.fetched_refs.pop(self.path.resolve(), None)
             since = f"，用的是 {self.fetch_at:%H:%M} 拉到的提交" if self.fetch_at else "，用的是本机已有的提交"
             self.fetch_error = "远端 main 拉取失败（网络或凭据）" + since
         return out is not None
@@ -798,8 +818,9 @@ def code_metrics(code, ref, planning):
     metrics["acceptance"] = acceptance_records(records)
     spec_ref = git_text(code.path, "show", f"{ref}:SPEC_REF")
     if spec_ref and re.fullmatch(r"[0-9a-f]{40}", spec_ref):
-        behind = git_text(ROOT, "rev-list", "--count", f"{spec_ref}..{planning}")
-        metrics["spec_ref"] = {"sha": spec_ref[:7], "behind": int(behind) if behind and behind.isdigit() else None}
+        counts = (git_text(ROOT, "rev-list", "--left-right", "--count", f"{spec_ref}...{planning}") or "").split()
+        ahead, behind = (int(counts[0]), int(counts[1])) if len(counts) == 2 and all(n.isdigit() for n in counts) else (None, None)
+        metrics["spec_ref"] = {"sha": spec_ref[:7], "ahead": ahead, "behind": behind}
     return metrics
 
 
@@ -1377,7 +1398,7 @@ def build(board, version, plan_ref):
         if repo.fetch_error:
             warn(f"{name}{repo.fetch_error}，数据可能落后")
     if plan_ref and plan_ref[0] == "HEAD":
-        warn("规划仓库没有远端 main 的引用，读的是本地检出的提交，可能落后或含未合并的内容")
+        warn("规划仓库" + (board.plan.ref_warning or "没有远端 main 的引用") + "，读的是本地检出的提交，可能落后或含未合并的内容")
     weeks = read("05 周计划", [], parse_weeks, warn)
     stages = read("05 阶段表", [], parse_stages, warn)
     tasks = read("05 任务表", [], parse_tasks, warn)
@@ -1400,13 +1421,15 @@ def build(board, version, plan_ref):
             name, sha, stamp = found
             ledger.update(ref=REF_LABEL.get(name, name), sha=sha[:7], web_url=code.web_url(),
                           committed_at=moment(stamp), fetched_at=clock(code.fetch_at), note=code.fetch_error)
-            ledger["entries"] = code.ledger(sha)
-            metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
+            entries = code.ledger(sha)
             if name == "HEAD":
-                warn("代码仓库没有远端 main 的引用，台账读的是本地检出，可能落后或含未合并的内容")
+                ledger.update(available=False, local_only=True, local_count=len(entries))
+                warn("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
             else:
+                ledger["entries"] = entries
+                metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
                 merged = merged_titles(code, sha)
-            if not ledger["entries"]:
+            if not entries:
                 warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
         else:
             ledger["available"] = False
@@ -1667,7 +1690,16 @@ class Board:
         with self.lock:
             if self.cached_version != version:
                 plan_ref = self.planning_ref()
-                DOCS.use(self.plan, plan_ref[1] if plan_ref else None)
+                if not DOCS.use(self.plan, plan_ref[1] if plan_ref else None):
+                    # Return a marked fallback without caching the failed SHA. The client
+                    # must see a different version so it will ask again after recovery.
+                    previous = self.cached
+                    if previous is None:
+                        DOCS.use(self.plan, None)
+                        previous = build(self, version, None)
+                    source = "上次成功的快照" if self.cached else "本机文件"
+                    return {**previous, "version": version + "-retry",
+                            "warnings": [f"规划提交读取失败，暂用{source}，下次请求重试", *previous["warnings"]]}
                 self.cached = build(self, version, plan_ref)
                 self.cached_version = version
             return self.cached

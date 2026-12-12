@@ -1500,7 +1500,6 @@ GIT_LOCATION_ENV = (
     "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX",
 )
-REMOTE_MAIN_REFS = ("refs/kanban/main", "refs/remotes/origin/main")     # the board's private fetch ref, then origin's
 WARN_PREFIX = "WARN: "          # a sync note that is a warning in its own right, not an over-wide table row
 LOST_PREFIX = "LOST: "          # a sync note about source text the browser would read as an HTML tag and not show
 
@@ -1524,13 +1523,10 @@ def git_names(*args: str) -> Optional[Set[str]]:
 
 
 def remote_main() -> Optional[str]:
-    """Commit of the planning repository's remote main: the newest one this machine has fetched."""
-    best: Optional[Tuple[str, int]] = None
-    for ref in REMOTE_MAIN_REFS:
-        line = (git_read("log", "-1", "--format=%H %ct", ref, "--") or "").split()
-        if len(line) == 2 and line[1].isdigit() and (best is None or int(line[1]) > best[1]):
-            best = (line[0], int(line[1]))
-    return best[0] if best else None
+    """Use the same ancestry and verified-fetch rules as the board and the overview."""
+    kb = load_sibling("kanban", "kanban.py")
+    found = kb.Repo(REPO_ROOT).ref()
+    return found[1] if found and found[0] != "HEAD" else None
 
 
 @dataclass
@@ -1539,6 +1535,7 @@ class MirrorState:
 
     remote: Optional[str] = None          # short sha of remote main; None when this machine has no such commit
     head: Optional[str] = None
+    comparison_failed: bool = False
     ahead: int = 0
     behind: int = 0
     behind_titles: List[str] = field(default_factory=list)     # subjects of merged commits the checkout lacks
@@ -1552,7 +1549,7 @@ class MirrorState:
 
     @property
     def known(self) -> bool:
-        return self.remote is not None
+        return self.remote is not None and not self.comparison_failed
 
 
 def mirror_state() -> MirrorState:
@@ -1568,24 +1565,28 @@ def mirror_state() -> MirrorState:
     counts = (git_read("rev-list", "--left-right", "--count", f"HEAD...{remote}") or "").split()
     listed = git_names("ls-tree", "-r", "-z", "--name-only", remote, "--", *MIRROR_DIRS)
     differing = git_names("diff", "--name-only", "-z", remote, "--", *MIRROR_DIRS)       # working tree against remote main
-    if len(counts) != 2 or listed is None or differing is None:
+    if len(counts) != 2 or not all(item.isdigit() for item in counts) or listed is None or differing is None:
+        state.comparison_failed = True
         return state
     state.remote, state.ahead, state.behind, state.on_remote = remote[:7], int(counts[0]), int(counts[1]), listed
     if state.behind:
         state.behind_titles = [line for line in (git_read("log", "--format=%s", f"HEAD..{remote}", "--") or "").split("\n") if line]
     here = lambda name: (REPO_ROOT / name).is_file()
-    untracked = git_names("ls-files", "--others", "--exclude-standard", "-z", "--", *MIRROR_DIRS) or set()
-    differs = differing | untracked
-    ignored = git_names("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *MIRROR_DIRS) or set()
-    state.local_only = {name for name in ignored - listed if name.endswith(".md") and here(name)}
+    untracked = git_names("ls-files", "--others", "--exclude-standard", "-z", "--", *MIRROR_DIRS)
+    ignored = git_names("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *MIRROR_DIRS)
     base = (git_read("merge-base", "HEAD", remote) or "").strip()
-    if not base:                        # unrelated histories: only the content comparison is left
-        state.unmerged = {name for name in differs if here(name)}
-        state.missing = sorted(name for name in listed if name.endswith(".md") and not here(name))
+    if not base or untracked is None or ignored is None:
+        state.comparison_failed = True
         return state
-    at_base = git_names("ls-tree", "-r", "-z", "--name-only", base, "--", *MIRROR_DIRS) or set()
-    remote_moved = git_names("diff", "--name-only", "-z", base, remote, "--", *MIRROR_DIRS) or set()
-    local_moved = (git_names("diff", "--name-only", "-z", base, "--", *MIRROR_DIRS) or set()) | untracked
+    differs = differing | untracked
+    state.local_only = {name for name in ignored - listed if name.endswith(".md") and here(name)}
+    at_base = git_names("ls-tree", "-r", "-z", "--name-only", base, "--", *MIRROR_DIRS)
+    remote_moved = git_names("diff", "--name-only", "-z", base, remote, "--", *MIRROR_DIRS)
+    local_moved = git_names("diff", "--name-only", "-z", base, "--", *MIRROR_DIRS)
+    if at_base is None or remote_moved is None or local_moved is None:
+        state.comparison_failed = True
+        return state
+    local_moved |= untracked
     state.stale = {name for name in remote_moved & listed & differs if here(name)}
     state.unmerged = {name for name in local_moved & differs if here(name)}
     state.removed = {name for name in at_base - listed if here(name)}
@@ -1607,7 +1608,7 @@ def mirror_page_note(source_rel: str, state: MirrorState) -> Tuple[str, Dict[str
     """
     if not state.known:
         return ("> [!WARNING] 无法核对这一页是不是已合并的基线\n"
-                "> 本机没有规划仓库远端 `main` 的提交，比较不了。这一页读的是本机工作树，可能落后，也可能含未合并的内容；"
+                "> 本机没有可核实的规划仓库远端 `main` 的提交，或 Git 比较失败。这一页读的是本机工作树，可能落后，也可能含未合并的内容；"
                 "要当依据，先让本机拿到远端主干（联网后重新同步）。\n\n",
                 {"source_unverified": True, "mirror_drift": "unknown"})
     if source_rel in state.removed:
@@ -1636,7 +1637,7 @@ def mirror_section_note(section: str, state: MirrorState) -> str:
     """Banner for a section index when the checkout it mirrors lags remote main."""
     if not state.known:
         return ("> [!WARNING] 无法核对远端主干\n"
-                "> 本机没有规划仓库远端 `main` 的提交。本分区读的是本机工作树，可能落后，也可能含未合并内容。\n\n")
+                "> 本机没有可核实的规划仓库远端 `main` 的提交，或 Git 比较失败。本分区读的是本机工作树，可能落后，也可能含未合并内容。\n\n")
     prefix = SECTION_SOURCE[section] + "/"
     missing = [name for name in state.missing if name.startswith(prefix)]
     stale = sorted(name for name in state.stale if name.startswith(prefix))
@@ -1658,6 +1659,11 @@ def mirror_section_note(section: str, state: MirrorState) -> str:
         lines.append(f"> 本分区另有 {len(stale)} 页是旧文字，各页页首有提示。")
     lines.append(f"> 处理：在规划仓库执行 `{PULL_ADVICE}`，文档站会自动重新同步；现状见 [开发线总览](/devlog/lanes/#baseline)。")
     return "\n".join(lines) + "\n\n"
+
+
+def source_digest(text: str) -> str:
+    """Let an independent lanes refresh verify the source of an existing mirror."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], List[str], Dict[str, int]]:
@@ -1732,6 +1738,7 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
             "weight": spec.weight,
             "lastmod": lastmod,
             "source_path": spec.source_rel,
+            "source_sha256": source_digest(raw),
         }
         if spec.date:
             fm["date"] = spec.date
@@ -1779,7 +1786,7 @@ def native_unmerged(state: MirrorState) -> Optional[List[str]]:
 def write_mirror_data(state: MirrorState) -> bool:
     """site/data/mirror.json for the page-menu partial; rewritten only when its content changes."""
     pages = native_unmerged(state)
-    content = json.dumps({"remote": state.remote, "native_unmerged": pages or []}, ensure_ascii=False, indent=1) + "\n"
+    content = json.dumps({"remote": state.remote if pages is not None else None, "native_unmerged": pages or []}, ensure_ascii=False, indent=1) + "\n"
     with contextlib.suppress(OSError):
         if MIRROR_DATA.read_text(encoding="utf-8") == content:
             return False
@@ -1939,11 +1946,12 @@ def mirror_refs() -> Tuple[Optional[str], Optional[str]]:
     return ((git_read("rev-parse", "HEAD") or "").strip() or None, remote_main())
 
 
-def refresh_lanes(fetch: bool, quiet: bool = False, opts: Optional[SyncOptions] = None) -> bool:
+def refresh_lanes(fetch: bool, quiet: bool = False, opts: Optional[SyncOptions] = None,
+                  prefetched_board=None) -> bool:
     """Regenerate the dev-lane overview; a failure costs that page, never the docs sync."""
     try:
         lanes = load_sibling("sync_dev_lanes", "sync-dev-lanes.py")
-        changed, data = lanes.refresh(fetch=fetch, sync_options=opts)
+        changed, data = lanes.refresh(fetch=fetch, sync_options=opts, prefetched_board=prefetched_board)
     except Exception as exc:
         print(f"[oink] WARN: 开发线总览没有生成（{type(exc).__name__}: {exc}）", file=sys.stderr, flush=True)
         return False
@@ -2119,30 +2127,35 @@ def main() -> int:
         live_reload=args.live_reload,
     )
 
-    # Learn where remote main is before rendering: the drift notes on the pages are computed from it.
-    # A check only refreshes the private ref; every other mode regenerates the dev-lane overview too.
+    # Fetch once before computing drift. Only publish the overview once the exact
+    # pages it links to have been written and any obsolete sections removed.
     fetched = lanes_ok = True
-    if args.check:
-        if opts.fetch:
+    board = None
+    if opts.fetch:
+        if args.check:
             fetched = fetch_remote_main()
-    else:
-        lanes_ok = refresh_lanes(fetch=opts.fetch, opts=opts)
+        else:
+            try:
+                board = load_sibling("sync_dev_lanes", "sync-dev-lanes.py").source_board()
+                board.fetch()
+            except Exception as exc:
+                print(f"[oink] WARN: 开发线数据源未能刷新（{type(exc).__name__}: {exc}）", file=sys.stderr)
+                lanes_ok = False
 
     try:
-        if args.build:
-            if not lanes_ok:        # hand-written pages link to the overview; a build without a fresh one is not a build
-                print("[oink] ERROR: 开发线总览没有生成，正式构建不继续（原因见上一行；可单独运行 "
-                      "python3 scripts/sync-dev-lanes.py 复现）。", file=sys.stderr)
-                return 1
-            # Hold process lock across BOTH sync and production build (fixes P0-04)
+        if args.check:
+            written, unchanged, removed, notes, skipped = apply_sync(opts, check_only=True)
+        else:
             with sync_process_lock():
-                written, unchanged, removed, notes, skipped = apply_sync(
-                    opts, check_only=False, _already_locked=True
-                )
-                _print_sync_summary("SYNC", opts, written, unchanged, removed, skipped, notes, show_notes=True)
-                return run_build()          # the dev-lane overview was regenerated above, before the lock
-
-        written, unchanged, removed, notes, skipped = apply_sync(opts, check_only=args.check)
+                written, unchanged, removed, notes, skipped = apply_sync(opts, _already_locked=True)
+                if lanes_ok:
+                    lanes_ok = refresh_lanes(fetch=opts.fetch, opts=opts, prefetched_board=board)
+                if args.build:
+                    if not lanes_ok:
+                        print("[oink] ERROR: 开发线总览没有生成，正式构建不继续。", file=sys.stderr)
+                        return 1
+                    _print_sync_summary("SYNC", opts, written, unchanged, removed, skipped, notes, show_notes=True)
+                    return run_build()
     except SyncCollisionError as exc:
         print(f"[oink] ERROR: {exc}", file=sys.stderr)
         return 1

@@ -54,7 +54,7 @@ DECISION_ROWS = 10
 OWNER_ROWS = 20          # decisions waiting on the owner that are listed; the rest is counted
 MISSING_ROWS = 20
 DOC_ROWS = 30            # findings of the hand-written page check shown on the page
-STAMP_PREFIX = "> 生成于 "   # the one line that changes on every run; ignored when comparing pages
+STAMP_PREFIX = "> 生成于 "   # only clock values on this line are ignored
 
 ACTIVE = ("open", "in_progress", "blocked")
 TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
@@ -62,6 +62,7 @@ PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*\Z")
 CONVENTIONAL = re.compile(r"^[a-z]+(?:\([^)]*\))?[:：]\s*")        # "feat(agent): ", "fix: "
 LEDGER_UPKEEP = re.compile(r"(?:chore\(ops\)|ops\(tasks\))")       # ledger bookkeeping, not work on a task
 PULL_ADVICE = "git pull --no-rebase origin main"                    # merges remote main and moves origin/main with it
+PR_LIMIT = 60
 PR_MAX_AGE = 900          # seconds an open-PR list may be shown without a fresh answer from gh
 
 
@@ -444,7 +445,7 @@ def open_prs(web_url: Optional[str], query: bool, now: Optional[datetime] = None
     if query:
         try:
             done = subprocess.run(
-                ["gh", "pr", "list", "-R", slug, "--state", "open", "--limit", "60",
+                ["gh", "pr", "list", "-R", slug, "--state", "open", "--limit", str(PR_LIMIT + 1),
                  "--json", "number,title,createdAt,isDraft,labels"],
                 capture_output=True, timeout=30, env={**os.environ, "GH_PROMPT_DISABLED": "1", "NO_COLOR": "1"})
             rows = json.loads(done.stdout.decode("utf-8", "replace")) if done.returncode == 0 else None
@@ -494,17 +495,28 @@ def site_urls(sync_options: object = None) -> Dict[str, str]:
     try:
         sync = load_script("sync_oink_docs", "sync-oink-docs.py")
         specs = sync.collect_doc_specs(sync_options or sync.SyncOptions())[0]
-        return {spec.source_rel: sync.target_to_url(spec.target_rel) for spec in specs}
+        urls = {}
+        for spec in specs:
+            try:
+                with (sync.CONTENT_DIR / spec.target_rel).open(encoding="utf-8") as page:
+                    header = page.read(4096).split("\n---\n", 1)[0].splitlines()
+                digest = sync.source_digest((sync.REPO_ROOT / spec.source_rel).read_text(encoding="utf-8"))
+                if (f"source_path: {sync.yaml_str(spec.source_rel)}" in header
+                        and f"source_sha256: {sync.yaml_str(digest)}" in header):
+                    urls[spec.source_rel] = sync.target_to_url(spec.target_rel)
+            except (OSError, UnicodeError):
+                continue
+        return urls
     except Exception:
         return {}
 
 
-def doc_health() -> Dict[str, object]:
+def doc_health(code_repo: Optional[str] = None) -> Dict[str, object]:
     """What scripts/check-devlog.py finds in the hand-written pages, and the status each dated record declares."""
     try:
         lint = load_script("check_devlog", "check-devlog.py")
         pages = lint.load_pages()
-        found = lint.run(pages, lint.gather_facts())
+        found = lint.run(pages, lint.gather_facts(code_repo=code_repo))
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "findings": [], "dated": []}
     addresses = lint.site_addresses(pages)[0]        # url, slug and the slugs of the sections above a page count
@@ -530,16 +542,23 @@ def change_title(text: str, fallback: str) -> str:
 BOARDS: Dict[Tuple[str, str], object] = {}
 
 
-def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orch_dir: Optional[str] = None,
-            fetch: bool = True, now: Optional[datetime] = None, sync_options: object = None) -> Dict[str, object]:
-    """Everything the page shows, as plain data."""
+def source_board(code_repo: Optional[str] = None, runs_dir: Optional[str] = None):
     kb = load_script("kanban", "kanban.py")
     code_path = str(code_repo or os.environ.get("COULI_CODE_REPO") or kb.sibling("rebate-platform"))
     runs_path = str(runs_dir or os.environ.get("COULI_RUNS_DIR") or kb.sibling("couli-runs"))
     # One board per source pair for the life of the process: it rebuilds only when a source changed,
     # which keeps the once-a-minute refresh under --serve cheap.
-    board = BOARDS.get((code_path, runs_path)) or BOARDS.setdefault((code_path, runs_path), kb.Board(code_path, runs_path, False))
-    if fetch:
+    return BOARDS.get((code_path, runs_path)) or BOARDS.setdefault((code_path, runs_path), kb.Board(code_path, runs_path, False))
+
+
+def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orch_dir: Optional[str] = None,
+            fetch: bool = True, now: Optional[datetime] = None, sync_options: object = None,
+            prefetched_board=None) -> Dict[str, object]:
+    """Everything the page shows, as plain data."""
+    kb = load_script("kanban", "kanban.py")
+    board = prefetched_board if prefetched_board is not None else source_board(code_repo, runs_dir)
+    code_path = str(board.code.path)
+    if fetch and prefetched_board is None:
         board.fetch()
     data = board.get()
     now = now or datetime.now(TZ)
@@ -634,16 +653,28 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
             })
 
     owner_items = []
+    # A title and a default read from main may no longer appear in the working copy.
+    # Compare all owner sources in one Git call, and pin fallbacks to the actual commit.
+    owner_sources = {str((i.get("src") or {}).get("file")) for i in data["open_items"]
+                     if i["kind"] == "decision" and (i.get("src") or {}).get("file")}
+    main = plan_remote[1] if base.get("remote") else None
+    delta = kb.git(kb.ROOT, "diff", "--name-only", "-z", main, "--", *sorted(owner_sources)) if main and owner_sources else None
+    changed_sources = set(delta.decode("utf-8", "replace").split("\0")) if delta is not None else owner_sources
     for item in data["open_items"]:
         if (item["kind"] == "decision" and item["status"] in ACTIVE and not item.get("same_as")
                 and str(item.get("owner") or "").startswith("负责人")):
             source = str((item.get("src") or {}).get("file") or "")
+            remote_url = f"{web}/blob/{main}/{urllib.parse.quote(source)}" if web and main and source else None
+            line = (item.get("src") or {}).get("line")
+            if remote_url and isinstance(line, int):
+                remote_url += f"#L{line}"
             terms = [text for name, text in item.get("fields", [])
                      if "默认" in name or "现在怎么处理" in name or "阻塞任务" in name]
             owner_items.append({"id": item["id"], "title": item["title"], "group": item["group"],
                                 "terms": "。".join(terms),
                                 "due": item.get("due_short") or item.get("due") or "", "overdue": bool(item.get("overdue")),
-                                "site": urls.get(source), "github": github_blob(web, source) if source else None})
+                                "site": urls.get(source) if source not in changed_sources else None,
+                                "github": remote_url, "different_source": source in changed_sources})
 
     sources = data["sources"]
     metrics = data["ledger"]["metrics"]
@@ -662,12 +693,13 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
     return {
         "generated_at": now, "planning": sources["planning"], "ledger": sources["ledger"],
         "runs_available": sources["runs"]["available"], "spec_ref": sources.get("spec_ref") or {},
-        "fetched_at": sources["planning"].get("fetched_at"),
+        # A successful fetch of the same SHA need not invalidate parsed planning data.
+        "fetched_at": board.plan.fetch_at.strftime("%H:%M:%S") if board.plan.fetch_at else None,
         # kanban's Repo.fetch() leaves its note when a fetch failed and keeps it until one succeeds, so a refresh
         # under --serve that does not fetch still says that the last fetch failed, as the data-source warning does
-        "fetch_failed": bool(sources["planning"].get("note")), "fetch_tried": fetch,
+        "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
-        "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(),
+        "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path),
         "lines": lines, "running": running, "todo": todo,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
         "decisions": decisions, "decision_urls": urls, "owner_items": owner_items,
@@ -684,6 +716,7 @@ linkTitle: 开发线总览
 description: 等负责人拍板的事项、各开发线的状态与任务进度、在途与待开工任务、近期合并、最新决定，以及本站镜像是否落后远端主干；由脚本从工程台账、在途状态与远端主干生成。
 weight: 5
 generated_by: scripts/sync-dev-lanes.py
+synthetic_section: true
 search_keywords: [开发线, 在途, 台账, 进度, 冻结, 放行, 基线, lanes]
 ---
 """
@@ -717,6 +750,8 @@ def fetch_note(data: Dict[str, object]) -> str:
         when = "本次" if data.get("fetch_tried", True) else "最近一次"
         return f"，{when}拉取远端失败，用的是本机已有的提交" + earlier
     if data.get("fetched_at"):
+        if not data.get("fetch_tried", True):
+            return f"，本次没有拉取远端（本进程上次拉取于 {data['fetched_at']}）"
         return f"，远端主干拉取于 {data['fetched_at']}"
     return "，本次没有拉取远端"
 
@@ -771,7 +806,8 @@ def render(data: Dict[str, object]) -> str:
                 title += " · " + free_cell(item["terms"], 240)
             rows.append([md_cell(item["id"]), title,
                          f"**{due}（已过）**" if item.get("overdue") else due,
-                         link(free_cell(item["group"]), item.get("site"), item.get("github"))])
+                         link(free_cell(item["group"]), item.get("site"), item.get("github"))
+                         + ("（本机版本未核实）" if item.get("different_source") and not item.get("github") else "")])
         owner_part += [f"规划文档里还有 {len(items)} 项写着等负责人拍板或确认"
                        + (f"，其中 {overdue} 项已过登记的期限" if overdue else "")
                        + "。默认处理和依赖限制以每一项的原文为准；也可以用看板逐项看：`python3 scripts/kanban.py`。", "",
@@ -798,9 +834,14 @@ def render(data: Dict[str, object]) -> str:
         rows.append(["代码仓库远端主干", f"`{ledger.get('sha')}`，提交于 {ledger.get('committed_at')}"
                      + (f"（{free_cell(ledger['note'])}）" if ledger.get("note") else "")])
         if spec.get("sha"):
-            lag = spec.get("behind")
-            rows.append(["代码仓库对齐到的规划版本（`SPEC_REF`）",
-                         f"`{spec['sha']}`，" + ("与规划主干一致" if lag == 0 else f"落后规划主干 {lag} 个提交" if lag else "落后情况未知")])
+            ahead, lag = spec.get("ahead"), spec.get("behind")
+            relation = ("与规划主干的差异未知" if ahead is None or lag is None or not remote
+                        else f"与规划主干分叉，领先 {ahead} 个提交，落后 {lag} 个提交" if ahead and lag
+                        else f"领先规划主干 {ahead} 个提交" if ahead
+                        else f"落后规划主干 {lag} 个提交" if lag else "与规划主干一致")
+            rows.append(["代码仓库对齐到的规划版本（`SPEC_REF`）", f"`{spec['sha']}`，{relation}"])
+    elif ledger.get("local_only"):
+        rows.append(["代码仓库本地检出", f"`{ledger['sha']}`，本地台账 {ledger['local_count']} 条，无法核实主干合并进度"])
     else:
         rows.append(["代码仓库", "没有读到工程台账，开发状态未知"])
     rows.append(["在途状态", "已读取运行目录的认领与状态文件" if data["runs_available"] else "没有读到运行目录，在途情况未知"])
@@ -896,7 +937,9 @@ def render(data: Dict[str, object]) -> str:
                                ("规划仓库", data.get("plan_web"), data.get("plan_prs"))):
         prs, asked = answer if isinstance(answer, tuple) else (answer, None)
         when = f"（查询于 {asked.strftime('%H:%M')}）" if asked else ""
-        counts.append(f"{label}没有查到" if prs is None else f"{label} {len(prs)} 个")
+        truncated = prs is not None and len(prs) > PR_LIMIT
+        count = f"至少 {PR_LIMIT + 1}" if truncated else str(len(prs or []))
+        counts.append(f"{label}没有查到" if prs is None else f"{label} {count} 个")
         if prs is None:
             prs_part += [f"{label}：没有查到最新的列表（需要本机已登录 `gh` 且联网；超过 {PR_MAX_AGE // 60} 分钟没有新结果就不再显示旧的）。", ""]
         elif not prs:
@@ -904,8 +947,9 @@ def render(data: Dict[str, object]) -> str:
         else:
             rows = [[f"[#{pr['number']}]({web}/pull/{pr['number']})", free_cell(pr["title"], 90), iso_stamp(pr["created"]),
                      "、".join(f"`{free_cell(name)}`" for name in pr["labels"]) or "—", "草稿" if pr["draft"] else "—"]
-                    for pr in sorted(prs, key=lambda pr: pr["number"] or 0)]
-            prs_part += [f"{label}有 {len(prs)} 个打开的 PR{when}：", "", *table(["PR", "标题", "创建于", "标签", "草稿"], rows), ""]
+                    for pr in sorted(prs[:PR_LIMIT], key=lambda pr: pr["number"] or 0)]
+            limit = f"，只列 {PR_LIMIT} 个" if truncated else ""
+            prs_part += [f"{label}有 {count} 个打开的 PR{when}{limit}：", "", *table(["PR", "标题", "创建于", "标签", "草稿"], rows), ""]
     now["prs"] = "**在途 PR**：" + "，".join(counts) + "。[在途 PR](#open-prs)"
 
     # ---- notices
@@ -938,6 +982,10 @@ def render(data: Dict[str, object]) -> str:
         total = lambda key: sum(line[key] for line in data["lines"])
         now["lines"] = (f"**进度**：规划任务 {total('total')} 个，已合并 {total('merged')} 个、进行中 {total('in_progress')} 个；"
                         f"台账子任务已合并 {total('subs_done')} / {total('subs_total')}。[各线进度](#lines)")
+
+    if ledger.get("local_only"):
+        now["lines"] = "未核实代码仓库主干，合并进度未知。[基线](#baseline)"
+        lines_part = ["## 各线进度 {#lines}", "", now["lines"], ""]
 
     # ---- todo: what somebody can act on is shown, what waits for another task is folded
     todo_part = ["## 台账里待开工的任务 {#todo}", ""]
@@ -994,6 +1042,10 @@ def render(data: Dict[str, object]) -> str:
                         + (f"（只有 {data['recent_chores']} 个台账维护提交）" if data["recent_chores"] else "") + "。", ""]
         now["recent"] = f"近 {RECENT_DAYS} 天没有功能提交合并到代码仓库主干。"
 
+    if ledger.get("local_only"):
+        now["recent"] = "代码仓库主干近期合并情况未知。"
+        recent_part = [recent_part[0], "", now["recent"], ""]
+
     # ---- decisions
     decisions_part = ["## 最新决定 {#decisions}", "",
                       "取自规划仓库远端主干的 `docs/changes/`，按日期倒序。这里只列标题，正文与取值以变更记录和 `规划/08` 为准。", ""]
@@ -1005,8 +1057,8 @@ def render(data: Dict[str, object]) -> str:
             rows.append([item["date"], link(free_cell(item["title"], 80), item["site"] if same else None, item["github"]),
                          "**本机缺这份文件，本站没有**" if not item["local"]
                          else "**站内是本机版本，与远端主干不同**" if not same and item["site"]
-                         else "**本机文件与远端主干不同**（不在本站收录范围）" if not same
-                         else "已同步" if item["site"] else "本机有文件，但不在本站收录范围"])
+                         else "**本机文件与远端主干不同**（没有可核实的站内副本）" if not same
+                         else "已同步" if item["site"] else "本机有文件，尚无可核实的站内副本"])
         decisions_part += [*table(["日期", "变更记录", "本站镜像"], rows), ""]
         latest = data["decisions"][0]
         now["decisions"] = f"最新一份已合并的变更记录：{latest['date']}「{free_cell(latest['title'], 60)}」。[最新决定](#decisions)"
@@ -1044,7 +1096,7 @@ def render(data: Dict[str, object]) -> str:
         "## 口径 {#notes}", "",
         "- 这是一张视图，不是状态的来源：任务状态以代码仓库 `ops/tasks/` 台账为准，在途以运行目录的认领为准，"
         "决定以规划仓库已合并的 `docs/changes/` 与 `规划/` 为准。",
-        "- 两个仓库都读远端主干，不读本机检出的分支；只有「基线」里「本机规划工作树」一行和文首的落后提示说的是本机。",
+        "- 两个仓库采用的提交见「基线」。本机台账无法证明主干已合并。站内镜像读取本机规划工作树。",
         "- 「在途」只对台账里仍是待开工的任务生效：有会话认领，或状态文件已离开排队。合并后遗留的状态文件不计。",
         "- 开发线的放行名单在编排目录里，不在仓库里；本页只读取、不修改。",
         "- 本页随 `python3 scripts/sync-oink-docs.py` 的每次同步重新生成；`--serve` 运行期间约每分钟刷新一次。",
@@ -1064,9 +1116,11 @@ def render(data: Dict[str, object]) -> str:
 
 
 def same_page(old: str, new: str) -> bool:
-    """Equal apart from the generation-time line, so an unchanged state does not rewrite the file."""
-    strip = lambda text: [line for line in text.split("\n") if not line.startswith(STAMP_PREFIX)]
-    return strip(old) == strip(new)
+    """Ignore ticking clocks, retaining the result and timing context of the fetch."""
+    def normalize(text):
+        return [re.sub(r"\d{4}-\d\d-\d\d |\d\d:\d\d(?::\d\d)?", "", line)
+                if line.startswith(STAMP_PREFIX) else line for line in text.splitlines()]
+    return normalize(old) == normalize(new)
 
 
 def write_page(content: str, dest: Path = PAGE) -> bool:
@@ -1108,10 +1162,14 @@ def main() -> int:
     if args.check:
         kb = load_script("kanban", "kanban.py")
         repo = kb.Repo(kb.ROOT)
-        if not args.no_fetch:
-            repo.fetch()
+        fetch_failed = not args.no_fetch and not repo.fetch()
         base = baseline(kb, kb.ROOT, repo.ref())
         problems, notes = drift_lines(base), drift_notes(base)
+        cached = (base.get("remote") or {}).get("sha") or "未知"
+        if fetch_failed:
+            problems.append(f"拉取失败，未能核实远端，只比较了本机缓存的主干提交 {cached}")
+        elif args.no_fetch:
+            notes.append(f"本次没有拉取远端，比较基准为本机缓存的主干提交 {cached}")
         if not PAGE.is_file():
             problems.append("开发线总览页还没有生成：运行 python3 scripts/sync-dev-lanes.py")
         for text in problems:
@@ -1119,7 +1177,9 @@ def main() -> int:
         for text in notes:
             print(f"[lanes] NOTE: {text}")
         if not problems:
-            print("[lanes] OK: 本机规划工作树" + ("不落后远端主干" if notes else "与远端主干一致") + "，开发线总览页已生成")
+            target = "缓存主干" if args.no_fetch else "远端主干"
+            outcome = f"不落后{target}" if base.get("ahead") or base.get("dirty") else f"与{target}一致"
+            print(f"[lanes] OK: 本机规划工作树{outcome}，开发线总览页已生成")
         return 1 if problems else 0
 
     data = collect(fetch=not args.no_fetch, **sources)

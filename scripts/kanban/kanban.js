@@ -302,12 +302,17 @@
         ? `规划仓库 ${commit(s.planning)}`
         : `本机文件 ${s.planning.root} · ${s.planning.branch || ''} @ ${s.planning.sha || '未知提交'}${s.planning.dirty ? ' · 有未提交改动' : ''}（没有合并的改动也会显示）`],
       ['工程台账', s.ledger.available ? `${s.ledger.repo} · ${commit(s.ledger)}`
+        : s.ledger.local_only ? `本地检出 ${s.ledger.sha} 有 ${s.ledger.local_count} 条记录，无法核实主干进度`
         : `没有找到代码仓库（${s.ledger.repo}）；任务只显示规划，开发状态未知`],
       ['在途状态', s.runs.available ? s.runs.dir : `没有找到运行目录（${s.runs.dir}）；看不到哪些任务正在进行`],
       ['生成时间', `${board.generated_at}${state.snapshot ? '（静态快照，不会自动更新）' : ''}`],
     ];
     if (s.spec_ref && s.spec_ref.sha) {
-      rows.splice(2, 0, ['代码依据的规划版本', `SPEC_REF ${s.spec_ref.sha}${s.spec_ref.behind ? `，比这里读到的规划旧 ${s.spec_ref.behind} 个提交` : ''}`]);
+      const { sha, ahead, behind } = s.spec_ref;
+      const delta = ahead == null || behind == null ? '差异未知'
+        : ahead && behind ? `已分叉，领先 ${ahead} 个提交，落后 ${behind} 个提交`
+        : ahead ? `领先 ${ahead} 个提交` : behind ? `落后 ${behind} 个提交` : '提交一致';
+      rows.splice(2, 0, ['代码依据的规划版本', `SPEC_REF ${sha}，与规划仓库的基准提交比较，${delta}`]);
     }
     const list = el('dl', null, rows.flatMap(([name, text]) => [el('dt', null, name), el('dd', null, text)]));
     if (!state.snapshot) {
