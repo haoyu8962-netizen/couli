@@ -13,7 +13,7 @@ search_keywords: [互动卡片, 今日精选, 主题清单, 预算清单, 平台
 > [!IMPORTANT] L2 · 设计提案，待负责人看稿
 > [本轮返利首页、分享赚、邀请好友与收益看板](/devlog/architecture/20261212-app-rebate-promotion/) · [对照看稿](http://127.0.0.1:1313/apk-practice/couli-b4/review/promotion/) · [配置与发版范围](/devlog/architecture/20261212-app-rebate-promotion/#operations)
 >
-> 先试 [互动卡片首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck)，点平台看单品返利和教程，点首卡查返利，再往下看订单进度、分享和邀请。查看 [运营怎么配置](#card-home)，或对照 [前三版](#lean-home)。另可打开 [新手指南](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/#guide)，核对 [课程与 WebView](#guide-content)。新平台均用示例数据，未接入真实业务。
+> 先试 [互动卡片首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck)，点平台看参考比例和教程，点首卡查返利，再往下看订单进度、分享和邀请。查看 [运营怎么配置](#card-home)，或对照 [前三版](#lean-home)。另可打开 [新手指南](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/#guide)，核对 [课程与 WebView](#guide-content)。新平台均用示例数据，未接入真实业务。
 >
 > [个人中心与 17 页复核记录](/devlog/architecture/20261212-app-me-review/) · [试用新版「我的」](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#me) · [修订前后对照](http://127.0.0.1:1313/apk-practice/couli-b4/review/me/)
 >
@@ -53,8 +53,8 @@ search_keywords: [互动卡片, 今日精选, 主题清单, 预算清单, 平台
 | 从首页出发 | 运营可维护的内容提案 | 开发与发布检查 |
 | --- | --- | --- |
 | 顶部搜索 | 沿用搜索发现词 | 可搜商品名或手动粘贴链接，查返利与首张卡共用识别结果。分类在搜索页，个人服务在底栏 |
-| 横滑平台栏 | 在已支持的平台中选取顺序、教程引用和生效时段。图标取平台素材。单品金额与[比例对照](/devlog/architecture/20261212-app-rebate-promotion/#home)分别处理 | 只展示当前版本能打开搜索或专题的平台。放得下就等宽排列，超出一屏再横滑。仅在还能滑动的一侧渐隐。专题结束且无其他能力时撤下对应平台 |
-| 平台购物教程 | 维护分步说明、适用条件和常见问题。关联已审核的文章与目标 | 游客可读。主按钮根据能力进入该平台的搜索或专题，搜索不发空词请求。服务端校验目标，客户端复核状态。禁止手填返利率、交易资格和任意网址 |
+| 横滑平台栏 | 在已支持的平台中选取顺序、教程引用和生效时段。图标取平台素材。每家独立维护[参考百分比与适用范围](/devlog/architecture/20261212-app-rebate-promotion/#platform-rate) | 只展示当前版本能打开搜索或专题的平台。放得下就等宽排列，超出一屏再横滑。仅在还能滑动的一侧渐隐。专题结束且无其他能力时撤下对应平台 |
+| 平台购物教程 | 维护分步说明、适用条件和常见问题。关联已审核的文章与目标 | 游客可读。主按钮根据能力进入该平台的搜索或专题，搜索不发空词请求。服务端校验目标，客户端复核状态。教程复用平台栏的有效比例，文章不另填数字。交易资格由业务服务校验，不能填任意网址 |
 | 左右滑动的互动卡 | 维护卡片顺序、审核素材、主题、排期、商品或课程引用。每张卡只有一个去向 | 第一张进查返利，单品进商品详情，活动进对应专题，预算卡进限价清单，入门卡进五课指南。来源、价格与推广标记取业务数据。活动过期、目标失效或素材缺失时剔除该卡，只有一张就隐藏翻页控件，没有内容就收起整组 |
 {.wide}
 
@@ -81,7 +81,7 @@ flowchart LR
   R --> I
 ```
 
-**逐个平台看教程**　[淘宝领券](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-tb)、[京东比价](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-jd)、[拼多多拼单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-pdd) 各有三步说明和一个常见问题。点底部按钮进入相应专区，无需再次选择平台。关闭「平台精选提案」时只保留可用的搜索。[抖音](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-douyin) 模拟搜索，[唯品会](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-vip) 模拟专题，两者都只演示浏览。
+**逐个平台看教程**　[淘宝领券](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-tb)、[京东比价](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-jd)、[拼多多拼单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-pdd) 各有比例说明、三步说明和一个常见问题。点底部按钮进入相应专区，无需再次选择平台。关闭「平台精选提案」时主按钮进入可用的搜索。活动卡和精选的开关均不影响三家平台的参考比例。[抖音](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-douyin) 模拟搜索，[唯品会](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-vip) 模拟专题，两者都只演示浏览。
 
 **手势和返回**　卡片不自动播放。横滑只换卡，点整张卡才进入对应页面。也可点圆点或用键盘方向键切换。返回首页保留原卡片和平台栏位置。分类仍可从搜索页进入，完整新手指南也能从「我的」进入。
 
@@ -318,6 +318,7 @@ flowchart TD
 | --- | --- | --- |
 | [我的与更多服务](/devlog/architecture/20261212-app-me-review/#operations) | `me / more_services` 控制已登记服务的图标、名称、顺序、徽标、目标与时段 | 不覆盖身份、资金和设置。切换服务配置后仍能从设置进入授权管理，游客可读隐私与协议 |
 | [精选、清单与热销榜](#shop-home) | 可复用商品池、单品详情与平台榜单目标 | 筛选、换组、清单与榜单预览需端上支持。下线某段不影响其他内容 |
+| [平台百分比](/devlog/architecture/20261212-app-rebate-promotion/#platform-rate) | [画板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#rates)支持按平台预览，正式后台配置、审核与下发待接入 | 缺失、停用或过期时只在对应平台显示「查商品返利」，不显示单品金额。商品报价、订单和收益不受影响 |
 | [横滑平台栏和互动卡片](#card-home) | 部分目标可用，混排、教程与手势仍需开发 | 后台预览三家与五家、下线专题、单卡与空卡。旧版按原配置展示 |
 | [投放新手指南和帮助文章](#guide-content) | 已有文章 API 和 `Help` 单篇路由 | 运营维护图文，端上控制练习动作与登录。课程编排界面、进度和跨页接续待开发 |
 | [扩展平台入口](#extension) | 使用已登记的首页目标，结合搜索、购买和榜单的可用范围 | 发布配置前检查平台能力和最低版本。无有效目标时补回原入口 |
