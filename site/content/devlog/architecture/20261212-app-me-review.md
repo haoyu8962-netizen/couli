@@ -13,6 +13,8 @@ search_keywords: [我的, 账户, 更多服务, 个人中心, 钱包, 提现记�
 > [!IMPORTANT] L2 · 交互设计提案，待看稿
 > **账户、可提现余额和设置应从「我的」直接到达。** 旧版把「收益与钱包」指向月度账单，提现帮助却要求用户去钱包核对余额。改为独立钱包与自购月度账单各司其职。第 4 批原有 15 个目录页已复核，新增「我的钱包」「设置」两个独立目录入口。只调整本机交互稿，未改变资金口径、授权规则、上线范围和后台配置。
 >
+> [本轮返利首页、分享赚、邀请好友与收益看板](/devlog/architecture/20261212-app-rebate-promotion/) · [对照看稿](http://127.0.0.1:1313/apk-practice/couli-b4/review/promotion/) · [配置与发版范围](/devlog/architecture/20261212-app-rebate-promotion/#operations)
+>
 > [看新版个人页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#me) · [看前后对照与原始问题](http://127.0.0.1:1313/apk-practice/couli-b4/review/me/) · [首页与运营配置](/devlog/architecture/20261212-app-home-operations/)
 
 ## 方案选择 {#decision}
@@ -64,7 +66,7 @@ flowchart TD
 
 ## 订单与订单帮助 {#orders}
 
-[我的订单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#orders)可按订单状态、平台和付款月份筛选。进入详情后能查看进度、商品、对应月份与相关问题。返回保留筛选。公开版可切分享订单，样例为空时提示从哪里分享。[收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#earnings)的月度入口带着平台、月份和自购或分享范围打开订单列表。失效等订单可在列表中核对，列表条数不能直接当作有效付款笔数。
+[我的订单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#orders)可按订单状态、平台和付款月份筛选。进入详情后能查看进度、商品、对应月份与相关问题。返回保留筛选。公开版可切分享订单。默认空态引导选品，[推广样例](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#earn-demo)可核对已结算、失效与跨商品脱敏。[收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#earnings)的月度入口带着平台、月份和自购或分享范围打开订单列表。失效等订单可在列表中核对，列表条数不能直接当作有效付款笔数。自购已结算与退款扣回分列。邀请按全平台月度合计展示，见[核对步骤](/devlog/architecture/20261212-app-rebate-promotion/#earnings)。
 
 [订单帮助](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#issues)将「订单没有显示」单独展开，提示等待同步。其余问题从已同步订单中选择。客服入口进入具体的[联系页面](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#contact)。页面、AI 和帮助文案均不提供手输平台订单号、补录或找回。可用尾号 1006 检查「入账核对中 → 问 AI 这笔订单 → 核对这笔订单的账单」，应打开 10 月付款记录。
 
@@ -78,13 +80,13 @@ flowchart TD
 
 | 目录页 | 检查重点与本轮处理 |
 | --- | --- |
-| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#home) | 保留平台横滑栏和互动卡片。补充精选横向位置恢复。下架商品从单品卡、清单、精选和榜单预览移除，收藏夹保留失效标记 |
+| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#home) | 平台栏展示单品预估与教程，首张卡查返利。个人入口保留订单进度、看板与分享邀请，精选横向位置可恢复。下架商品从单品卡、清单、精选和榜单预览移除，收藏夹保留失效标记 |
 | [全部分类](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#categories) | 检查切换大类、进入具体搜词或整类结果后返回。保留原分类 |
 | [搜索与结果](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#search) | 增加最近搜索、联想、改词取消、销量排序与价格区间。价格上下限填反会提示。保留平台、筛选和列表位置 |
 | [商品详情](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#detail) | 大图可缩放，主样例可展开价格走势并逐日查看。补店铺、优惠说明、授权、下单前核对与回站提示。右侧可模拟改价、未安装、下架与恢复。下架停止展示报价和购买操作，可搜相似 |
 | [热销榜](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#rank) | 从首页带当前平台进入。类目筛选沿用平台名次，移除下架商品不替其他商品重排名 |
 | [活动日历](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#campaign) | 预告和已结束场次不可进入，进行中场次显示日期、规则和可用商品。专题售罄给出返回路径。跨年切月可回今天 |
-| [分享预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#share) | 从详情或「分享赚」选商品，保留平台和价格口径。可编辑附言、选择素材、预览合成结果，最后再确认文案与素材。仅模拟预览 |
+| [分享预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#share) | 从详情或分享赚进入。可模拟授权、生成、编辑、选图、预览和保存重试。个人预估推广收益不会带到对外物料，未实际发送 |
 
 平台教程、扩展预览和运营卡组的开发条件见[首页与运营配置](/devlog/architecture/20261212-app-home-operations/#card-home)。抖音和唯品会仍为预览，没有真实交易能力。
 
@@ -100,7 +102,7 @@ flowchart TD
 | --- | --- | --- |
 | 我的 → 更多服务 | 按既有规格使用 `getPage(me)` 的 `more_services`。图标、名称、顺序、徽标、已登记目标和起止时间。徽标可为空、红点或不超过两字 | 必须校验路由、版本、人群、登录状态和 WebView 来源。无效项过滤，空配置、失败用内置项。画板的「运营调整」演示替换和排序，「获取失败」演示回退 |
 | 身份、余额、订单与钱包 | 可维护通用帮助文章 | 客户端固定入口。昵称、邀请状态、收藏数、未读、余额、提现资格和订单进度来自业务服务。禁止运营填写、隐藏或改写。个人页收藏按 F-PROD-12 常驻，首页版本开关只控制首页展示 |
-| 推广与邀请 | 可按已有业务开关控制公开版收益看板，配置允许的邀请说明 | 版本与资格约束优先。客户端固定分组，服务端控制归属和收益。设置、隐私与授权管理必须有固定路径 |
+| 推广与邀请 | 看板可见性、邀请栏、规则文章和活动配置分别管理，详见[运营清单](/devlog/architecture/20261212-app-rebate-promotion/#operations) | 版本与资格约束优先。客户端固定分组，服务端控制归属和收益。设置、隐私与授权管理必须有固定路径 |
 | 公告、课程、问答和反馈 | 公告、通用说明和审核过的帮助文章可走内容管理 | 课程进度、已读回执、客服会话、反馈提交需单独接入。外链只打开允许的内容，不能借外链执行打款、授权或切换账号 |
 | 搜索、详情、榜单、分享 | 已接入的商品池、内容位和分享素材，详见[首页运营表](/devlog/architecture/20261212-app-home-operations/#others) | 价格、资格、库存、名次和订单以服务响应为准。新增组件、手势、原生路由或桥接能力需要客户端开发和发版 |
 
