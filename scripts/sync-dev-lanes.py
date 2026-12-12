@@ -546,6 +546,15 @@ def source_board(code_repo: Optional[str] = None, runs_dir: Optional[str] = None
     return BOARDS.get((code_path, runs_path)) or BOARDS.setdefault((code_path, runs_path), kb.Board(code_path, runs_path, False))
 
 
+def prefetch_sources(code_repo=None, runs_dir=None):
+    """Do the network work before acquiring the shared sync/build lock."""
+    board = source_board(code_repo, runs_dir)
+    board.fetch()
+    for repo in (board.plan, board.code):
+        open_prs(repo.web_url(), True)
+    return board
+
+
 def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orch_dir: Optional[str] = None,
             fetch: bool = True, now: Optional[datetime] = None, sync_options: object = None,
             prefetched_board=None) -> Dict[str, object]:
@@ -699,6 +708,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         lane["last_notice"] = latest.get("when")
         lane["last_notice_at"] = latest.get("at")
     code_web = sources["ledger"].get("web_url")
+    query_prs = fetch and prefetched_board is None
     return {
         "generated_at": now, "planning": sources["planning"], "ledger": sources["ledger"],
         "runs_available": sources["runs"]["available"], "spec_ref": sources.get("spec_ref") or {},
@@ -708,7 +718,8 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         # under --serve that does not fetch still says that the last fetch failed, as the data-source warning does
         "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
-        "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path, sync_options),
+        "code_prs": open_prs(code_web, query_prs, now), "plan_prs": open_prs(web, query_prs, now),
+        "docs": doc_health(code_path, sync_options),
         "lines": lines, "running": running, "todo": todo, "orphans": orphans,
         "history_available": history is not None,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
@@ -1155,8 +1166,11 @@ def same_page(old: str, new: str) -> bool:
     return normalize(old) == normalize(new)
 
 
-def write_page(content: str, dest: Path = PAGE) -> bool:
+def write_page(content: str, dest: Path = PAGE, *, _already_locked: bool = False) -> bool:
     """Write atomically; False when the page already says the same thing."""
+    if not _already_locked and dest == PAGE:
+        with load_script("sync_oink_docs", "sync-oink-docs.py").sync_process_lock():
+            return write_page(content, dest, _already_locked=True)
     with contextlib.suppress(OSError):
         if same_page(dest.read_text(encoding="utf-8"), content):
             return False
@@ -1173,10 +1187,17 @@ def write_page(content: str, dest: Path = PAGE) -> bool:
     return True
 
 
-def refresh(fetch: bool = True, dest: Path = PAGE, **sources) -> Tuple[bool, Dict[str, object]]:   # sources: collect()'s keywords
-    """Collect, render, write. Returns (page rewritten, data)."""
-    data = collect(fetch=fetch, **sources)
-    return write_page(render(data), dest), data
+def refresh(fetch: bool = True, dest: Path = PAGE, _already_locked: bool = False,
+            **sources) -> Tuple[bool, Dict[str, object]]:
+    """Read the publication mode and collect local data under the same lock as the final write."""
+    sync = load_script("sync_oink_docs", "sync-oink-docs.py")
+    if fetch and sources.get("prefetched_board") is None:
+        sources["prefetched_board"] = prefetch_sources(sources.get("code_repo"), sources.get("runs_dir"))
+    with contextlib.nullcontext() if _already_locked else sync.sync_process_lock():
+        if not _already_locked:
+            sources["sync_options"] = sync.published_options() or sources.get("sync_options")
+        data = collect(fetch=fetch, **sources)
+        return write_page(render(data), dest, _already_locked=True), data
 
 
 def count_summary(data: Dict[str, object]) -> str:
@@ -1223,12 +1244,10 @@ def main() -> int:
             print(f"[lanes] OK: 本机规划工作树{outcome}，开发线总览页已生成")
         return 1 if problems else 0
 
-    data = collect(fetch=not args.no_fetch, **sources)
-    content = render(data)
     if args.stdout:
-        sys.stdout.write(content)
+        sys.stdout.write(render(collect(fetch=not args.no_fetch, **sources)))
         return 0
-    changed = write_page(content)
+    changed, data = refresh(fetch=not args.no_fetch, **sources)
     print(f"[lanes] {'已更新' if changed else '无变化'}：{PAGE.relative_to(REPO_ROOT)}"
           f"（{count_summary(data)}）")
     for text in drift_lines(data["baseline"]):

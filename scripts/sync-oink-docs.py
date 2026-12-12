@@ -143,7 +143,7 @@ DATE_HEAD_RE = re.compile(r"^(202\d-\d{2}-\d{2})(.*)$")
 
 
 class SyncCollisionError(RuntimeError):
-    """Raised when two source documents map to the same generated target path."""
+    """The inputs cannot be published as one consistent mirror."""
 
 
 @dataclass(frozen=True)
@@ -154,6 +154,50 @@ class SyncOptions:
     lanes: bool = False      # --serve: keep the dev-lane overview fresh from the watch loop
     fetch: bool = True       # ... and let it ask the remotes for new commits
     live_reload: bool = False    # --serve: let Hugo refresh every open page on each rebuild
+
+
+def sync_profile(opts: SyncOptions) -> Dict[str, object]:
+    """Only settings that affect the published pages, including draft links on the preview."""
+    return {"include_archive": opts.include_archive, "changes_days": opts.changes_days,
+            "max_revisions": opts.max_revisions, "lanes": opts.lanes}
+
+
+def published_options() -> Optional[SyncOptions]:
+    """Read the last completed publication, never take network settings from the data file."""
+    try:
+        profile = json.loads(MIRROR_DATA.read_text(encoding="utf-8"))["profile"]
+        opts = SyncOptions(include_archive=profile["include_archive"], changes_days=profile["changes_days"],
+                           max_revisions=profile["max_revisions"], lanes=profile["lanes"], fetch=False)
+        if (isinstance(opts.include_archive, bool) and isinstance(opts.lanes, bool)
+                and type(opts.changes_days) is int and opts.changes_days > 0
+                and type(opts.max_revisions) is int and opts.max_revisions >= 0):
+            return opts
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return None
+
+
+@contextlib.contextmanager
+def preview_profile(opts: SyncOptions) -> Iterator[None]:
+    """Concurrent previews may share a mirror only when restoring the same profile."""
+    path = LOCK_FILE.with_name(".sync-oink-preview.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+", encoding="utf-8") as handle:
+        profile = json.dumps(sync_profile(opts), sort_keys=True)
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pass
+        else:
+            handle.truncate(0)
+            handle.write(profile)
+            handle.flush()
+        # A conversion from exclusive to shared is not atomic on every platform.
+        fcntl.flock(handle, fcntl.LOCK_SH)
+        handle.seek(0)
+        if handle.read() != profile:
+            raise SyncCollisionError("已有不同收录范围的预览在使用此目录。请用相同选项，或先停止原预览。")
+        yield
 
 
 @dataclass
@@ -1536,6 +1580,9 @@ class MirrorState:
     remote: Optional[str] = None          # short sha of remote main; None when this machine has no such commit
     head: Optional[str] = None
     comparison_failed: bool = False
+    remote_commit: Optional[str] = None
+    native_on_remote: Optional[Set[str]] = None
+    inputs: Optional[SyncInputs] = None
     ahead: int = 0
     behind: int = 0
     behind_titles: List[str] = field(default_factory=list)     # subjects of merged commits the checkout lacks
@@ -1551,6 +1598,10 @@ class MirrorState:
     def known(self) -> bool:
         return self.remote is not None and not self.comparison_failed
 
+    @property
+    def needs_retry(self) -> bool:
+        return self.comparison_failed or (self.known and self.native_on_remote is None)
+
 
 def mirror_state() -> MirrorState:
     """Compare the working tree with remote main. Reads git only; an unreadable repository yields 'unknown'.
@@ -1562,6 +1613,7 @@ def mirror_state() -> MirrorState:
     remote = remote_main()
     if not remote:
         return state
+    state.remote_commit = remote
     counts = (git_read("rev-list", "--left-right", "--count", f"HEAD...{remote}") or "").split()
     listed = git_names("ls-tree", "-r", "-z", "--name-only", remote, "--", *MIRROR_DIRS)
     differing = git_names("diff", "--name-only", "-z", remote, "--", *MIRROR_DIRS)       # working tree against remote main
@@ -1764,33 +1816,48 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
 LAST_MIRROR_STATE: List[Optional[MirrorState]] = [None]     # what the latest build_target_files() saw
 
 
-def native_unmerged(state: MirrorState) -> Optional[List[str]]:
-    """Hand-written pages (paths under site/content) that remote main does not have; None when unknown.
+def native_paths() -> Iterator[Path]:
+    """Only hand-written pages. Generated pages must never trigger their own watcher."""
+    if not CONTENT_DIR.is_dir():
+        return
+    for child in CONTENT_DIR.iterdir():
+        if child.name in MANAGED_SECTIONS:
+            continue
+        for path in child.rglob("*.md") if child.is_dir() else (child,):
+            if (path.suffix == ".md" and not path.name.startswith(".tmp-")
+                    and path != CONTENT_DIR / "devlog/lanes.md" and path.is_file()):
+                yield path
 
-    Their "edit this page" and "history" links would point at GitHub paths that do not exist yet.
-    """
+
+def native_unmerged(state: MirrorState) -> Optional[List[str]]:
+    """Compare against the exact commit used for the mirror, even if a fetch has since finished."""
     if not state.known:
         return None
-    remote = remote_main()
-    listed = git_names("ls-tree", "-r", "-z", "--name-only", remote, "--", "site/content") if remote else None
+    listed = git_names("ls-tree", "-r", "-z", "--name-only", state.remote_commit or state.remote, "--", "site/content")
     if listed is None:
+        state.native_on_remote = None
         return None
-    pages = []
-    for path in sorted(CONTENT_DIR.rglob("*.md")):
-        rel = path.relative_to(CONTENT_DIR).as_posix()
-        if rel.split("/")[0] not in MANAGED_SECTIONS and f"site/content/{rel}" not in listed:
-            pages.append(rel)
-    return pages
+    local = {path.relative_to(CONTENT_DIR).as_posix() for path in native_paths()}
+    state.native_on_remote = {name for name in local if f"site/content/{name}" in listed}
+    return sorted(local - state.native_on_remote)
 
 
-def write_mirror_data(state: MirrorState) -> bool:
-    """site/data/mirror.json for the page-menu partial; rewritten only when its content changes."""
+def write_mirror_data(state: MirrorState, opts: SyncOptions = SyncOptions(), check_only: bool = False) -> bool:
+    """Compare the menu's positive path list even in read-only checks."""
     pages = native_unmerged(state)
-    content = json.dumps({"remote": state.remote if pages is not None else None, "native_unmerged": pages or []}, ensure_ascii=False, indent=1) + "\n"
-    with contextlib.suppress(OSError):
+    if check_only:
+        # --check has no --serve flag. Check a preview's mirror without changing its draft-link setting.
+        current = published_options()
+        if current is not None:
+            opts = replace(opts, lanes=current.lanes)
+    data = {"remote": state.remote if pages is not None else None, "native_unmerged": pages or [],
+            "native_on_remote": sorted(state.native_on_remote or ()), "profile": sync_profile(opts)}
+    content = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    with contextlib.suppress(OSError, UnicodeError):
         if MIRROR_DATA.read_text(encoding="utf-8") == content:
             return False
-    atomic_write_text(MIRROR_DATA, content)
+    if not check_only:
+        atomic_write_text(MIRROR_DATA, content)
     return True
 
 
@@ -1837,14 +1904,26 @@ def sync_referenced_assets(referenced_assets: Set[str], check_only: bool = False
     return updated, removed
 
 
+LAST_PUBLISHED: Optional[MirrorState] = None   # a check or a failed sync cannot advance the watcher
+
+
 def apply_sync(
     opts: SyncOptions,
     check_only: bool = False,
     _already_locked: bool = False,
 ) -> Tuple[int, int, int, List[str], Dict[str, int]]:
+    global LAST_PUBLISHED
     ctx = contextlib.nullcontext() if _already_locked else sync_process_lock(read_only=check_only)
     with ctx:
-        rendered, referenced_assets, notes, skipped_counts = build_target_files(opts)
+        # A save between the Git comparison and reading the body must not publish new text with
+        # an old drift notice. Retry boundedly. The watcher also checks for edits during the writes.
+        for _ in range(3):
+            inputs = current_inputs()
+            rendered, referenced_assets, notes, skipped_counts = build_target_files(opts)
+            if inputs == current_inputs():
+                break
+        else:
+            raise SyncCollisionError("同步期间源文件或 Git 版本持续变化，请稍后重试。")
         written = 0
         unchanged = 0
         removed = 0
@@ -1877,8 +1956,13 @@ def apply_sync(
         asset_updated, asset_removed = sync_referenced_assets(referenced_assets, check_only=check_only)
         written += asset_updated
         removed += asset_removed
-        if not check_only and LAST_MIRROR_STATE[0] is not None:
-            write_mirror_data(LAST_MIRROR_STATE[0])
+        state = LAST_MIRROR_STATE[0]
+        if state is not None:
+            if write_mirror_data(state, opts, check_only):
+                written += 1
+            if not check_only:
+                state.inputs = inputs
+                LAST_PUBLISHED = state
 
         return written, unchanged, removed, notes, skipped_counts
 
@@ -1938,7 +2022,20 @@ def snapshot_source_mtimes() -> Dict[str, int]:
                 snap[path.as_posix()] = path.stat().st_mtime_ns
             except OSError:
                 pass
+    # Hugo watches hand-written bodies itself. Only a change to their names affects the mirror menu.
+    for path in native_paths():
+        snap[path.as_posix()] = 0
     return snap
+
+
+@dataclass(frozen=True)
+class SyncInputs:
+    files: Dict[str, int]
+    refs: Tuple[Optional[str], Optional[str]]
+
+
+def current_inputs() -> SyncInputs:
+    return SyncInputs(snapshot_source_mtimes(), mirror_refs())
 
 
 def mirror_refs() -> Tuple[Optional[str], Optional[str]]:
@@ -1947,11 +2044,12 @@ def mirror_refs() -> Tuple[Optional[str], Optional[str]]:
 
 
 def refresh_lanes(fetch: bool, quiet: bool = False, opts: Optional[SyncOptions] = None,
-                  prefetched_board=None) -> bool:
+                  prefetched_board=None, _already_locked: bool = False) -> bool:
     """Regenerate the dev-lane overview; a failure costs that page, never the docs sync."""
     try:
         lanes = load_sibling("sync_dev_lanes", "sync-dev-lanes.py")
-        changed, data = lanes.refresh(fetch=fetch, sync_options=opts, prefetched_board=prefetched_board)
+        changed, data = lanes.refresh(fetch=fetch, sync_options=opts, prefetched_board=prefetched_board,
+                                      _already_locked=_already_locked)
     except Exception as exc:
         print(f"[oink] WARN: 开发线总览没有生成（{type(exc).__name__}: {exc}）", file=sys.stderr, flush=True)
         return False
@@ -1982,24 +2080,41 @@ def watch_sources_loop(opts: SyncOptions, stop_event: threading.Event, interval:
     both, and neither shows up as a changed source file. Only local refs are read here; the fetch that
     moves remote main happens in lanes_loop().
     """
-    prev = snapshot_source_mtimes()
-    prev_refs = mirror_refs()
+    published = LAST_PUBLISHED
+    prev = published.inputs if published and published.inputs else current_inputs()
+    refs = prev.refs
     last_refs = time.monotonic()
-    refs_moved = False
     consecutive_errors = 0
+    restore_lanes = False
+
+    def different_profile() -> bool:
+        profile = published_options()
+        return profile is None or sync_profile(profile) != sync_profile(opts)
+
     while not stop_event.wait(interval if consecutive_errors == 0 else min(10.0, interval * (2**consecutive_errors))):
         now = time.monotonic()
         if now - last_refs >= REFS_POLL_SECONDS:
             last_refs = now
             refs = mirror_refs()
-            if refs != prev_refs:           # stays set until a sync has succeeded
-                refs_moved, prev_refs = True, refs
-        curr = snapshot_source_mtimes()
-        if curr != prev or consecutive_errors > 0 or refs_moved:
+        curr = SyncInputs(snapshot_source_mtimes(), refs)
+        # A production build or another one-shot sync may have replaced the shared Hugo inputs.
+        retry = published and published.needs_retry
+        if curr != prev or consecutive_errors or retry or restore_lanes or (published and different_profile()):
             try:
-                written, _, removed, _, _ = apply_sync(opts, check_only=False)
-                prev = curr
-                refs_moved = False
+                with sync_process_lock():
+                    # Another build may publish while this editor is waiting for the lock.
+                    if published and not restore_lanes and different_profile():
+                        print("[oink-watch] 站点生成模式已变化，正在恢复本次预览范围。", file=sys.stderr, flush=True)
+                        restore_lanes = True
+                    written, _, removed, _, _ = apply_sync(opts, _already_locked=True)
+                    if restore_lanes and opts.lanes and not refresh_lanes(fetch=False, opts=opts, _already_locked=True):
+                        raise RuntimeError("恢复预览范围时未能更新总览")
+                restore_lanes = False
+                published = LAST_PUBLISHED
+                prev = published.inputs if published and published.inputs else curr
+                refs = prev.refs
+                if published and published.needs_retry:
+                    raise RuntimeError("暂时无法核实远端目录，相关菜单已隐藏")
                 consecutive_errors = 0
                 if written or removed:
                     print(
@@ -2127,6 +2242,17 @@ def main() -> int:
         live_reload=args.live_reload,
     )
 
+    if not args.serve:
+        return publish(opts, args)
+    try:
+        with preview_profile(opts):
+            return publish(opts, args)
+    except SyncCollisionError as exc:
+        print(f"[oink] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+def publish(opts: SyncOptions, args: argparse.Namespace) -> int:
     # Fetch once before computing drift. Only publish the overview once the exact
     # pages it links to have been written and any obsolete sections removed.
     fetched = lanes_ok = True
@@ -2136,8 +2262,7 @@ def main() -> int:
             fetched = fetch_remote_main()
         else:
             try:
-                board = load_sibling("sync_dev_lanes", "sync-dev-lanes.py").source_board()
-                board.fetch()
+                board = load_sibling("sync_dev_lanes", "sync-dev-lanes.py").prefetch_sources()
             except Exception as exc:
                 print(f"[oink] WARN: 开发线数据源未能刷新（{type(exc).__name__}: {exc}）", file=sys.stderr)
                 lanes_ok = False
@@ -2149,7 +2274,7 @@ def main() -> int:
             with sync_process_lock():
                 written, unchanged, removed, notes, skipped = apply_sync(opts, _already_locked=True)
                 if lanes_ok:
-                    lanes_ok = refresh_lanes(fetch=opts.fetch, opts=opts, prefetched_board=board)
+                    lanes_ok = refresh_lanes(fetch=opts.fetch, opts=opts, prefetched_board=board, _already_locked=True)
                 if args.build:
                     if not lanes_ok:
                         print("[oink] ERROR: 开发线总览没有生成，正式构建不继续。", file=sys.stderr)
@@ -2172,6 +2297,9 @@ def main() -> int:
         if state is None or not state.known:
             print("[oink] Check failed: the mirror cannot be compared with remote main "
                   "(this checkout has no remote-main commit, or git could not read it).", file=sys.stderr)
+            failed = True
+        elif state.remote_commit and state.native_on_remote is None:
+            print("[oink] Check failed: cannot verify hand-written page paths on remote main.", file=sys.stderr)
             failed = True
         elif state.behind:
             print(f"[oink] Check failed: the mirror is {state.behind} commit(s) behind remote main — "
@@ -2253,11 +2381,13 @@ def _print_sync_summary(
         print(f"[oink] Filtered noise: {detail}")
     state = LAST_MIRROR_STATE[0]
     if state is None or not state.known:
-        print("[oink] BASE: no remote main on this machine — the mirror cannot be compared with the merged baseline")
+        print("[oink] BASE: remote main is unavailable or could not be compared with this checkout")
     else:
         print(f"[oink] BASE: HEAD={state.head} remote-main={state.remote} ahead={state.ahead} behind={state.behind} "
               f"pages_behind={len(state.stale)} assets_behind={len(state.stale_assets)} pages_with_unmerged_edits={len(state.unmerged)} "
               f"merged_files_missing={len(state.missing)} local_only_pages={len(state.local_only)}")
+        if state.native_on_remote is None:
+            print("[oink] WARN: hand-written page paths could not be verified. Edit and history links are hidden.")
         if state.behind:
             print(f"[oink] WARN: the mirror is {state.behind} commit(s) behind remote main; affected pages carry a notice. "
                   f"Run `{PULL_ADVICE}` in this checkout to clear it.")

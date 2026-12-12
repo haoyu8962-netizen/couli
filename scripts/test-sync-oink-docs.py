@@ -662,7 +662,7 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertEqual(self._run_check(["--no-fetch"], level, lanes_ok=False)[0], 1)      # a plain sync says so too
         # the preview goes on: its loop retries the overview about once a minute
         serve = mock.patch.object(mod, "run_serve", return_value=0)
-        with serve as served:
+        with serve as served, tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "LOCK_FILE", Path(tmp) / "sync.lock"):
             self.assertEqual(self._run_check(["--serve", "--no-fetch"], level, lanes_ok=False, overview=False, extra=())[0], 0)
             self.assertEqual(served.call_count, 1)
 
@@ -772,7 +772,7 @@ class SyncOinkDocsTests(unittest.TestCase):
             (root / "design" / "brand" / "a.png").write_bytes(b"x")
             (root / "design" / "brand" / "a.md").write_text("x", encoding="utf-8")
             (root / "design" / "brand" / "a.psd").write_bytes(b"x")
-            with mock.patch.object(mod, "REPO_ROOT", root):
+            with mock.patch.object(mod, "REPO_ROOT", root), mock.patch.object(mod, "CONTENT_DIR", root / "site/content"):
                 watched = {Path(name).name for name in mod.snapshot_source_mtimes()}
         self.assertEqual(watched, {"a.png", "a.md"})
 

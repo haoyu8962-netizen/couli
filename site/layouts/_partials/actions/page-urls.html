@@ -39,10 +39,8 @@
       {{- $editURL = printf "%s/edit/%s" $repo $repoPath -}}
       {{- $historyURL = printf "%s/commits/%s" $repo $repoPath -}}
     {{- end -}}
-  {{- else if and (not $isSynthetic) $remoteKnown (not (in (index $mirror "native_unmerged" | default slice) $p.File.Path)) -}}
-    {{- /* Hand-written pages that remote main does not have yet are listed in data/mirror.json by the
-           sync script; for them there is nothing on GitHub to edit or to show history of. When the
-           script could not tell (`remote` is null), no page gets the links. */ -}}
+  {{- else if and (not $isSynthetic) $remoteKnown (in (index $mirror "native_on_remote" | default slice) $p.File.Path) -}}
+    {{- /* Only verified paths get GitHub actions. New files may reach Hugo before the next sync. */ -}}
     {{- $sourcePath := partial "actions/source-path.html" (dict
           "filename" $p.File.Filename "workingDir" hugo.WorkingDir
           "pathBase" ($p.Param "path_base_for_github_subdir")) -}}

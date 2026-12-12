@@ -49,6 +49,7 @@ site/resources/
 site/.hugo_build.lock
 site/.hugo_cache/
 site/.sync-oink-docs.lock
+site/.sync-oink-preview.lock
 site/static/synced-assets/
 site/content/plan/
 site/content/decisions/

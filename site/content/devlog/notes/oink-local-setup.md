@@ -3,7 +3,7 @@ title: 本地部署 OINK 文档站与 AI 上下文基线
 linkTitle: OINK 本地文档站基线
 description: 在 couli 仓库 site/ 目录下接入 OINK v1.8.0、同步规划与设计文档、生成开发线总览与校验手写页面的脚本设计、全部命令与已知限制（持续维护）。
 date: 2026-12-01
-lastmod: 2026-12-10
+lastmod: 2026-12-13
 weight: 10
 search_keywords: [oink, hugo, llms.txt, llms-full.txt, navigation.json, 文档站, sync-dev-lanes, check-devlog, lanes]
 ---
@@ -117,7 +117,7 @@ python3 scripts/sync-dev-lanes.py
 ## 已知限制 {#limitations}
 
 - **哪些入库、哪些不入库**：`site/` 下的手写页面（`devlog/`、`context/`、`AGENTS.md`）、站点配置与布局，以及 `scripts/sync-oink-docs.py`、`scripts/sync-dev-lanes.py`、`scripts/check-devlog.py` 和三份测试，2026-12-10 起随规划仓库提交。同步生成的 `content/plan/`、`content/decisions/`、`content/design/`、`content/devlog/lanes.md`、`data/mirror.json` 与构建产物由 `.gitignore` 排除。应用安装包研究资料（`devlog/apk-practice.md`、`static/apk-practice/` 与 `docs/guides/apk-practice/`）按负责人 2026-12-10 的决定只留本机：同样由 `.gitignore` 排除，本机站点照常能看，页首标「本机专有资料」。
-- **「编辑本页 / 查看历史」链接只对远端主干上已有的文件出现**：`hugo.yml` 配了 GitHub 仓库与 `site` 子目录。同步页的源文件不在远端主干上时（front matter 带 `unmerged_source`），以及手写页还没合入远端主干时（同步脚本写进 `data/mirror.json` 的 `native_unmerged` 名单），这两个链接会被去掉，免得点开是 404；合入并重新同步后自动出现。本机没有远端主干的提交、核对不了时（同步页带 `source_unverified`，`data/mirror.json` 的 `remote` 为空），所有页面都不出这两个链接。
+- **编辑与历史菜单按远端主干上核实过的路径显示**。镜像的来源尚未合并或无法核实时，页面带 `unmerged_source` 或 `source_unverified`，不显示这两项操作。手写页只有列在 `data/mirror.json` 的 `native_on_remote` 清单中才显示。远端清单暂时不可读时，预览会重试。不同收录范围的常驻预览需要分开目录，临时构建结束后，原预览会恢复自己的页面和总览。
 - **侧栏的根要各栏目自己声明**：五个栏目首页的 front matter 都带 `sidebar_root_for: self`（`plan/`、`decisions/`、`design/` 由同步脚本写入，`devlog/`、`context/` 手写）。少了它，那个栏目的页面左侧显示的是全站目录（五个栏目并列），不再是本栏目的目录树。新增一级栏目时记得加。不属于任何栏目的文档页现在只有 `/agents/`：`hugo.yml` 写了 `docs_sidebar_root: home`，它左侧显示全站目录；不写这一项，主题会退回到 `docs_section` 指的「规划与规则」。主题在全站目录上方仍会放一个标着第一个栏目名字的切换框，`project.css` 第 11 条把它收了起来。
 - **横向滚动的表靠两处提示**：正文栏放不下的表在表内横向滚动。macOS 平时不显示滚动条，所以 `project.css` 第 10 条让这类表下面一直显示一条细滚动条（Chrome、Safari、Edge 有效；Firefox 仍按系统设置，可能不显示），并给右上角的「展开表格」按钮加上「展开」两个字。很长的表滚动条在表的最下面，表头那里能看到的提示只有按钮和被截住的那一列。
 - **主题里一条样式规则会拖慢图表**：OINK v1.8.0 的 `experimental-presets.css` 里，Ink 预设给博客和书页首字下沉的那条规则在 `:is()` 里嵌了 `:has()`。Chromium 因此每插入一个节点就重算整页样式，`规划/12` 这样的大页约 29 毫秒一次；Mermaid 量文字时每段文字插入一次，一张时序图约 10 秒，期间页面卡住。本站没有博客和书页，这条规则不起任何样式作用，所以 `site/layouts/_partials/hooks/head-end.html` 在页面加载时把它从样式表里去掉（2026-12-10 实测：单次插入约 1.3 毫秒，同一张时序图约 0.65 秒）。只去这一个选择器：主题以后要是把它和别的选择器并成一条规则，别的照留。升级主题后如果图表又变慢，先看这条规则是不是换了写法；还没有报给主题上游。
