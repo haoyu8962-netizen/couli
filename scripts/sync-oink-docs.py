@@ -1957,7 +1957,7 @@ def refresh_lanes(fetch: bool, quiet: bool = False, opts: Optional[SyncOptions] 
         return False
     if changed or not quiet:
         print(f"[oink] LANES: {'updated' if changed else 'unchanged'} devlog/lanes.md "
-              f"(in flight {len(data['running'])}, ledger todo {len(data['todo'])})", flush=True)
+              f"（{lanes.count_summary(data)}）", flush=True)
     return True
 
 

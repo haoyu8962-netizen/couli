@@ -454,9 +454,11 @@ def open_prs(web_url: Optional[str], query: bool, now: Optional[datetime] = None
     return cached
 
 
-def code_log(kb, code, ref: str) -> List[Tuple[str, int, str]]:
+def code_log(kb, code, ref: str) -> Optional[List[Tuple[str, int, str]]]:
     """(sha, commit time, title) of every first-parent commit on the code repository's main."""
-    out = kb.git_text(code.path, "log", "--first-parent", "--format=%h%x09%ct%x09%s", ref, "--") or ""
+    out = kb.git_text(code.path, "log", "--first-parent", "--format=%h%x09%ct%x09%s", ref, "--")
+    if out is None:
+        return None
     rows = []
     for line in out.split("\n"):
         parts = line.split("\t", 2)
@@ -565,8 +567,15 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
     void_ids = {key for key, state in effective.items() if state == "void"}
     known_ids = effective.keys()
 
-    code_ref = board.code.ref() if board.code.available else None
-    log = code_log(kb, board.code, code_ref[1]) if code_ref and code_ref[0] != "HEAD" else []
+    ledger_source = data["sources"]["ledger"]
+    ref = ledger_source.get("commit")
+    if not ref and board.code.available:
+        found = board.code.ref()
+        ref = found[1] if found and found[0] != "HEAD" else None
+    history = code_log(kb, board.code, ref) if ref and not ledger_source.get("local_only") else None
+    log = history or []
+    runs_known = data["sources"]["runs"]["available"]
+    history_known = history is not None and ledger_source.get("history_available", True)
     last_merge: Dict[str, int] = {}
     for _, when, title in log:
         task = kb.commit_task(title)
@@ -581,7 +590,8 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         lines.append({
             "id": line["id"], "name": line["name"], "total": line["total"],
             "merged": states.get("merged", 0), "in_progress": states.get("in_progress", 0),
-            "todo": states.get("todo", 0), "planned": states.get("planned", 0),
+            "todo": states.get("todo", 0) + states.get("recorded", 0), "planned": states.get("planned", 0),
+            "documented": states.get("documented", 0) + states.get("standing", 0),
             "parked": states.get("deferred", 0) + states.get("void", 0),
             "subs_done": sum(entry["state"] == "done" for entry in mine), "subs_total": len(mine),
             "subs_running": sum(entry["state"] == "in_progress" for entry in mine),
@@ -605,7 +615,9 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
             continue
         deps = [{"id": dep, "done": dep in done_ids, "void": dep in void_ids, "known": dep in known_ids} for dep in entry["deps"]]
         hold = ("父任务已作废，待核实" if entry.get("parent_void") else
-                "依赖格式有误，待核实" if not entry.get("deps_valid", True) else "")
+                "依赖格式有误，待核实" if not entry.get("deps_valid", True) else
+                "认领情况未知，待核实" if not runs_known else
+                "合并情况未知，待核实" if not history_known else "")
         todo.append({"id": entry["id"], "line": entry["line"], "title": entry["title"], "type": entry.get("type") or "—",
                      "deps": deps, "hold": hold, "ready": not hold and all(dep["done"] for dep in deps),
                      # a dependency that was cancelled, or that the ledger does not have, will never be merged
@@ -691,6 +703,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
         "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path),
         "lines": lines, "running": running, "todo": todo, "orphans": orphans,
+        "history_available": history is not None,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
         "decisions": decisions, "decision_urls": urls, "owner_items": owner_items,
         "operations": metrics.get("operations"), "acceptance": metrics.get("acceptance"),
@@ -902,7 +915,10 @@ def render(data: Dict[str, object]) -> str:
 
     # ---- running
     running_part = ["## 在途任务 {#inflight}", ""]
-    if data["running"]:
+    if not ledger.get("available") or not data["runs_available"]:
+        now["running"] = "工程台账或运行目录未读到，在途情况未知。"
+        running_part += [now["running"], ""]
+    elif data["running"]:
         rows = []
         for item in data["running"]:
             times = [text for text in (item["acquired"], item["heartbeat"]) if text and text != "—"]
@@ -956,25 +972,26 @@ def render(data: Dict[str, object]) -> str:
     plan_rows, ledger_rows = [], []
     for line in data["lines"]:
         plan_rows.append([f"**{line['id']}** {free_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line["in_progress"]),
-                          str(line["todo"]), str(line["planned"]), str(line["parked"])])
+                          str(line["todo"]), str(line["planned"]), str(line["parked"]), str(line.get("documented", 0))])
         ledger_rows.append([f"**{line['id']}**", f"{line['subs_done']} / {line['subs_total']}" if line["subs_total"] else "—",
-                            str(line["subs_running"]), str(line["subs_todo"]), stamp(line["last_merge"])])
+                            str(line["subs_running"]) if data["runs_available"] else "未知",
+                            str(line["subs_todo"]), stamp(line["last_merge"]) if data.get("history_available", True) else "未知"])
     lines_part = [
         "## 各线进度 {#lines}", "",
         "规划任务取自 `规划/05` 任务表；台账拆分取自代码仓库 `ops/tasks/`。台账不记录一个任务是否已拆完，"
         "所以「已合并」只表示已拆出的子任务都合并了。", "",
         "规划任务（`规划/05` 任务表）：", "",
-        *table(["线", "规划任务", "已合并", "进行中", "待开工", "未拆入台账", "远期 / 作废"], plan_rows, "wide compact"), "",
+        *table(["线", "规划任务", "已合并", "进行中", "台账待办", "未拆入台账", "远期 / 作废", "规划结案 / 常设"], plan_rows, "wide compact"), "",
         "台账子任务（代码仓库 `ops/tasks/`）：", "",
-        *table(["线", "已合并 / 总数", "在途", "待开工", "最近一次合并"], ledger_rows, "wide compact"), "",
+        *table(["线", "已合并 / 总数", "在途", "台账待办", "最近一次合并"], ledger_rows, "wide compact"), "",
     ]
     if data["lines"]:
         total = lambda key: sum(line[key] for line in data["lines"])
         now["lines"] = (f"**进度**：规划任务 {total('total')} 个，已合并 {total('merged')} 个、进行中 {total('in_progress')} 个；"
                         f"台账子任务已合并 {total('subs_done')} / {total('subs_total')}。[各线进度](#lines)")
 
-    if ledger.get("local_only"):
-        now["lines"] = "未核实代码仓库主干，合并进度未知。[基线](#baseline)"
+    if not ledger.get("available"):
+        now["lines"] = "未核实代码仓库主干台账，开发状态未知。[基线](#baseline)"
         lines_part = ["## 各线进度 {#lines}", "", now["lines"], ""]
 
     if data.get("orphans"):
@@ -984,8 +1001,12 @@ def render(data: Dict[str, object]) -> str:
                        *table(["未归组任务", "标题", "有效状态"], unmatched), ""]
 
     # ---- todo: what somebody can act on is shown, what waits for another task is folded
-    todo_part = ["## 台账里待开工的任务 {#todo}", ""]
-    if data["todo"]:
+    verified = data["runs_available"] and data.get("history_available", True) and ledger.get("history_available", True)
+    todo_part = ["## 台账里待开工的任务 {#todo}" if verified else "## 台账待办，实际状态待核实 {#todo}", ""]
+    if not ledger.get("available"):
+        now["todo"] = "工程台账未读到，待办情况未知。"
+        todo_part += [now["todo"], ""]
+    elif data["todo"]:
         act, wait = [], []
         for item in data["todo"]:
             deps = "、".join(
@@ -1003,7 +1024,8 @@ def render(data: Dict[str, object]) -> str:
         ready = sum(item["ready"] for item in data["todo"])
         stuck = sum(bool(item.get("stuck")) for item in data["todo"])
         header = ["任务", "类型", "标题", "依赖"]
-        todo_part += [f"共 {len(data['todo'])} 个，其中 {ready} 个依赖已齐" + (f"，{stuck} 个卡在不会再合并的依赖上" if stuck else "")
+        availability = f"其中 {ready} 个依赖已齐" if verified else "认领或合并情况待核实"
+        todo_part += [f"共 {len(data['todo'])} 个，{availability}" + (f"，{stuck} 个卡在不会再合并的依赖上" if stuck else "")
                       + "。加粗的依赖还没有合并；标了「已作废」或「台账里没有」的不会再合并，要改依赖。"
                       "冻结期内是否开工看放行范围，不看这张表。"
                       + ("下面先列现在能处理的（依赖已齐，或卡住要改依赖），还在等依赖的收在折叠块里。" if act and wait else ""), ""]
@@ -1013,6 +1035,11 @@ def render(data: Dict[str, object]) -> str:
             todo_part += details(f"还在等依赖的 {len(wait)} 个任务", table(header, wait))
         now["todo"] = (f"**台账里待开工 {len(data['todo'])} 个**，其中 {ready} 个依赖已齐"
                        + (f"，{stuck} 个卡住要改依赖" if stuck else "") + "。[待开工的任务](#todo)")
+        if not verified:
+            now["todo"] = f"台账待办 {len(data['todo'])} 个，认领或合并情况待核实。[查看台账](#todo)"
+    elif not verified:
+        now["todo"] = "未核实认领或合并记录，实际待开工数量未知。"
+        todo_part += [now["todo"], ""]
     else:
         todo_part += ["台账里没有待开工的任务。", ""]
         now["todo"] = "台账里没有待开工的任务。"
@@ -1040,7 +1067,7 @@ def render(data: Dict[str, object]) -> str:
                         + (f"（只有 {data['recent_chores']} 个台账维护提交）" if data["recent_chores"] else "") + "。", ""]
         now["recent"] = f"近 {RECENT_DAYS} 天没有功能提交合并到代码仓库主干。"
 
-    if ledger.get("local_only"):
+    if ledger.get("local_only") or not data.get("history_available", True):
         now["recent"] = "代码仓库主干近期合并情况未知。"
         recent_part = [recent_part[0], "", now["recent"], ""]
 
@@ -1145,6 +1172,15 @@ def refresh(fetch: bool = True, dest: Path = PAGE, **sources) -> Tuple[bool, Dic
     return write_page(render(data), dest), data
 
 
+def count_summary(data: Dict[str, object]) -> str:
+    ledger = data["ledger"]
+    known = ledger["available"] and data["runs_available"]
+    running = len(data["running"]) if known else "未知"
+    todo = len(data["todo"]) if known and data["history_available"] and ledger.get("history_available") else "未知"
+    merges = len(data["recent"]) if data["history_available"] else "未知"
+    return f"在途 {running}，待开工 {todo}，近 {RECENT_DAYS} 天合并 {merges}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--code-repo", metavar="目录", help="代码仓库 rebate-platform 的路径（默认取规划仓库的同级目录，或环境变量 COULI_CODE_REPO）")
@@ -1187,7 +1223,7 @@ def main() -> int:
         return 0
     changed = write_page(content)
     print(f"[lanes] {'已更新' if changed else '无变化'}：{PAGE.relative_to(REPO_ROOT)}"
-          f"（在途 {len(data['running'])}，待开工 {len(data['todo'])}，近 {RECENT_DAYS} 天合并 {len(data['recent'])}）")
+          f"（{count_summary(data)}）")
     for text in drift_lines(data["baseline"]):
         print(f"[lanes] WARN: {text}")
     return 0

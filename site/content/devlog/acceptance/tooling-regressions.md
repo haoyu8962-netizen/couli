@@ -31,6 +31,8 @@ weight: 30
 | 12 月 12 日 | F35、F36、F70–F73 | 总览体检与看板读了不同仓库，拉取说明过时，处置依据和同步、PR 计数不可靠 | 指定工程库后体检引用匹配。仅改变拉取结果也会刷新说明。远端核对失败返回非零并注明缓存提交。主干原文和镜像版本分开核对。首次同步以及改动后的首次构建都先更新镜像，再生成总览链接。离线查询到第 61 条时标出数量下限并只展示 60 条。 |
 | 12 月 13 日 | F11–F14、F22 | 依赖列表被拆错、合并状态不同步、作废父项下仍推荐开工、未归组任务遗漏、单行异常中断整板 | 带注释的列表与顶格列表得到同一依赖。作废和坏依赖均暂停推荐。未归组任务单列，已合并记录可满足依赖，认领继续显示。错误依赖触发指向文件的告警，看板请求仍返回 200。 |
 | 12 月 13 日 | F15、F16 | 租约自然到期不刷新，新会话继承前任的过期标记 | 在同一天只推进时钟，缓存与新读取均识别过期。明确交接使用新心跳，无法判定的交接提示核实。仅验证展示，未改变实际任务锁。 |
+| 12 月 13 日 | F17、F21 | 台账、合并记录或认领信息缺失时仍显示零进度、逾期或可开工 | 缺源时清单、详情、CSV 和总览分别标明未知，保留规划给出的排期和结案状态。台账无法读取时，看板和命令行均标明整改进度未知，恢复后无需提交。运行状态文件无效时暂停推荐开工，四次轮询只生成一次快照，修好文件后恢复。同一会话心跳仍新鲜时，即使状态文件的租约已到期，看板也不提示接手。 |
+| 12 月 13 日 | F18–F20、F59 | 规划结案算作代码合并，作废项混入分母，整改摘要和各线拆分数不同步 | 常设做法、规划结案、已有拆分合并分别显示。已合并和已作废各一条时，清单与导出显示 1 / 1，历史明细保留。待办拆分计入覆盖，不计入动工。整改摘要随 DSX 实际拆分状态变化，排期任务的开发进度另计。 |
 
 ## 复测步骤 {#recheck}
 
@@ -47,6 +49,16 @@ python3 -B scripts/test-sync-oink-docs.py
 python3 -B scripts/test-kanban-ledger.py
 python3 -B scripts/sync-brand.py --check
 playwright-cli run-code --filename scripts/test-brand-ui.js
+```
+
+看板交互用例可在本地的单文件快照上运行。先把工程库和运行目录指向不存在的临时路径，用 Node.js 将导出的 HTML 转成 Playwright CLI 测试。脚本在独立标签页模拟本地响应，结束后自动关闭该标签页。
+
+```sh
+tmpdir=$(mktemp -d)
+python3 -B scripts/kanban.py --local --fetch 0 --code-repo "$tmpdir/code" --runs-dir "$tmpdir/runs" --export "$tmpdir/board.html"
+node scripts/test-kanban-ui.js "$tmpdir/board.html" "$tmpdir/checks.js"
+playwright-cli open about:blank
+playwright-cli run-code --filename "$tmpdir/checks.js"
 ```
 
 ```mermaid

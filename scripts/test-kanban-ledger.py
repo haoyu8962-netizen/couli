@@ -54,19 +54,167 @@ class LedgerTests(unittest.TestCase):
         git(self.code, "add", ".")
         git(self.code, "commit", "--allow-empty", "-qm", title)
         git(self.code, "update-ref", "refs/remotes/origin/main", "HEAD")
-        self.board.version_at = 0
+        self.board.version_value = None
 
     def write(self, rel, payload):
         path = self.runs / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload), encoding="utf-8")
-        self.board.version_at = 0
+        self.board.version_value = None
 
     def collect(self):
         return lanes.collect(str(self.code), str(self.runs), str(self.root / "no-orch"), fetch=False)
 
     def cards(self):
         return {t["id"]: t for t in self.board.get()["tasks"]}
+
+    def test_missing_ledger_never_implies_none_in_progress_or_late(self):
+        data = self.board.get()
+        self.assertFalse(data["sources"]["ledger"]["available"])
+        self.assertFalse(any(t["behind"] for t in data["tasks"]))
+        self.assertEqual(self.cards()["CT-01"]["state"], "unknown")
+        self.assertIsNone(self.cards()["CT-01"]["split_count"])
+        self.assertTrue(all(row["covered"] is None for row in data["lines"]))
+        page = lanes.render(self.collect())
+        for phrase in ("现在没有会话认领任务", "没有待开工的任务", "没有功能提交合并", "台账子任务已合并"):
+            self.assertNotIn(phrase, page)
+        self.assertIn("开发状态未知", page)
+
+    def test_read_failure_is_unknown_and_recovers_on_same_code_commit(self):
+        self.task("DSX-02a", status="done")
+        self.commit()
+        original = kb.git
+        def fail(repo, *args, **kwargs):
+            if repo == self.code and args[0] == "cat-file":
+                return None
+            return original(repo, *args, **kwargs)
+        with mock.patch.object(kb, "git", side_effect=fail):
+            broken = self.board.get()
+            self.assertFalse(broken["sources"]["ledger"]["available"])
+            self.assertTrue(broken["sources"]["ledger"]["repo_available"])
+            self.assertIn("读取失败", str(broken["warnings"]))
+            fix = next(d for d in broken["planning"]["dimensions"] if d["key"] == "design_fix")
+            self.assertIsNone(fix["pct"])
+            self.assertFalse(fix["buckets"])
+            line = next(row for row in kb.report(broken) if "设计标准整改（" in row)
+            self.assertIn("未知", line)
+            self.assertNotIn("已有拆分均合并", line)
+            self.assertIn("开发状态未知", lanes.render(self.collect()))
+        restored = self.board.get()
+        self.assertTrue(restored["sources"]["ledger"]["available"])
+        self.assertEqual(self.cards()["DSX-02"]["state"], "merged")
+        fix = next(d for d in restored["planning"]["dimensions"] if d["key"] == "design_fix")
+        self.assertIsNotNone(fix["pct"])
+        self.assertGreater(fix["buckets"]["done"], 0)
+
+    def test_missing_runs_or_history_suppresses_recommendation_and_empty_claims(self):
+        self.task("B1-01a")
+        self.commit()
+        self.runs.rmdir()
+        data = self.collect()
+        self.assertFalse(data["todo"][0]["ready"])
+        self.assertNotIn("现在没有会话认领任务", lanes.render(data))
+        self.assertNotIn("可开工", lanes.render(data))
+        self.assertIn("在途情况未知", lanes.render(data))
+        self.runs.mkdir()
+        self.board.version_value = None
+        self.assertTrue(self.collect()["todo"][0]["ready"])
+        original = kb.git_text
+        def fail(repo, *args, **kwargs):
+            if repo == self.code and args[0] == "log" and "-1" not in args:
+                return None
+            return original(repo, *args, **kwargs)
+        self.board.cached_version = None
+        with mock.patch.object(kb, "git_text", side_effect=fail):
+            data = self.collect()
+            self.assertFalse(data["todo"][0]["ready"])
+            self.assertIn("合并情况未知", lanes.render(data))
+            self.assertNotIn("没有功能提交合并", lanes.render(data))
+
+    def test_bad_run_state_cannot_make_a_claim_available(self):
+        self.task("B1-01a")
+        self.commit()
+        self.write("state/B1-01a.json", ["not a state"])
+        data = self.collect()
+        self.assertFalse(data["runs_available"])
+        self.assertFalse(data["todo"][0]["ready"])
+        self.assertIn("待开工 未知", lanes.count_summary(data))
+        self.assertIn("认领或合并情况待核实", lanes.render(data))
+        self.assertNotIn("0 个依赖已齐", lanes.render(data))
+        unavailable = self.board.get()
+        self.assertEqual(unavailable["version"], self.board.version())
+        for _ in range(3):
+            self.board.version_value = None
+            self.assertIs(self.board.get(), unavailable)
+        self.write("state/B1-01a.json", {"state": "doing"})
+        self.assertEqual(self.collect()["running"][0]["id"], "B1-01a")
+        self.assertNotEqual(self.board.get()["version"], unavailable["version"])
+
+    def test_empty_state_file_caches_unknown_until_file_changes(self):
+        self.task("B1-01a")
+        self.commit()
+        path = self.runs / "state/B1-01a.json"
+        path.parent.mkdir()
+        path.touch()
+        with mock.patch.object(kb, "build", wraps=kb.build) as build:
+            for _ in range(4):
+                self.board.version_value = None
+                board = self.board.get()
+                self.assertEqual(board["version"], self.board.version())
+                self.assertFalse(board["sources"]["runs"]["available"])
+            self.assertEqual(build.call_count, 1)
+            self.write("state/B1-01a.json", {"state": "doing"})
+            self.assertTrue(self.board.get()["sources"]["runs"]["available"])
+            self.assertEqual(build.call_count, 2)
+
+    def test_same_session_with_a_fresh_heartbeat_is_not_offered_for_takeover(self):
+        self.write("state/B1-01a.json", {"state": "doing", "owner_session": "current",
+                                        "lease_until": (START - timedelta(minutes=1)).isoformat()})
+        self.write("claims/B1-01a/holder.json", {"session": "current", "heartbeat_at": START.isoformat()})
+        item = kb.read_inflight(self.runs)["B1-01a"]
+        self.assertFalse(item["expired"])
+        self.assertNotIn("接手", item["step"])
+
+    def test_documentary_states_never_prove_code_merged(self):
+        self.task("B1-01a", status="done")
+        self.commit()
+        cards = self.cards()
+        self.assertEqual(cards["CT-12"]["state"], "standing")
+        for name in ("DETAIL-V3-WB", "DSX-117", "DSX-01"):
+            self.assertEqual(cards[name]["state"], "documented")
+            self.assertEqual(cards[name]["merged_count"], 0)
+        self.assertEqual(cards["B1-01"]["state"], "merged")
+
+    def test_effective_splits_exclude_void_history_in_counts_and_coverage(self):
+        self.task("B2-01a", status="done")
+        self.task("B2-01b", status="void")
+        self.task("B2-02a", status="void")
+        self.task("B1-01a")
+        self.commit()
+        data = self.board.get()
+        cards = self.cards()
+        self.assertEqual((cards["B2-01"]["split_count"], cards["B2-01"]["merged_count"]), (1, 1))
+        self.assertEqual(len(cards["B2-01"]["ledger"]), 2)
+        self.assertEqual(cards["B2-02"]["split_count"], 0)
+        lines = {row["id"]: row for row in data["lines"]}
+        self.assertEqual((lines["B1"]["covered"], lines["B1"]["started"]), (1, 0))
+        self.assertEqual((lines["B2"]["covered"], lines["B2"]["started"]), (1, 1))
+        self.assertEqual((lines["CT"]["covered"], lines["CT"]["started"]), (0, 0))
+        self.assertEqual(data["planning"]["headline"][-1]["value"], "2")
+
+    def test_ds_updates_follow_effective_ledger_and_preserve_document_fallback(self):
+        def dimension():
+            return next(d for d in self.board.get()["planning"]["dimensions"] if d["key"] == "design_fix")
+        self.task("DSX-02a")
+        self.commit()
+        initial = dimension()["buckets"]
+        self.task("DSX-02a", status="done")
+        self.commit()
+        final = dimension()
+        self.assertEqual(final["buckets"]["done"], initial["done"] + 1)
+        self.assertEqual(final["buckets"]["open"], initial["open"] - 1)
+        self.assertIn("验收", final["note"])
+        self.assertEqual(self.cards()["DSX-01"]["state"], "documented")
 
     def test_legal_comment_and_sequence_forms_never_drop_or_split_a_dependency(self):
         self.task("B1-01a")
@@ -138,7 +286,7 @@ class LedgerTests(unittest.TestCase):
         before = self.board.get()
         self.assertFalse(self.collect()["running"][0]["expired"])
         Clock.tick += timedelta(minutes=2)
-        self.board.version_at = 0
+        self.board.version_value = None
         self.assertNotEqual(before["version"], self.board.get()["version"])
         self.assertIn("过期", self.cards()["B1-13"]["ledger"][0]["step"])
         self.assertTrue(self.collect()["running"][0]["expired"])

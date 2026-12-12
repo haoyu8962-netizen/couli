@@ -366,10 +366,12 @@ class Repo:
 
     def files(self, ref, *roots):
         """Text of every file under the given paths at one commit."""
-        listing = git(self.path, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots) or b""
+        listing = git(self.path, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots)
+        if listing is None:
+            return None
         names = [name for name in listing.decode("utf-8", "replace").split("\0") if name]
         blobs = cat_blobs(self.path, ref, names) if names else {}
-        return blobs if len(blobs) == len(names) else {}
+        return blobs if len(blobs) == len(names) else None
 
     def fetch(self):
         """Refresh the private ref only.
@@ -397,7 +399,10 @@ class Repo:
 
     def ledger(self, ref):
         entries = []
-        for path, text in sorted(self.files(ref, "ops/tasks").items()):
+        files = self.files(ref, "ops/tasks")
+        if files is None:
+            return None
+        for path, text in sorted(files.items()):
             if not path.endswith((".yaml", ".yml")):
                 continue
             try:
@@ -435,7 +440,7 @@ FIX_SECTION = "设计标准整改"          # 05 §3.11 heading; its tables are 
 FIX_ID = re.compile(r"[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+")
 FIX_ID_IN_TEXT = re.compile(r"(?<![A-Za-z0-9-])[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9-])")
 # A §3.11 row's 周 cell (待排 / 进行中 / 已完成 / 等负责人) mapped onto the task states the ledger would give.
-DOC_TASK_STATE = {"done": "merged", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
+DOC_TASK_STATE = {"done": "documented", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
 
 
 def strip_parens(text):
@@ -583,7 +588,7 @@ def parse_tasks(warn):
             if when.startswith("常设"):
                 # 05 CT-12: a standing practice with no deliverable. Nothing to split into the ledger,
                 # so it counts as settled instead of staying a to-do forever.
-                task["doc_state"] = "merged"
+                task["doc_state"] = "standing"
             if fix:
                 phase = re.search(r"整改\s*(P\d)", when)
                 task["when_short"] = f"整改 {phase.group(1)}" if phase else task["when_short"]
@@ -717,12 +722,16 @@ STEP_LABEL = {
 LEASE = timedelta(minutes=20)       # tools/ops/lock.ts in the code repository
 
 
-def read_json(path):
-    """A JSON object from a file; anything else, or an unreadable file, reads as empty."""
+def read_json(path, *, required=False):
+    """Fingerprinting tolerates unreadable files. Scheduling needs a reliable state."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
+        if required:
+            raise ValueError(f"{path.name} 读取失败，认领情况待核实") from None
         return {}
+    if required and not isinstance(data, dict):
+        raise ValueError(f"{path.name} 内容无效，认领情况待核实")
     return data if isinstance(data, dict) else {}
 
 
@@ -770,8 +779,11 @@ def read_inflight(runs):
     now = datetime.now(timezone.utc)
     if not runs.is_dir():
         return running
-    for path in (runs / "state").glob("*.json"):
-        data = read_json(path)
+    states = runs / "state"
+    for path in states.iterdir() if states.is_dir() else []:
+        if path.suffix != ".json":
+            continue
+        data = read_json(path, required=True)
         state = str(data.get("state") or "ready")
         if state != "ready":
             running[path.stem] = {"step": STEP_LABEL.get(state, state), "session": data.get("owner_session"),
@@ -823,7 +835,9 @@ def commit_task(title: str) -> str:
 
 def merged_titles(code, ref):
     """Reconcile delayed ledger updates using the same convention as the recent-merge list."""
-    log = git_text(code.path, "log", "--format=%s", ref, "--") or ""
+    log = git_text(code.path, "log", "--format=%s", ref, "--")
+    if log is None:
+        return None
     merged = {}
     for title in log.splitlines():
         ident = commit_task(title)
@@ -1488,33 +1502,57 @@ def build(board, version, plan_ref):
     week_now = current["number"] if current else last["number"] + 1 if last and today.isoformat() > last["end"] else None
 
     code = board.code
-    ledger = {"available": code.available, "repo": str(code.path), "entries": []}
+    ledger = {"repo_available": code.available, "available": False, "history_available": False,
+              "repo": str(code.path), "entries": []}
     metrics = {}
     merged = {}
-    if code.available:
-        found = code.ref()
-        if found:
-            name, sha, stamp = found
-            ledger.update(ref=REF_LABEL.get(name, name), sha=sha[:7], web_url=code.web_url(),
-                          committed_at=moment(stamp), fetched_at=clock(code.fetch_at), note=code.fetch_error)
-            entries = code.ledger(sha)
-            if name == "HEAD":
-                ledger.update(available=False, local_only=True, local_count=len(entries))
-                warn("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
-            else:
-                ledger["entries"] = entries
-                metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
-                merged = merged_titles(code, sha)
-            if not entries:
-                warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
+    found = code.ref() if code.available else None
+    if found:
+        name, sha, stamp = found
+        ledger.update(ref=REF_LABEL.get(name, name), sha=sha[:7], commit=sha, web_url=code.web_url(),
+                      committed_at=moment(stamp), fetched_at=clock(code.fetch_at), note=code.fetch_error)
+        entries = code.ledger(sha)
+        if name == "HEAD":
+            ledger.update(local_only=True, local_count=len(entries) if entries is not None else "未知")
+            warn("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
         else:
-            ledger["available"] = False
-    inflight = board.inflight = read("运行目录", {}, read_inflight, board.runs)
-    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], inflight, merged, warn)
+            metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
+            titles = merged_titles(code, sha)
+            ledger["history_available"] = titles is not None
+            merged = titles or {}
+            if titles is None:
+                warn("代码仓库主干合并记录读取失败，无法核对台账中尚未更新的状态")
+                ledger["retry"] = True
+            if entries is None:
+                warn(f"代码仓库 {ledger['ref']} 上的 ops/tasks 台账读取失败，开发状态未知")
+                ledger["retry"] = True
+            else:
+                ledger.update(available=True, entries=entries)
+                if not entries:
+                    warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
+    inflight = read("运行目录", None, read_inflight, board.runs) if board.runs.is_dir() else None
+    # Run files are fingerprinted. Cache a malformed file as unknown until it changes.
+    # Git reads need an explicit retry because recovery need not move the commit.
+    board.inflight = inflight or {}
+    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], board.inflight, merged, warn)
     for task in tasks:
         task["stages"] = stage_of.get(task["id"], [])
-        task["behind"] = bool(week_now is not None and task["week_last"] is not None and task["week_last"] < week_now
-                              and task["state"] in ("planned", "todo", "in_progress"))
+        active = [row for row in task["ledger"] if row["state"] != "void"]
+        task["split_count"] = len(active) if ledger["available"] else None
+        task["merged_count"] = sum(row["state"] == "done" for row in active) if ledger["available"] else None
+        if not ledger["available"] and task["state"] == "planned":
+            task["state"] = "unscheduled" if task.get("doc_state") == "planned" else "unknown"
+        if not ledger["available"] and task.get("doc_state") == "in_progress":
+            task["note"] = "状态取自 05 任务表，工程台账未核实"
+        if inflight is None or not ledger["history_available"]:
+            if task["state"] == "todo":
+                task["state"] = "recorded"
+            for row in active:
+                if row["state"] == "todo":
+                    row["state_label"] = "台账待办，实际状态待核实"
+        task["behind"] = bool(ledger["available"] and (not active or ledger["history_available"]) and week_now is not None
+                              and task["week_last"] is not None and task["week_last"] < week_now
+                              and task["state"] in ("planned", "todo", "recorded", "in_progress"))
 
     items = Items(weeks, today)
     settled, pending, scope = read("00 决策与范围", (0, 0, {}), parse_decisions, items, warn)
@@ -1557,8 +1595,19 @@ def build(board, version, plan_ref):
     schedule = buckets(
         task["plan_state"] if task["plan_state"] != "active" else "done" if task["weeks"]
         else "open" if task["when"].startswith("待排") else "in_progress" for task in planned_tasks)
-    fix_states = buckets({"merged": "done", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
-                         .get(task.get("doc_state"), "open") for task in tasks if task["line"] == "DSX")
+    fixes = [task for task in tasks if task["line"] == "DSX"]
+    fix_states = buckets({"merged": "done", "documented": "done", "in_progress": "in_progress",
+                          "void": "void", "deferred": "deferred"}.get(task["state"], "open") for task in fixes)
+    fixed_in_doc = sum(task["state"] == "documented" for task in fixes)
+    fixed_in_ledger = sum(task["state"] == "merged" for task in fixes)
+    fix_progress = dimension("design_fix", "设计标准整改", "规划/05 §3.11", fix_states,
+                             f"整改 P0 与 P1 优先取有效台账拆分，否则读 §3.11 的「周」列。规划结案 {fixed_in_doc} 项，"
+                             f"已有拆分均合并 {fixed_in_ledger} 项。是否整体验收仍需核查记录。",
+                             {"done": "规划结案或已有拆分均合并", "in_progress": "进行中", "open": "待排 / 待办 / 待核实"})
+    if not ledger["available"] or not ledger["history_available"]:
+        planned_done = sum(task.get("doc_state") == "documented" for task in fixes)
+        fix_progress.update(unknown=True, buckets={}, pct=None,
+                            note=f"工程台账或合并记录未核实，整改进度未知。规划结案 {planned_done} 项，整体验收需核查记录。")
     cap_counts = buckets(cap["status"] for cap in caps)
     case_total = sum(stage["total"] for stage in cases.values())
     case_void = sum(stage["void"] for stage in cases.values())
@@ -1596,16 +1645,13 @@ def build(board, version, plan_ref):
         dimension("schedule", "任务排期", "规划/05 §3", schedule,
                   "05 §1 写明后面几周的周次要在复盘后重排，现有周次不能用来推断进度，所以不算百分比。",
                   {"done": "已排周次", "in_progress": "随其他任务触发", "open": "待排", "deferred": "P1 / 未排期"}, rate=False),
-        dimension("design_fix", "设计标准整改", "规划/05 §3.11", fix_states,
-                  "整改 P0 与 P1 的派工状态，取自 §3.11 的「周」列（编排按派工改写，台账有拆分后以台账为准）；P2 只在整改计划里列，不在这里。",
-                  {"done": "已完成", "in_progress": "进行中", "open": "待排 / 等负责人"}),
+        fix_progress,
         dimension("approvals", "协作规则的批准栏", "规划/11 §7.3", approvals, "", {"done": "已确认", "open": "待确认"}),
     ]
 
-    # §3.11 keys never match ledger ids, so they stay out of the "split into the ledger" headline.
-    parents = [task for task in planned_tasks if task["plan_state"] == "active"]
-    split = [task for task in parents if task["ledger"]]
-    subs = [entry for task in tasks for entry in task["ledger"] if entry["state"] != "void"]
+    parents = [task for task in planned_tasks if task["plan_state"] == "active" and task["state"] != "standing"]
+    split = [task for task in parents if task["split_count"]]
+    subs = [entry for task in split for entry in task["ledger"] if entry["state"] != "void"]
     undecided = [item for item in items.items
                  if item["kind"] == "decision" and item["status"] in active and not item.get("same_as")]
     owner_open = [item for item in undecided if item["owner"].startswith("负责人")]
@@ -1627,13 +1673,13 @@ def build(board, version, plan_ref):
                  + ("。其余按原表归属分为" + "、".join(f"{k} {v} 项" for k, v in others.items()) if others else "")},
         {"label": "平台能力验证：已有结论", "value": f"{concluded}", "unit": f"/ {scoped} 条",
          "hint": f"进行中 {cap_counts.get('in_progress', 0)} 条；另有 {cap_counts.get('deferred', 0)} 条首版不要求"},
-        {"label": "开发进度（不属于规划）", "value": f"{len(split)}", "unit": f"/ {len(parents)} 个任务已拆入台账",
+        {"label": "开发进度（不属于规划）", "value": f"{len(split)}", "unit": f"/ {len(parents)} 个任务已拆入台账（设计整改另计）",
          "hint": f"台账拆分 {sum(entry['state'] == 'done' for entry in subs)} / {len(subs)} 已合并"
                  + (f"；接口 {operations['total'] - operations['planned']} / {operations['total']} 已实现" if operations else "")
                  + f"；验收记录 {metrics.get('acceptance', {}).get('rows', 0)} 条"}
         if ledger["available"] else
         {"label": "开发进度（不属于规划）", "value": "—", "unit": "读不到工程台账",
-         "hint": "没有找到代码仓库或它的主干，开发状态未知"},
+         "hint": "没有读到可核实的主干台账，开发状态未知"},
     ]
 
     def states(group):
@@ -1641,8 +1687,11 @@ def build(board, version, plan_ref):
 
     def progress(group):
         """How many of a group's tasks have any ledger entry; the ledger cannot say how many are finished."""
+        covered = [task for task in group if task["split_count"]]
         return {"total": len(group), "states": states(group),
-                "started": sum(task["state"] in ("in_progress", "merged") for task in group)}
+                "covered": len(covered) if ledger["available"] else None,
+                "started": (sum(task["state"] in ("in_progress", "merged") for task in covered)
+                            if ledger["available"] and ledger["history_available"] and inflight is not None else None)}
 
     lines = [{"id": line, "name": LINE_NAMES[line], **progress([task for task in tasks if task["line"] == line])}
              for line in LINES]
@@ -1661,7 +1710,7 @@ def build(board, version, plan_ref):
         "sources": {
             "planning": planning,
             "ledger": {key: value for key, value in ledger.items() if key != "entries"},
-            "runs": {"available": board.runs.is_dir(), "dir": str(board.runs)},
+            "runs": {"available": inflight is not None, "dir": str(board.runs)},
             "spec_ref": spec,
         },
         "calendar": {
@@ -1700,13 +1749,14 @@ def report(data):
     planning = data["sources"]["planning"]
     origin = (f"规划仓库 {planning['ref']} @ {planning['sha']}；要检查还没合并的本机改动，加 --local"
               if planning["mode"] == "git" else f"本机文件 {planning['root']}")
+    ledger_count = str(len(data["ledger"]["entries"])) if data["sources"]["ledger"]["available"] else "未知"
     lines = [f"来源：{origin}",
-             f"OK: 规划任务 {len(data['tasks'])} 个，台账拆分任务 {len(data['ledger']['entries'])} 个，"
+             f"OK: 规划任务 {len(data['tasks'])} 个，台账记录（含作废）{ledger_count}，"
              f"未决项 {len(data['open_items'])} 条，平台能力 {len(data['caps']['items'])} 条，"
              f"验证任务 {len(data['caps']['vtasks'])} 项"]
     for item in data["planning"]["dimensions"]:
         counts = "，".join(f"{item['labels'].get(key) or STATUS_LABEL[key]} {value}" for key, value in item["buckets"].items())
-        lines.append(f"  {item['title']}（{item['source']}）：{counts}")
+        lines.append(f"  {item['title']}（{item['source']}）：{item['note'] if item.get('unknown') else counts}")
     for text in data["notes"]:
         lines.append(f"NOTE: {text}")
     for text in data["warnings"]:
@@ -1780,7 +1830,10 @@ class Board:
                     return {**previous, "version": version + "-retry",
                             "warnings": [f"规划提交读取失败，暂用{source}，下次请求重试", *previous["warnings"]]}
                 self.cached = build(self, version, plan_ref)
-                self.cached_version = version
+                retry = self.cached.get("sources", {}).get("ledger", {}).get("retry")
+                self.cached_version = None if retry else version
+                if retry:
+                    self.cached["version"] = version + "-retry"
             return self.cached
 
     def fetch(self):

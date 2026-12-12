@@ -8,15 +8,16 @@
   };
   const STATUS_ORDER = ['done', 'in_progress', 'open', 'blocked', 'deferred', 'void'];
   const TASK_COLUMNS = [
-    { key: 'planned', title: '未入账', hint: '只在 05 任务表里，台账还没有拆出任务' },
+    { key: 'planned', title: '未入账', hint: '05 里有任务，台账还没有有效拆分' },
     { key: 'todo', title: '已入账待开工', hint: '台账里的拆分任务都还是 todo' },
     { key: 'in_progress', title: '进行中', hint: '有拆分任务在途、只合并了一部分，或只建了表' },
     { key: 'merged', title: '现有拆分都已合并', hint: '台账里已有的拆分都合并了；整项任务有没有做完台账看不出来，要看验收记录' },
-    { key: 'later', title: '远期 / 作废', hint: 'P1、未排期与已作废的编号' },
+    { key: 'later', title: '规划结案 / 常设 / 远期 / 作废', hint: '按 05 原文分类，规划结案不代表工程合并' },
   ];
   const TASK_STATE_LABEL = {
     planned: '未入账', todo: '已入账待开工', in_progress: '进行中', merged: '现有拆分都已合并',
-    deferred: '远期 / 未排期', void: '已作废',
+    unknown: '开发状态未知', unscheduled: '规划待排', recorded: '已入账，状态待核实',
+    standing: '常设做法', documented: '规划已结案', deferred: '远期 / 未排期', void: '已作废',
   };
   const OPEN_COLUMNS = [
     { key: 'open', title: '待办' },
@@ -240,7 +241,7 @@
     };
 
     $('#subtitle').textContent = `今天 ${board.today}（${board.calendar.current_week || '周计划之外'}）· ${board.tasks.length} 个计划任务 · ${
-      board.sources.ledger.available ? `台账 ${board.ledger.entries.length} 个拆分任务` : '读不到工程台账'}`;
+      board.sources.ledger.available ? `台账 ${board.ledger.entries.length} 条记录（含作废）` : '读不到工程台账'}`;
     renderTabs();
     document.documentElement.style.setProperty('--topbar-h', `${$('.topbar').offsetHeight}px`);
     main.replaceChildren(...notices(board), ...({
@@ -283,8 +284,8 @@
 
   function notices(board) {
     const list = [...(board.warnings || [])];
-    if (!board.sources.ledger.available) list.push('没有读到工程台账（找不到代码仓库或它的主干）：下面任务的开发状态是未知，不是「未入账」。');
-    if (!board.sources.runs.available) list.push('没有找到运行目录：看不到哪些任务正在进行，在途的任务会显示成「已入账待开工」。');
+    if (!board.sources.ledger.available) list.push('没有读到主干工程台账，开发状态未知。常设做法、规划结案和排期等仍按 05 原文显示。');
+    if (!board.sources.runs.available) list.push('未能读取运行目录，认领状态未知。台账待办需核实后再派工。');
     const notes = (board.notes || []).filter((text) => !text.startsWith('没有读到工程台账'));
     return [
       list.length ? el('div', { class: 'notice' }, el('strong', null, '读取时发现的问题（相应数字可能不全）'),
@@ -303,8 +304,8 @@
         : `本机文件 ${s.planning.root} · ${s.planning.branch || ''} @ ${s.planning.sha || '未知提交'}${s.planning.dirty ? ' · 有未提交改动' : ''}（没有合并的改动也会显示）`],
       ['工程台账', s.ledger.available ? `${s.ledger.repo} · ${commit(s.ledger)}`
         : s.ledger.local_only ? `本地检出 ${s.ledger.sha} 有 ${s.ledger.local_count} 条记录，无法核实主干进度`
-        : `没有找到代码仓库（${s.ledger.repo}）；任务只显示规划，开发状态未知`],
-      ['在途状态', s.runs.available ? s.runs.dir : `没有找到运行目录（${s.runs.dir}）；看不到哪些任务正在进行`],
+        : `未读到主干工程台账（${s.ledger.repo}），开发状态未知`],
+      ['在途状态', s.runs.available ? s.runs.dir : `未能读取运行目录（${s.runs.dir}）；看不到哪些任务正在进行`],
       ['生成时间', `${board.generated_at}${state.snapshot ? '（静态快照，不会自动更新）' : ''}`],
     ];
     if (s.spec_ref && s.spec_ref.sha) {
@@ -334,8 +335,8 @@
       el('p', { class: 'lede' }, p.lede),
       el('div', { class: 'dims' }, p.dimensions.map((dim) => el('div', { class: 'dim' },
         el('div', { class: 'dim-title' }, dim.title, el('small', null, dim.source)),
-        bar(dim.buckets, dim.labels),
-        el('div', { class: 'dim-pct num' }, dim.pct == null ? '—' : `${dim.pct}%`),
+        dim.unknown ? el('div') : bar(dim.buckets, dim.labels),
+        el('div', { class: 'dim-pct num' }, dim.unknown ? '未知' : dim.pct == null ? '—' : `${dim.pct}%`),
         el('div', { class: 'dim-legend' }, legend(dim.buckets, dim.labels),
           dim.note ? el('span', { class: 'note' }, dim.note) : null)))));
 
@@ -349,20 +350,20 @@
 
     const lines = el('section', { class: 'panel' },
       el('h2', null, '各线开发任务'),
-      el('p', { class: 'lede' }, '按 05 任务表的各条线统计，右边是已经动工（台账里有拆分任务）的任务数。台账看不出一项任务有没有做完：「现有拆分都已合并」只说明已有的拆分合并了，完成与否要看验收记录。'),
+      el('p', { class: 'lede' }, '右侧显示已有有效拆分的任务数与 05 任务总数。待开工的拆分也计入，已作废的拆分不计。已有拆分全部合并后，仍需查看验收记录。'),
       el('div', { class: 'dims' }, board.lines.map((line) => el('div', { class: 'dim' },
         el('div', { class: 'dim-title' }, `${line.id} ${line.name}`, el('small', null, `${line.total} 个任务`)),
         taskBar(line.states),
-        el('div', { class: 'dim-pct num', title: '已动工 / 任务总数' }, `${line.started}/${line.total}`),
+        coverage(line),
         el('div', { class: 'dim-legend' }, taskLegend(line.states))))));
 
     const stages = el('section', { class: 'panel' },
       el('h2', null, '阶段 S0–S4'),
-      el('p', { class: 'lede' }, '阶段按用户能否走完一条流程判定，按平台分别出门（05 §0、10 §1）。右边同样是已动工的任务数，不是出门进度。'),
+      el('p', { class: 'lede' }, '阶段按用户能否走完一条流程判定，按平台分别出门（05 §0、10 §1）。右侧同样统计有效拆分覆盖的任务数。'),
       el('div', { class: 'dims' }, board.stages.map((stage) => el('div', { class: 'dim' },
         el('div', { class: 'dim-title' }, stage.id, el('small', null, `${stage.name} · ${stage.weeks}`)),
         taskBar(stage.states),
-        el('div', { class: 'dim-pct num', title: '已动工 / 任务总数' }, `${stage.started}/${stage.total}`),
+        coverage(stage),
         el('div', { class: 'dim-legend' }, taskLegend(stage.states),
           el('span', { class: 'note' }, md(stage.result)))))));
 
@@ -384,12 +385,20 @@
     return [tiles, dims, stones, lines, stages, focus];
   }
 
-  const TASK_BUCKET = { merged: 'merged', in_progress: 'in_progress', todo: 'open', planned: 'open', deferred: 'deferred', void: 'void' };
+  function coverage(row) {
+    return el('div', { class: 'dim-pct num', title: '已有有效拆分的任务数 / 任务总数' },
+      row.covered == null ? '未知' : row.covered + '/' + row.total);
+  }
+
+  const TASK_BUCKET = {
+    merged: 'merged', in_progress: 'in_progress', todo: 'open', recorded: 'open', planned: 'open',
+    unscheduled: 'open', documented: 'done', standing: 'deferred', deferred: 'deferred', void: 'void', unknown: 'void',
+  };
 
   function taskBar(states) {
     const total = sum(states);
     const node = el('div', { class: 'bar', role: 'img', 'aria-label': taskLegendText(states) });
-    for (const key of ['merged', 'in_progress', 'todo', 'planned', 'deferred', 'void']) {
+    for (const key of Object.keys(TASK_BUCKET)) {
       if (!states[key]) continue;
       const span = el('span', { class: `seg-${TASK_BUCKET[key]}`, style: `flex:${states[key] / total}` });
       if (key === 'planned') span.style.opacity = '0.4';
@@ -403,7 +412,7 @@
   }
 
   function taskLegend(states) {
-    return ['merged', 'in_progress', 'todo', 'planned', 'deferred', 'void'].filter((key) => states[key]).map((key) => {
+    return Object.keys(TASK_BUCKET).filter((key) => states[key]).map((key) => {
       const node = el('span', { class: `key ${TASK_BUCKET[key]}` }, `${TASK_STATE_LABEL[key]} `, el('span', { class: 'num' }, states[key]));
       if (key === 'planned') node.style.opacity = '0.75';
       return node;
@@ -447,14 +456,16 @@
   }
 
   function taskColumn(task) {
-    return task.state === 'void' || task.state === 'deferred' ? 'later' : task.state;
+    if (['void', 'deferred', 'standing', 'documented'].includes(task.state)) return 'later';
+    if (['unknown', 'unscheduled'].includes(task.state)) return 'planned';
+    return task.state === 'recorded' ? 'todo' : task.state;
   }
 
   function taskCard(task) {
     return el('button', { class: 'card', type: 'button', onclick: () => openDrawer('task', task.id) },
       el('div', { class: 'card-top' },
         el('span', { class: 'card-id num' }, task.id),
-        task.state === 'void' ? el('span', { class: 'tag' }, '已作废') : null,
+        taskColumn(task) !== task.state ? el('span', { class: 'tag' }, TASK_STATE_LABEL[task.state]) : null,
         task.behind ? el('span', { class: 'tag warn', title: '05 里写的计划周已过，台账里还没有合并完' }, '已过计划周') : null,
         el('span', { class: 'tag line' }, task.line)),
       el('div', { class: 'card-title' }, task.title),
@@ -476,12 +487,18 @@
       el('div', { class: 'board', dataset: { scroll: 'task-board' } }, TASK_COLUMNS.map((column) => {
         const cards = tasks.filter((task) => taskColumn(task) === column.key);
         const unknown = !known && column.key === 'planned';
+        const missing = !known && (column.key === 'todo' || column.key === 'merged');
+        const unverified = column.key === 'todo' && (!board.sources.runs.available || !board.sources.ledger.history_available);
+        const title = unknown ? '开发状态未知' : missing ? (column.key === 'todo' ? '待办待核实' : '合并待核实')
+          : unverified ? '台账待办，待核实' : column.title;
+        const hint = unknown || missing ? '工程台账未核实，保留 05 的排期信息'
+          : unverified ? '认领或合并记录不全，派工前请核实' : column.hint;
         return el('section', { class: 'col' },
           el('div', { class: 'col-head' },
-            el('h3', null, unknown ? '开发状态未知' : column.title, el('span', { class: 'count num' }, cards.length)),
-            el('p', null, unknown ? '没有读到工程台账，只知道这些任务在 05 的计划里' : column.hint)),
+            el('h3', null, title, el('span', { class: 'count num' }, missing ? '未知' : cards.length)),
+            el('p', null, hint)),
           el('div', { class: 'col-body', dataset: { scroll: `task-${column.key}` } },
-            cards.length ? cards.map(taskCard) : el('div', { class: 'col-empty' }, '没有任务')));
+            cards.length ? cards.map(taskCard) : el('div', { class: 'col-empty' }, known ? '没有任务' : '没有可核实的任务')));
       })),
     ];
   }
@@ -610,19 +627,19 @@
     { key: 'when', title: '计划', get: (task) => task.week_rank },
     { key: 'stages', title: '阶段', get: (task) => task.stages.join(' ') },
     { key: 'state', title: '状态', get: (task) => Object.keys(TASK_STATE_LABEL).indexOf(task.state) },
-    { key: 'ledger', title: '台账拆分（已合并 / 已拆）', get: (task) => task.ledger.length },
+    { key: 'ledger', title: '台账拆分（已合并 / 有效）', get: (task) => task.split_count ?? -1 },
     { key: 'deps', title: '依赖', get: (task) => task.deps.join(' ') },
   ];
 
   function downloadCsv(tasks) {
     const quote = (value) => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
-    const rows = [['编号', '线', '承担的线', '内容', '计划', '阶段', '状态', '已合并拆分', '已拆分', '拆分任务', 'PR', '依赖', '关联', '出处']];
+    const rows = [['编号', '线', '承担的线', '内容', '计划', '阶段', '状态', '已合并拆分', '已拆分', '拆分任务', 'PR', '依赖', '关联', '出处', '已作废拆分']];
     for (const task of tasks) {
       rows.push([task.id, task.line, task.share, task.content, task.when, task.stages.join(' '), TASK_STATE_LABEL[task.state],
-        task.ledger.filter((entry) => entry.state === 'done').length, task.ledger.length,
+        task.merged_count ?? '未知', task.split_count ?? '未知',
         task.ledger.map((entry) => `${entry.id}:${entry.state_label}`).join(' '),
         task.ledger.filter((entry) => entry.pr).map((entry) => `#${entry.pr}`).join(' '),
-        task.deps_raw, task.refs, sourceText(task.src)]);
+        task.deps_raw, task.refs, sourceText(task.src), task.split_count == null ? '未知' : task.ledger.length - task.split_count]);
     }
     const blob = new Blob(['﻿' + rows.map((row) => row.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = el('a', { href: URL.createObjectURL(blob), download: `couli-tasks-${state.board.today}.csv` });
@@ -657,7 +674,7 @@
         el('td', { class: 'nowrap' }, task.when_short),
         el('td', { class: 'nowrap' }, task.stages.join(' ')),
         el('td', { class: 'nowrap' }, el('span', { class: `tag ${{ merged: 'done', in_progress: 'in_progress' }[task.state] || ''}` }, TASK_STATE_LABEL[task.state])),
-        el('td', { class: 'nowrap num' }, task.ledger.length ? `${task.ledger.filter((entry) => entry.state === 'done').length} / ${task.ledger.length}` : '—'),
+        el('td', { class: 'nowrap num' }, task.split_count == null ? '未知' : task.merged_count + ' / ' + task.split_count),
         el('td', null, task.deps.join('、'))))))) ];
   }
 
@@ -701,13 +718,14 @@
       ...(dependents.length ? [el('h3', null, '被这些任务依赖'), el('p', null, dependents.flatMap((other, index) => [index ? '、' : '', taskLink(other.id)]))] : []),
       ...field('关联的规则与验收编号', task.refs ? md(task.refs) : null),
       ...field(task.extra_label || '验收 / 产出', task.extra ? md(task.extra) : null),
-      el('h3', null, `工程台账里的拆分任务（${task.ledger.length}）`),
+      el('h3', null, task.split_count == null ? '台账拆分未知'
+        : '工程台账里的拆分任务（有效 ' + task.split_count + '，已作废 ' + (task.ledger.length - task.split_count) + '）'),
       task.ledger.length ? el('ul', null, task.ledger.map((entry) => el('li', null,
         el('strong', null, entry.id), ` · ${entry.state_label}`,
         entry.pr && web ? [' · ', el('a', { href: `${web}/pull/${entry.pr}`, target: '_blank', rel: 'noopener' }, `PR #${entry.pr}`)] : null,
         entry.step ? ` · ${entry.step}` : null,
         el('br'), md(entry.title))))
-        : el('p', null, '台账里还没有从这项任务拆出的条目。'),
+        : el('p', null, task.split_count == null ? '没有读到主干台账，无法核实拆分情况。' : '台账里还没有从这项任务拆出的条目。'),
       el('h3', null, '出处'), el('p', { class: 'path' }, sourceText(task.src)),
     ];
   }
