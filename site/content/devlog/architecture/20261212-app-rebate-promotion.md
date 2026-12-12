@@ -75,7 +75,7 @@ flowchart TD
 
 这些百分比仅用于设计预览，不代表平台真实政策。商品预估金额按 BR-PRICE-06、07、08 和 BR-CALC-20 取业务报价，订单与收益看板继续读取订单和账本。禁止按展示百分比乘商品价格，也不从单品金额反推平台比例。文案按 BR-TEXT-13 处理。
 
-- **查自己的商品**　顶部与首张卡直达[查返利](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#rebateCheck)。也可在搜索框提交示例。沿用 `POST /v1/inputs/parse` 的识别思路。多件先去重再选一件，单件显示同一报价和价格依据。修改输入立即撤掉旧结果。无返利可搜同类，无法识别可重试或按名称搜。画板只识别给定样例，不读取剪贴板、不上传内容。
+- **查自己的商品**　顶部与首张卡直达[查返利](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#rebateCheck)。搜索框、AI 普通输入与「粘贴查返利」同样可提交示例。沿用 `POST /v1/inputs/parse` 的识别思路。[多条样例](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#batch-input)按输入顺序去重，重复项标出原序号，无效项可定位到原文单独修改后重查。三件有效商品都可选择，选后可返回重选。单件按商品展示预估金额，说明点开查看。修改输入立即撤掉旧结果。无返利可搜同类，无法识别可重试或按名称搜。画板只识别给定样例，仅接收用户主动粘贴的文本，不上传内容。画板限制 800 字，粘贴超长时提示分批。该长度为原型取值，接入时按接口约定执行。
 - **跟进自己的订单**　「我的返利」直达已同步订单详情，遵循金额隐藏设置。无待跟进订单时给首单教程，游客显示登录提示，个人数据加载失败时不展示旧账号记录。禁止恢复按外部订单号查询、补录或找回的入口。
 - **推广与邀请**　首页和「我的」复用同一资格判断。分享赚、邀请好友可直接打开。看板不可用时保留钱包。精选、清单与榜单排在服务之后，投放与撤下详见[首页卡组](/devlog/architecture/20261212-app-home-operations/#card-home)。
 
@@ -86,9 +86,13 @@ flowchart TD
 3. 按 `copy.parts` 切换可选字段，编辑推荐语和附言，固定口令或链接与价格说明。选择素材、调整顺序、预览好友及朋友圈排版。原图保留原样，自有授权素材可试模板、拼图和长图。检查最终文字、海报、保存图片和接收视角均不自动包含 `est_promo`。
 4. 复制、图片保存和系统分享各自确认。无微信可手动复制。相册权限不足可去设置。部分保存失败只重试失败项。交给系统不显示已送达。可从页头进入[分享订单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#share-orders)或看板，订单为空可回到选品。
 
+5. 点「打开分享链接」检查[好友、本人及链接失效](http://127.0.0.1:1313/apk-practice/couli-b4/review/fixed/#share)。好友能看商品、价格、用券信息和收益归属，看不到分享人的预估推广金额。本人打开提示自购。失效后停止购买，可按名称搜索或返回编辑。正式接入须重新校验链接、商品、打开者和购买资格。
+
 ## 邀请好友，先看受邀方会看到什么 {#invite}
 
 [邀请好友](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#invite)对应应用内邀请页。规则见 BR-INV-18、19、20、24。使用 `GET /v1/invites/me` 提供的 `can_invite`、`invite_code`、`landing_url`、`poster_url` 与 `direct_count`。邀请码和链接可分别复制。邀请消息与打开链接后的注册说明可以切换预览，明确绑定条件、可补填时机、绑定影响和可见信息。点开预览不产生绑定。
+
+[好友打开活动邀请](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#invite-preview)与邀请人预览共用同一份活动条件及规则引用。奖励条件、适用期限、次数和预算约束随同一个活动版本生效。活动撤下时两端同步收起奖励内容。确认后只模拟注册。打开 App 可预填邀请码，用户仍需确认。已有账号可在[未绑定示例](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#me-backfill)选择「去补填」，核对格式、无效码、过期和有效码二次确认。取消后不产生绑定。
 
 | 右侧样例 | 应有行为 |
 | --- | --- |
@@ -108,7 +112,7 @@ flowchart TD
 | --- | --- |
 | 自购 | 本月样例预估 ¥2.34，已结算 ¥3.63。退款扣回 ¥1.10 另列在账单与流水。旧看板误将其抵减到已结算，本轮修正展示。归属更正出现的负数另有独立示例 |
 | 分享 | 打开推广样例，本月预估 ¥1.26。上月付款的示例单本月入账 ¥0.86。点「已结算」说明可进余额流水，点分享入账看同一笔分享订单。钱包预估随样例切换，已收货部分不重复增加 |
-| 对账 | 自购与分享分开切换今日、昨日、本月、上月和平台。月度订单按付款月查看，带入来源、平台和月份，返回保留筛选。账期明细切换自购和分享。日视图不伪造按日跳转。上月付款本月入账不能用本月付款列表解释 |
+| 对账 | 自购与分享分开切换今日、昨日、本月、上月和平台。月度订单按付款月查看，带入来源、平台和月份，返回保留筛选。账期明细切换自购和分享。[分享订单返回看板](http://127.0.0.1:1313/apk-practice/couli-b4/review/fixed/#month)仅在可查期间直接选中付款月。超出范围时先选本月或上月，保留原订单筛选。日视图不伪造按日跳转。上月付款本月入账不能用本月付款列表解释 |
 | 邀请 | 只显示本月与上月全平台合计，不参与上方日期和平台筛选。可去邀请页或查余额流水。邀请入账仅按授权字段显示，无个人订单详情 |
 | 隐私 | `GET /v1/orders` 的 `scope=share` 使用 `masked_order_no`。`is_other_product=true` 时移除商品名、图片和详情跳转。分享订单不显示好友身份。邀请人数不下钻到名单 |
 | 异常 | 缺字段显示未知，确实没有记录才显示空态。单栏失败局部重试，离线可恢复。隐藏邀请栏后邀请页仍有流水。关闭看板时保留钱包、订单和余额流水 |
@@ -122,8 +126,8 @@ flowchart TD
 | --- | --- | --- |
 | [平台参考比例](#platform-rate) | 当前画板按平台编辑样例。正式后台与下发字段待接入 | 每家独立维护百分比、适用范围、依据和有效期。客户端支持后，改比例走审核发布，无需为数值变化发版 |
 | 首页平台和卡组 | 复用平台、商品引用、内容素材和帮助文章。现有 `icon_grid` 和静态横幅不足以完整表达此稿 | 先增加组件、下发契约和后台预览。建议字段为稳定编号、平台、素材、商品或文章引用、目标类型、顺序、生效区间、版本范围和启停。查返利作为登记动作。模板和动作已支持后，运营增删卡片、排序、换图、改排期可免发版。新增原生动作、平台授权或新组件仍需开发 |
-| 分享赚 | `share.taobao_enabled` 属于 `config.business`，`share.open_in_app.enabled` 属于 `config.general`。`share_domains` 管理分享域名。`help_links.share_rules` 指向审核文章 | 上述开关分别控制淘宝分享与回到 App，不能据此推断全部渠道已可用。生成、复制、相册、微信缺失回退、系统分享结果需逐端验收 |
-| 邀请内容 | `help_links.invite_rules`、`help_links.invite_reward_rules`、`help_links.faq.invite_code_bind` 是文章引用。见[文章与 WebView](/devlog/architecture/20261212-app-home-operations/#guide-content) | 按允许变量编辑模板，审核背景图、禁用词和跳转。当前分享及邀请服务的 `poster_url` 均返回空，成图、背景替换与多模板需要实际接通，不能以画板预览代替 |
+| 分享赚 | `share.taobao_enabled` 属于 `config.business`，`share.open_in_app.enabled` 属于 `config.general`。`share_domains` 管理分享域名。`help_links.share_rules` 指向审核文章 | 打开者身份、链接有效性和收益归属不得由运营手填。上述开关分别控制淘宝分享与回到 App，不能据此推断全部渠道已可用。生成、复制、相册、微信缺失回退、系统分享结果需逐端验收 |
+| 邀请内容 | `help_links.invite_rules`、`help_links.invite_reward_rules`、`help_links.faq.invite_code_bind` 是文章引用。见[文章与 WebView](/devlog/architecture/20261212-app-home-operations/#guide-content) | 邀请端与受邀端共用活动版本和规则引用，补填校验与绑定走业务接口。按允许变量编辑模板，审核背景图、禁用词和跳转。当前分享及邀请服务的 `poster_url` 均返回空，成图、背景替换与多模板需要实际接通，不能以画板预览代替 |
 | 邀请奖励 | `growth.invite_reward.enabled` 与同前缀的 `amount_fen`、`daily_budget_fen`、`total_budget_fen`、`min_paid_fen`、`eligibility_days` 由相应权限控制 | 客户端使用服务端派生的 `invite.reward_enabled`、`reward_amount_fen`、`eligibility_days`。资格、预算不足、活动撤回以服务端结果为准。禁止用内容发布修改分佣或启用真实奖励 |
 | 收益看板 | `config.general` 中 `earnings.dashboard.enabled` 派生 `features.flags['earnings.dashboard.visible']`。`earnings.dashboard.referral_visible` 控制邀请栏 | 同步首页、我的、邀请与分享入口。受版本和身份控制。跨页携带来源、平台和付款月需补全 `nav.open` 及接收页校验。邀请栏开关不等于邀请奖励开关 |
 {.wide}
