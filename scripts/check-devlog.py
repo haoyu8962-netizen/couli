@@ -255,7 +255,13 @@ LIST_GLUE = re.compile(r"^[\s、，,/和与及]*$")
 PENDING_REACH = 16      # characters after a number within which a waiting word is taken to be about it
 ASIDE = re.compile(r"\s*[（(][^（）()]{0,40}[）)]")     # a short bracketed aside right after a number
 NATIVE_REPOS = ("rebate-android", "rebate-ios", "rebate-harmony")      # pages cite their main commits too
-FOLLOW_UP = re.compile(r"^>\s*\[!(?:NOTE|IMPORTANT|TIP|WARNING)\]\s*后续进展")
+FOLLOW_UP = re.compile(r"^ {0,3}>[ \t]? {0,3}\[!(?:NOTE|IMPORTANT|TIP|WARNING|CAUTION)\][+-]?\s*后续进展", re.I)
+LINK_DEFINITION = re.compile(r" {0,3}\[[^\]\n]+\]:[ \t]+(?:<[^>]+>|[^\s<>]+)[ \t]*")
+# A round or date alone need not refer back to this PR. Require a PR label or a
+# continuation such as “本次仍未合并” before overriding the preceding merge.
+CURRENT_PR = re.compile(r"\s*(?:但(?:是)?|不过|而)?\s*(?:当前|目前|现在)?\s*"
+                        r"(?:(?:这一?张|本张)(?:\s*PR)?|(?:这一?[个条]|本|该|此|当前)\s*PR"
+                        r"|(?:这一?次|此次|这回|本次|本轮)(?:\s*PR|(?=\s*(?:仍|还|尚|依然|暂))))", re.I)
 COMMIT = re.compile(r"`([0-9a-f]{7,12})`")
 BASELINE_WORD = re.compile(r"基线|主干|origin/main")
 NOT_BASELINE = re.compile(r"新头|PR 头|分支|branch|本机|本地", re.I)
@@ -410,9 +416,14 @@ class Page:
         return ((number, line) for number, line, state in self.walk() if state == "body")
 
     @cached_property
+    def visible(self) -> List[Tuple[int, str, bool]]:
+        """Visible source by line. HTML blocks contain prose, but do not parse Markdown."""
+        return shown_as_html(self.body())
+
+    @cached_property
     def markdown(self) -> List[Tuple[int, str]]:
         """Markdown positions outside code and hidden text. Masking preserves offsets in the source."""
-        return [(number, "" if inside else text) for number, text, inside in shown_as_html(self.body())]
+        return [(number, "" if inside else text) for number, text, inside in self.visible]
 
     def fences(self) -> List[Tuple[int, str, List[str]]]:
         """(opening line number, info string, content lines) of each outermost fenced code block, ``` or ~~~.
@@ -1489,19 +1500,37 @@ def check_required(page: Page) -> List[Finding]:
     return found
 
 
-def has_follow_up(page: Page) -> bool:
-    return any(FOLLOW_UP.match(line) for _, line in page.body())
-
-
 def follow_up_lines(page: Page) -> Set[int]:
-    """Line numbers inside the follow-up notes: each runs from its marker to the end of that quote block."""
-    inside, numbers = False, set()
-    for number, line in page.body():
-        if FOLLOW_UP.match(line):
-            inside = True
-        elif inside and not line.lstrip().startswith(">"):
-            inside = False
-        if inside:
+    """Only the first visible block can update a frozen page. Include the alert title and
+    lazy paragraph continuations, which Goldmark keeps even when their ">" is omitted."""
+    body = "\n".join(page.lines[page.body_start - 1:])
+    visible = HIDDEN.sub(lambda match: "\n" * match.group(0).count("\n"), body)
+    first = next((n for n, line in enumerate(visible.split("\n"), page.body_start)
+                  if line.strip() and not LINK_DEFINITION.fullmatch(line)), None)
+    markdown = dict(page.markdown)
+
+    def is_note(number: int) -> bool:
+        if not FOLLOW_UP.match(markdown.get(number, "")):
+            return False
+        # An underline turns the title into a heading inside a plain quote.
+        below, depth = unquoted(markdown.get(number + 1, ""))
+        return not (depth == 1 and SETEXT_RULE.fullmatch(below))
+
+    if first is None or not is_note(first):
+        return set()
+    numbers = set()
+    # A later update cannot replace the opening one. When both are present, check both.
+    for start in markdown:
+        if start in numbers or not is_note(start):
+            continue
+        paragraph = False
+        for number in range(start, len(page.lines) + 1):
+            inner, depth = unquoted(page.lines[number - 1])
+            if depth:
+                text = item_text(inner)[0].strip()
+                paragraph = bool(text and markdown.get(number) and not BLOCK_START.match(text))
+            elif not paragraph or not inner.strip() or BLOCK_START.match(inner.lstrip()) or number not in markdown:
+                break
             numbers.add(number)
     return numbers
 
@@ -1537,14 +1566,24 @@ def first_clause(text: str) -> str:
     """`text` up to its first comma outside brackets, when a merge has happened before that comma.
 
     "#1170 合并了，A6 没合入前不能开工": once the first clause has said the number is merged, the next
-    clause is about something else. "#1150 改了合并脚本，尚未合并" is not cut: the merge verb there is a noun.
+    clause normally concerns a different subject. An explicit "this PR" can switch the subject
+    back from an earlier patch. "#1150 改了合并脚本，尚未合并" is not cut: the merge verb there is a noun.
     """
     depth = 0
     for index, char in enumerate(text):
         depth += (char in "（(") - (char in "）)")
         if char in "，," and depth <= 0:
             spoken = re.sub(r"「[^」]*」|“[^”]*”|\"[^\"]*\"", "", text[:index])      # a quoted term is not a verb
-            return text[:index] if MERGED.search(spoken) or HAPPENED.search(spoken) else text
+            if not (MERGED.search(spoken) or HAPPENED.search(spoken)):
+                return text
+            current = CURRENT_PR.match(text, index + 1)
+            if current:
+                rest = text[current.end():]
+                pending = waiting_word(rest, PENDING_REACH)
+                if pending and CLAIM_LEAD.fullmatch(rest[:pending.start()]) \
+                        and not re.match(r"\s*的(?:是|部分|内容|改动)", rest[pending.end():]):
+                    return rest
+            return text[:index]
     return text
 
 
@@ -1574,7 +1613,30 @@ def without_emphasis(line: str) -> str:
     return re.sub(opening + r"(\d+)" + closing, lambda mark: held[int(mark.group(1))], text)
 
 
-def pr_claims(line: str) -> List[Tuple[int, str]]:
+def pr_text(line: str, masked: str) -> str:
+    """A code-formatted number may be a real reference. An entire example inside one span
+    supplies neither a number nor a status. Respect hidden comments, cells and multi-line spans."""
+    parts = []
+    pos = 0
+    # Use the paragraph's mask. The end of a multi-line span must never pair with
+    # the start of a different span further along this line.
+    for run in re.finditer("·+", masked):
+        for left, right in code_spans(line[run.start():run.end()]):
+            start, end = run.start() + left, run.start() + right
+            parts.append(masked[pos:start])
+            code = line[start:end].strip("`").strip()
+            if PR_REF.search(code):
+                # A label can include the repository, a task or several numbers. It
+                # becomes an example only if its status is also inside the code span.
+                label = without_emphasis(code)
+                parts.append(" " if PENDING.search(label) or MERGED.search(label) else label)
+            else:
+                parts.append(line[start:end])
+            pos = end
+    return without_emphasis("".join(parts) + masked[pos:])
+
+
+def pr_claims(line: str, *, rendered: bool = False) -> List[Tuple[int, str]]:
     """What a line says about each '#N' on it: 'pending', 'merged' or '' (nothing either way).
 
     Read per number, the way a person does: the words right after a number are about it
@@ -1582,7 +1644,8 @@ def pr_claims(line: str) -> List[Tuple[int, str]]:
     ("待合并的 #1150"), and a bare list shares the words that follow its last item
     ("#1148、#1151、#1153 只差标签"). A table row that names a single pull request is read whole.
     """
-    line = without_emphasis(line)
+    if not rendered:
+        line = pr_text(line, inline_text(line))
     claims: List[Tuple[int, str]] = []
     for segment in SEGMENT.split(line):
         refs = list(PR_REF.finditer(segment))
@@ -1623,7 +1686,7 @@ def pr_claims(line: str) -> List[Tuple[int, str]]:
                 statuses[index] = "pending"
         claims += [(int(ref.group(1)), status) for ref, status in zip(refs, statuses)]
     refs = list(PR_REF.finditer(line))
-    if line.lstrip().startswith("|") and len(refs) == 1 and claims[0][1] == "" \
+    if unquoted(line)[0].lstrip().startswith("|") and len(refs) == 1 and claims[0][1] == "" \
             and says_pending(line) and not MERGED.search(line) and not SETTLED.search(line):
         claims = [(claims[0][0], "pending")]
     return claims
@@ -1647,15 +1710,16 @@ def check_pending_prs(page: Page, facts: Facts) -> List[Finding]:
     # that is kept current, so it is the part that gets checked.
     noted = follow_up_lines(page) if frozen else set()
     found = []
-    for number, line in page.body():
-        if FOLLOW_UP.match(line) or "#" not in line:
+    for number, masked, html in page.visible:
+        line = page.lines[number - 1]
+        if not masked or "#" not in line or (noted and number not in noted):
             continue
-        if noted and number not in noted:
-            continue
+        # Raw HTML shows the text between tags. Backticks there are ordinary characters.
+        prose = HTML_TAG.sub(" ", masked) if html else pr_text(line, masked)
         in_note = number in noted
         seen = set()
-        for pr, status in pr_claims(line):
-            label, merged = pr_repo(line, pr, facts)
+        for pr, status in pr_claims(prose, rendered=True):
+            label, merged = pr_repo(masked if html else prose, pr, facts)
             if status == "pending" and merged is not None and pr in merged and pr not in seen:
                 seen.add(pr)
                 found.append(Finding(

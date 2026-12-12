@@ -540,6 +540,141 @@ class RunTests(unittest.TestCase):
         found = checks(self.run_pages(page("devlog/notes/a.md", text)), "redline")
         self.assertEqual([(item.line, "路径" in item.message) for item in found], [(5, True), (6, False), (9, True)])
 
+    def test_only_the_opening_visible_follow_up_updates_a_snapshot(self) -> None:
+        marker = "> [!NOTE] 后续进展（截至 2026-12-10）"
+        old = "规划 PR #48 待合并。"
+        current = marker + "\n> 已经合并。"
+        head = "---\ntitle: t\ndescription: d\ndoc_status: 快照\ndate: 2026-12-02\n---\n\n"
+
+        def status(body, state="快照"):
+            parsed = page("context/20261202-x.md", head.replace("快照", state) + body + "\n")
+            return [(f.level, f.line) for f in checks(self.run_pages(parsed), "pending-pr")]
+
+        for body, line in ((marker + " " + old + "\n> 正文。", 8), (marker + "\n" + old, 9),
+                           (marker + "\n> 进度。\n" + old, 10), ("   " + marker + "\n> " + old, 9),
+                           (marker + "\n> - 进度。\n" + old, 10), (marker + "\n> 记录。\n还在逐项确认。\n" + old, 11)):
+            self.assertEqual(status(body), [("ERROR", line)], body)
+        for body in (current, current + "\n>", marker + "\n> ## 小节", marker + "\n> ```\n> " + old + "\n> ```"):
+            self.assertEqual(status(body + "\n\n" + old), [], body)
+        self.assertEqual(status(marker + "\n> | 仓库 | PR | 状态 |\n> | --- | --- | --- |\n> | 规划 | #48 | 待合并 |"),
+                         [("ERROR", 11)])
+        self.assertEqual(status(current + "\n>\n" + old), [])
+        self.assertEqual(status(current + "\n- " + old), [])
+        self.assertEqual(status("<!-- caption -->\n\n" + current + "\n\n" + old), [])
+        for footer in (current, "<!--\n" + current + "\n-->", "```\n" + current + "\n```"):
+            self.assertEqual(status(old + "\n\n" + footer), [("WARN", 8)], footer)
+        for hidden in ("<!--\n" + current + "\n-->", "    " + marker, "```\n" + current + "\n```",
+                       "引言。\n\n" + current, "    example\n\n" + current, "<details>\n" + current + "\n</details>"):
+            self.assertEqual(status(hidden + "\n\n" + old), [("WARN", 10 + hidden.count("\n"))], hidden)
+        self.assertEqual(status(marker + "\n> <!-- " + old + " -->\n\n" + old), [])
+        self.assertEqual(status(marker + " " + old, "现行"), [("ERROR", 8)])
+
+    def test_visible_html_claims_are_checked_in_current_pages_and_follow_ups(self) -> None:
+        head = "---\ntitle: t\ndoc_status: 现行\n---\n\n"
+        marker = "> [!NOTE] 后续进展（截至 2026-12-10）\n"
+        old = "规划 PR #48 待合并。"
+
+        def diagnostics(body, frozen=False):
+            target = page("context/a.md", (head.replace("现行", "快照") if frozen else head) + body)
+            return [(f.level, f.line, "后续进展」里" in f.message) for f in lint.check_pending_prs(target, facts())]
+
+        for html, offset in (("<details>\n<summary>" + old + "</summary>\n</details>", 1),
+                             ("<div>" + old + "</div>", 0), ("<p>进度\n" + old + "\n</p>", 1),
+                             ("<details><summary>`" + old + "`</summary></details>", 0)):
+            with self.subTest(html=html):
+                self.assertEqual(diagnostics(html), [("ERROR", 6 + offset, False)])
+                quoted = "> " + html.replace("\n", "\n> ")
+                self.assertEqual(diagnostics(marker + quoted, True), [("ERROR", 7 + offset, True)])
+                self.assertEqual(diagnostics(html, True), [("WARN", 6 + offset, False)])
+                self.assertEqual(diagnostics(marker + "> 已合并。\n\n" + html, True), [])
+        for hidden in ("<!-- " + old + " -->", "<details>\n<!-- " + old + " -->\n</details>",
+                       "<div title='" + old + "'>无更新</div>", "<script>\n// " + old + "\n</script>"):
+            self.assertEqual(diagnostics(hidden), [], hidden)
+            self.assertEqual(diagnostics(marker + "> " + hidden.replace("\n", "\n> "), True), [], hidden)
+
+    def test_other_visible_follow_ups_cannot_hide_behind_the_first(self) -> None:
+        head = "---\ntitle: t\ndoc_status: 快照\n---\n\n"
+        marker = "> [!NOTE] 后续进展\n"
+        old = "规划 PR #48 待合并。"
+        current = marker + "> 已合并。\n\n"
+
+        def levels(body):
+            return [f.level for f in lint.check_pending_prs(page("context/x.md", head + body), facts())]
+
+        self.assertEqual(levels(current + old + "\n\n" + marker + "> " + old), ["ERROR"])
+        self.assertEqual(levels(current + "<!--\n" + marker + "> " + old + "\n-->"), [])
+        self.assertEqual(levels(current + "```md\n" + marker + "> " + old + "\n```"), [])
+        self.assertEqual(levels(current + "> [!NOTE] 以前\n> " + old), [])
+        self.assertEqual(levels("[ref]: /context/\n\n" + current + old), [])
+        for kind in ("[!NOTE]+", "[!NOTE]-", "[!CAUTION]"):
+            with self.subTest(kind=kind):
+                self.assertEqual(levels(marker.replace("[!NOTE]", kind) + "> " + old), ["ERROR"])
+        for underline in ("===", "---"):
+            with self.subTest(underline=underline):
+                self.assertEqual(levels(marker + "> " + underline + "\n> " + old), ["WARN"])
+
+    def test_previous_patch_and_the_current_pr_have_separate_states(self) -> None:
+        def diagnostics(line):
+            parsed = page("devlog/reports/20261202-x.md", GOOD_REPORT + "\n" + line + "\n")
+            return [f.level for f in checks(self.run_pages(parsed, merged_code={1148}), "pending-pr")]
+
+        for line in ("#1148 前版已合并，这张未合并", "#1148（冻结闸）此前的补丁已合并，这一张仍未合并",
+                     "#1148 旧版已合并，但本 PR 还没合入", "#1148 前版已合并，当前这张 PR 仍在途",
+                     "#1148 第一版已合并，这个 PR 尚未合并", "#1148 前版已合并，**本次 PR** 仍待评审",
+                     "#1148 之前的提交已合并，本次仍未合并", "#1148 前版已合并，现在这张仍未合并",
+                     "#1148 前版已合并，目前这条 PR 还没合并", "#1148 前版已合并，本轮 PR 评审中"):
+            self.assertEqual(diagnostics(line), ["ERROR"], line)
+        for line in ("#1148 已合并，另一个补丁未合并", "#1148 已合并，#1149 未合并",
+                     "#1148 已合并，这张表还未合并", "#1148 合并了，A6 没合入前不能开工",
+                     "#1148 前版已合并，这一张也已合并", "#1148 已合并，本 PR 把余额拆成可用与在途",
+                     "#1148 已合并，此次待合并的是文档改动", "#1148 已合并，本次未合入的部分另开单",
+                     "#1148 已合并，本轮评审中", "#1148 已合并，本次合并后再发布",
+                     "#1148 已合并，本 PR 未合并的部分拆到另一个补丁"):
+            with self.subTest(line=line):
+                self.assertEqual(diagnostics(line), [])
+
+    def test_inline_pr_examples_do_not_supply_claims_but_an_id_alone_can(self) -> None:
+        def failures(line):
+            parsed = page("context/example.md", "---\ntitle: t\ndescription: d\n---\n" + line + "\n")
+            return [item.message for item in checks(self.run_pages(parsed), "pending-pr")]
+
+        for claim in ("#48 在途", "#48 待合并", "#48 在途，等评审", "PR #48 未合入", "待评审的 #48", "**#48 待合并**"):
+            for ticks in ("`", "``"):
+                self.assertEqual(failures("示例 " + ticks + claim + ticks + "。"), [], claim)
+        for line in ("规划 PR `#48` 待合并。", "``#48`` 仍在途。", "尚未合并的 `#48`", "`PR #48` 未合并。",
+                     "`#49 在途`，但规划 PR #48 待合并。", "**`#48` 待合并**", "| 规划 | `#48` | 待合并 |"):
+            found = failures(line)
+            self.assertEqual(len(found), 1, line)
+            self.assertIn("#48", found[0], line)
+        self.assertEqual(failures("``一段示例\n#48 待合并。``"), [])
+        self.assertEqual(failures("~~`#48` 待合并~~ 已更新"), [])
+        self.assertEqual(failures("<!-- #48 待合并 -->"), [])
+
+    def test_labels_with_extra_context_still_take_their_status_from_prose(self) -> None:
+        for line in ("`PR #48（A18–A19）` 仍在途", "`规划 PR #48` 待合并", "待评审的 `PR #48（A18–A19）`"):
+            with self.subTest(line=line):
+                self.assertEqual(lint.pr_claims(line), [(48, "pending")])
+        self.assertEqual(lint.pr_claims("`#48 #49` 待合并"), [(48, "pending"), (49, "pending")])
+        self.assertEqual(lint.pr_claims("`规划 PR **#48 待合并**`"), [])
+        self.assertEqual(lint.pr_claims("`#48 #49 待合并`"), [])
+
+    def test_code_spans_keep_their_boundaries_and_repository_hints(self) -> None:
+        head = "---\ntitle: t\ndoc_status: 现行\n---\n"
+        for line, expected in (("前文 `开头\n结尾` 规划 PR `#48` 待合并", "#48"),
+                               ("``示例\n#49 待合并``，规划 PR `#48` 待合并", "#48"),
+                               ("`couli` PR #1148 待合并", None),
+                               ("`rebate-platform` PR #12 待合并", "#12"),
+                               ('<div><a href="/couli/pull/1148">PR #1148</a> 待合并</div>', None)):
+            with self.subTest(line=line):
+                target = page("context/a.md", head + line)
+                known = facts(merged_plan={48, 49}, merged_code={12, 1148})
+                found = lint.check_pending_prs(target, known)
+                if expected is None:
+                    self.assertEqual(found, [])
+                    continue
+                self.assertEqual(len(found), 1)
+                self.assertIn(expected, found[0].message)
+
     def test_pr_claims_are_read_per_number(self) -> None:
         cases = {
             "#48 待合并": [(48, "pending")],
@@ -563,7 +698,7 @@ class RunTests(unittest.TestCase):
             "代码仓库 PR #1148（CT-06zzzzzzzx，26 张），截至 12-10 未合并": [(1148, "pending")],
             "#1148（CT-06zzzzzzzx，26 张）已于 12-10 16:00 合并": [(1148, "merged")],
             "#1150（待合并）与 #1142（已合并）": [(1150, "pending"), (1142, "merged")],
-            "#1148（冻结闸）此前的补丁已合并，这一张仍未合并": [(1148, "merged")],
+            "#1148（冻结闸）此前的补丁已合并，这一张仍未合并": [(1148, "pending")],
             # "not merged" said with the other verbs: 合入、并入、入主干、进主干
             "代码 PR #1170 未合入主干": [(1170, "pending")],
             "代码 PR #1170 尚未入主干": [(1170, "pending")],
@@ -1753,8 +1888,8 @@ description: Example {#metadata}
             merged = line.replace("在途", "已合并").replace("评审中", "已合并")
             self.assertEqual(lint.pr_claims(merged), [(48, "merged")], merged)
         # an example in backticks is not a claim, and marks that are not emphasis stay
-        self.assertEqual(lint.pr_claims("`#48 在途`"), [(48, "")])
-        self.assertEqual(lint.pr_claims("`**#48 在途**` 是写法示例"), [(48, "")])
+        self.assertEqual(lint.pr_claims("`#48 在途`"), [])
+        self.assertEqual(lint.pr_claims("`**#48 在途**` 是写法示例"), [])
         for kept in ("snake_case_name 与 B3_03k", "2 * 3 * 4", "*.md 文件", "`**a**` 与 `~~b~~`", "3~5 天", "**a `b**` c"):
             self.assertEqual(lint.without_emphasis(kept), kept)
         self.assertEqual(lint.without_emphasis("**#48（`B3_03k`）在途**"), "#48（`B3_03k`）在途")
