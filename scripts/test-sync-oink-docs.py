@@ -61,6 +61,55 @@ class SyncOinkDocsTests(unittest.TestCase):
                 for needle in needles:
                     self.assertIn(needle, text, f"lost {needle!r} in {target} under {opts}")
 
+    def test_code_dates_and_blank_lines_are_not_history(self):
+        for marker in ("````", "~~~"):
+            code = (f"{marker}text\n表头\n\n2026-01-01 一\n2026-01-02 二\n"
+                    f"2026-01-03 三\n2026-01-04 四\n## 嵌在示例里的标题\n\n2026-01-05 五\n2026-01-06 六\n{marker}\n")
+            for prefix in ("", "## 章节\n\n"):
+                self.assertEqual(mod.improve_readability(prefix + code, mod.SyncOptions(max_revisions=0)), prefix + code)
+        suffix = "2026-01-01 甲\n2026-02-01 乙\n"
+        self.assertEqual(mod.improve_readability(code + suffix, mod.SyncOptions()), code + suffix.replace("甲\n", "甲\n\n"))
+        indented = "    2026-01-01 一\n    2026-01-02 二\n"
+        self.assertEqual(mod.improve_readability(indented, mod.SyncOptions()), indented)
+
+    def test_future_dated_sources_do_not_move_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "REPO_ROOT", Path(tmp)):
+            for rel in ("docs/changes/20261001-ready.md", "docs/changes/20990101-future.md", "docs/20990102-guide.md"):
+                path = Path(tmp) / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# 文档\n", encoding="utf-8")
+            for archive in (False, True):
+                specs, _, _ = mod.collect_doc_specs(mod.SyncOptions(include_archive=archive))
+                self.assertEqual([sp.source_rel for sp in specs], ["docs/changes/20261001-ready.md"])
+
+    def test_images_linked_or_embedded_keep_titles_queries_and_fragments(self):
+        assets = set()
+        text = ('[图](../design/brand/brand-overview.png?size=1#top "概览") '
+                "![图](../design/brand/brand-overview.png '说明') "
+                '[指南](guide.md?view=1#links "阅读") `[保留](guide.md)`')
+        actual = mod.rewrite_links_in_line(text, "docs/intro.md", {"docs/guide.md": "/guide/"}, assets)
+        self.assertEqual(actual, text.replace("../design/", "/synced-assets/design/").replace("guide.md?", "/guide/?"))
+        self.assertEqual(assets, {"design/brand/brand-overview.png"})
+
+    def test_an_image_in_an_archived_folder_still_triggers_refresh(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "REPO_ROOT", Path(tmp)):
+            image = Path(tmp) / "docs" / "_archive" / "art.svg"
+            image.parent.mkdir(parents=True)
+            before = mod.snapshot_source_mtimes()
+            image.write_text("<svg/>", encoding="utf-8")
+            self.assertNotEqual(before, mod.snapshot_source_mtimes())
+
+    def test_section_counts_only_selected_text_pages(self):
+        state = mod.MirrorState(remote="new", head="old", behind=1, stale={
+            "design/a.svg", "design/omitted.md", "design/current.md"})
+        with mock.patch.object(mod, "mirror_state", return_value=state), \
+                mock.patch.object(mod, "collect_doc_specs", return_value=(
+                    [mod.DocSpec("design/README.md", "design/current.md", 10)],
+                    {"design/_index.md": {"title": "Design"}}, {})):
+            rendered = mod.build_target_files(mod.SyncOptions())[0]
+        self.assertNotIn("页是旧文字", rendered["design/_index.md"])
+        self.assertIn("1 份素材", rendered["design/_index.md"])
+
     def test_p0_02_clean_markdown_inline_preserves_underscores(self) -> None:
         raw = "规定 `product_key`、raw_item_id 与 `APP_ENV` 和 **粗体** 与 _斜体_ 文本。"
         cleaned = mod.clean_markdown_inline(raw)

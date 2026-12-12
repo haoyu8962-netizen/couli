@@ -59,7 +59,7 @@ import tempfile
 import threading
 import time
 import urllib.parse
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple
 
@@ -706,14 +706,16 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
     change_months: Dict[str, int] = {}
     if docs_dir.is_dir():
         changes_dir = docs_dir / "changes"
+        # Match site/hugo.yml (Asia/Shanghai). Hugo omits future pages even in archive mode.
+        today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
         change_dates: List[dt.date] = []
         if changes_dir.is_dir():
             for p in changes_dir.glob("*.md"):
                 ds = parse_date_prefix(p.stem)
                 parsed_d = parse_iso_date(ds) if ds else None
-                if parsed_d:
+                if parsed_d and parsed_d <= today:
                     change_dates.append(parsed_d)
-        latest_change_date = max(change_dates) if change_dates else dt.date.today()
+        latest_change_date = max(change_dates, default=today)
         cutoff_date = latest_change_date - dt.timedelta(days=opts.changes_days)
 
         for path in sorted(docs_dir.rglob("*.md")):
@@ -721,6 +723,10 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
             sub = path.relative_to(docs_dir).as_posix()
             parts = sub.split("/")
             date_str = parse_date_prefix(path.stem)
+            parsed_d = parse_iso_date(date_str) if date_str else None
+            if parsed_d and parsed_d > today:
+                _skip("docs/future")
+                continue
 
             if parts[0] == "adr" and len(parts) == 2:
                 m_adr = re.match(r"^(\d+)", path.stem)
@@ -729,7 +735,6 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                 specs.append(DocSpec(rel, f"decisions/adr/{slug}.md", num * 10, date=date_str))
             elif parts[0] == "changes" and len(parts) == 2:
                 if not opts.include_archive and rel not in PINNED_ACTIVE_CHANGES:
-                    parsed_d = parse_iso_date(date_str) if date_str else None
                     if not parsed_d or parsed_d < cutoff_date:
                         _skip("docs/changes_older")
                         continue
@@ -898,7 +903,10 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
 
 
 # Matches Markdown links/images even when the link label contains backticks (`[见 \`身份\`](...)`)
-MD_LINK_RE = re.compile(r"(!?\[(?:`[^`]*`|[^\]`])*\])\(([^)\s]+)\)")
+MD_LINK_RE = re.compile(
+    r"(!?\[(?:`[^`]*`|[^\]`])*\])\((<[^>\n]+>|[^)\s]+)"
+    r"""(\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^)]*\)))?\s*\)""")
+INLINE_TOKEN_RE = re.compile(MD_LINK_RE.pattern + r"|`[^`]+`")
 # Matches bare repo `.md` paths (strict trailing boundary so `.md.old` is never matched)
 BARE_PATH_RE = re.compile(
     r"(?<![A-Za-z0-9_/.-])"
@@ -965,11 +973,10 @@ def rewrite_links_in_line(
 
     # Tokenize line sequentially into: existing Markdown links/images | inline code spans | plain text
     # Order matters: MD_LINK_RE matches `[label with \`code\`](url)` BEFORE standalone backtick spans!
-    token_re = re.compile(r"(!?\[(?:`[^`]*`|[^\]`])*\]\([^)\s]+\)|`[^`]+`)")
     out: List[str] = []
     pos = 0
 
-    for m in token_re.finditer(line):
+    for m in INLINE_TOKEN_RE.finditer(line):
         if m.start() > pos:
             plain = line[pos : m.start()]
             out.append(_rewrite_bare_paths(plain, source_dir, source_to_url))
@@ -1016,44 +1023,39 @@ def _rewrite_md_link_token(
     m = MD_LINK_RE.fullmatch(tok)
     if not m:
         return tok
-    label_part, raw_target = m.group(1), m.group(2)
-    is_image = label_part.startswith("!")
-    if raw_target.startswith(("http://", "https://", "mailto:", "#", "/")):
+    label_part, raw_target, title = m.groups()
+    target = raw_target.strip("<>")
+    if target.startswith(("#", "/", "?")) or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
         return tok
 
-    target_clean = raw_target.strip("<>")
-    if "#" in target_clean:
-        path_part, frag = target_clean.split("#", 1)
-        fragment = "#" + frag
-    else:
-        path_part, fragment = target_clean, ""
-
+    path_part = re.split(r"[?#]", target, maxsplit=1)[0]
+    suffix = target[len(path_part):] + (title or "")
     if not path_part:
         return tok
 
     decoded_path = urllib.parse.unquote(path_part)
     resolved = posixpath.normpath(posixpath.join(source_dir, decoded_path))
-    if resolved.startswith("../") or resolved == "..":
+    if resolved.startswith(("../", "/")) or resolved == "..":
         return tok
 
     if resolved in source_to_url:
-        return f"{label_part}({source_to_url[resolved]}{fragment})"
+        return f"{label_part}({source_to_url[resolved]}{suffix})"
 
     readme_candidate = posixpath.join(resolved, "README.md")
     if readme_candidate in source_to_url:
-        return f"{label_part}({source_to_url[readme_candidate]}{fragment})"
+        return f"{label_part}({source_to_url[readme_candidate]}{suffix})"
 
     disk_path = REPO_ROOT / resolved
     if disk_path.exists():
         # Local image assets referenced via `![alt](...)` or `[...](...png/svg)` -> local offline static mirror
-        if is_image and disk_path.is_file() and disk_path.suffix.lower() in IMAGE_EXTS:
+        if disk_path.is_file() and disk_path.suffix.lower() in IMAGE_EXTS:
             if referenced_assets is not None:
                 referenced_assets.add(resolved)
             quoted = urllib.parse.quote(resolved, safe="/")
-            return f"{label_part}(/synced-assets/{quoted})"
+            return f"{label_part}(/synced-assets/{quoted}{suffix})"
         kind = "tree" if disk_path.is_dir() else "blob"
         quoted = urllib.parse.quote(resolved, safe="/")
-        return f"{label_part}({GITHUB_REPO_URL}/{kind}/{GITHUB_BRANCH}/{quoted}{fragment})"
+        return f"{label_part}({GITHUB_REPO_URL}/{kind}/{GITHUB_BRANCH}/{quoted}{suffix})"
 
     return tok
 
@@ -1358,6 +1360,11 @@ def _render_revisions_layout(
 def improve_readability(body: str, opts: SyncOptions) -> str:
     lines = body.splitlines()
 
+    # Revision summaries belong to the opening prose. Stop before any code, so blank lines,
+    # dates and headings inside examples never participate in paragraph splitting or sorting.
+    end = next((i for i, line in enumerate(lines) if line.startswith(("    ", "\t"))
+                or fence_marker(line.lstrip())), len(lines))
+    lines, rest = lines[:end], lines[end:]
     first_h2 = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
     if first_h2 > 0:
         replaced = collapse_revision_block(lines[:first_h2], opts)
@@ -1376,27 +1383,23 @@ def improve_readability(body: str, opts: SyncOptions) -> str:
             if replaced_sub is not None:
                 lines = lines[: first_h2 + 1] + [""] + replaced_sub + lines[next_heading:]
 
+    # Keep paragraph spacing after code examples, but never edit their contents.
     out: List[str] = []
-    fence: Optional[str] = None
     prev_was_dated = False
-    for line in lines:
+    fence = None
+    for line in lines + rest:
         stripped = line.lstrip()
-        if fence is None:
-            fence = fence_marker(stripped)
-            if fence:
-                prev_was_dated = False
-                out.append(line)
-                continue
-            is_dated = bool(DATE_HEAD_RE.match(stripped))
-            if is_dated and prev_was_dated:
-                out.append("")
-            out.append(line)
-            prev_was_dated = is_dated
-        else:
+        if fence:
             if closes_fence(stripped, fence):
                 fence = None
-            prev_was_dated = False
             out.append(line)
+            continue
+        fence = fence_marker(stripped)
+        is_dated = bool(not line.startswith(("    ", "\t")) and DATE_HEAD_RE.match(stripped))
+        if is_dated and prev_was_dated:
+            out.append("")
+        out.append(line)
+        prev_was_dated = is_dated
 
     return "\n".join(out).rstrip() + "\n"
 
@@ -1544,6 +1547,7 @@ class MirrorState:
     behind: int = 0
     behind_titles: List[str] = field(default_factory=list)     # subjects of merged commits the checkout lacks
     on_remote: Set[str] = field(default_factory=set)           # mirrored sources that exist on remote main
+    stale_assets: Set[str] = field(default_factory=set)
     stale: Set[str] = field(default_factory=set)               # ... remote main changed, and the local copy is not that version
     unmerged: Set[str] = field(default_factory=set)            # ... changed here, and the local copy is not remote main's
     removed: Set[str] = field(default_factory=set)             # sources remote main deleted or renamed; still here
@@ -1640,6 +1644,7 @@ def mirror_section_note(section: str, state: MirrorState) -> str:
     prefix = SECTION_SOURCE[section] + "/"
     missing = [name for name in state.missing if name.startswith(prefix)]
     stale = sorted(name for name in state.stale if name.startswith(prefix))
+    assets = sum(name.startswith(prefix) for name in state.stale_assets)
     if not state.behind:                # ahead, or level: nothing merged is absent, whatever was deleted here
         return ""
     lines = [f"> [!WARNING] 本站镜像落后远端主干 {state.behind} 个提交",
@@ -1651,6 +1656,8 @@ def mirror_section_note(section: str, state: MirrorState) -> str:
     if missing:
         lines.append(f"> 本分区因此缺 {len(missing)} 份已合并的文件：" + "、".join(f"`{Path(name).name}`" for name in missing[:6])
                      + ("等" if len(missing) > 6 else "") + "。")
+    if assets:
+        lines.append(f"> 本分区有 {assets} 份素材与远端版本不同，含本次未引用的素材。")
     if stale:
         lines.append(f"> 本分区另有 {len(stale)} 页是旧文字，各页页首有提示。")
     lines.append(f"> 处理：在规划仓库执行 `{PULL_ADVICE}`，文档站会自动重新同步；现状见 [开发线总览](/devlog/lanes/#baseline)。")
@@ -1660,6 +1667,10 @@ def mirror_section_note(section: str, state: MirrorState) -> str:
 def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], List[str], Dict[str, int]]:
     specs, synthetic_sections, skipped_counts = collect_doc_specs(opts)
     state = mirror_state()
+    selected = {spec.source_rel for spec in specs}
+    state = replace(state, stale=state.stale & selected, unmerged=state.unmerged & selected,
+                    local_only=state.local_only & selected,
+                    stale_assets={path for path in state.stale if Path(path).suffix.lower() in IMAGE_EXTS})
     collisions: List[str] = []
     notes: List[str] = []
     for name in sorted(PINNED_ACTIVE_CHANGES):
@@ -1918,7 +1929,7 @@ def snapshot_source_mtimes() -> Dict[str, int]:
         if not root.is_dir():
             continue
         for path in root.rglob("*"):
-            if path.suffix.lower() not in watched or "_archive" in path.parts:
+            if path.suffix.lower() not in watched or ("_archive" in path.parts and path.suffix.lower() == ".md"):
                 continue
             try:
                 snap[path.as_posix()] = path.stat().st_mtime_ns
@@ -2236,7 +2247,7 @@ def _print_sync_summary(
         print("[oink] BASE: no remote main on this machine — the mirror cannot be compared with the merged baseline")
     else:
         print(f"[oink] BASE: HEAD={state.head} remote-main={state.remote} ahead={state.ahead} behind={state.behind} "
-              f"pages_behind={len(state.stale)} pages_with_unmerged_edits={len(state.unmerged)} "
+              f"pages_behind={len(state.stale)} assets_behind={len(state.stale_assets)} pages_with_unmerged_edits={len(state.unmerged)} "
               f"merged_files_missing={len(state.missing)} local_only_pages={len(state.local_only)}")
         if state.behind:
             print(f"[oink] WARN: the mirror is {state.behind} commit(s) behind remote main; affected pages carry a notice. "

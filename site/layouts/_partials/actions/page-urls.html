@@ -35,7 +35,7 @@
            a source the script could not compare with remote main (`source_unverified`): the links
            are shown only for a path known to exist there. */ -}}
     {{- if not (or ($p.Params.unmerged_source | default false) ($p.Params.source_unverified | default false)) -}}
-      {{- $repoPath = printf "%s/%s" $branch $explicitSource | replaceRE "//+" "/" -}}
+      {{- $repoPath = printf "%s/%s" $branch $explicitSource | replaceRE "//+" "/" | urlquery | replaceRE "%2F" "/" | replaceRE "[+]" "%20" -}}
       {{- $editURL = printf "%s/edit/%s" $repo $repoPath -}}
       {{- $historyURL = printf "%s/commits/%s" $repo $repoPath -}}
     {{- end -}}
@@ -48,7 +48,7 @@
           "pathBase" ($p.Param "path_base_for_github_subdir")) -}}
     {{- $subdir := $p.Param "github_subdir" | default "" -}}
     {{- if $sourcePath -}}
-      {{- $repoPath = printf "%s/%s/%s" $branch $subdir $sourcePath | replaceRE "//+" "/" -}}
+      {{- $repoPath = printf "%s/%s/%s" $branch $subdir $sourcePath | replaceRE "//+" "/" | urlquery | replaceRE "%2F" "/" | replaceRE "[+]" "%20" -}}
       {{- $editURL = printf "%s/edit/%s" $repo $repoPath -}}
       {{- $historyURL = printf "%s/commits/%s" $repo $repoPath -}}
       {{- $stub := resources.Get "stubs/new-page-template.md" -}}
