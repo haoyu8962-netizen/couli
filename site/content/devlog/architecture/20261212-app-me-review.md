@@ -80,7 +80,7 @@ flowchart TD
 
 | 目录页 | 检查重点与本轮处理 |
 | --- | --- |
-| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#home) | 平台栏按平台展示[参考百分比](/devlog/architecture/20261212-app-rebate-promotion/#platform-rate)，点开看适用范围和教程。无有效比例时显示「查商品返利」。首张卡查具体商品的预估金额。个人入口保留订单进度、看板与分享邀请，精选横向位置可恢复。下架商品从单品卡、清单、精选和榜单预览移除，收藏夹保留失效标记 |
+| [首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#home) | 平台栏按平台展示[参考百分比](/devlog/architecture/20261212-app-rebate-promotion/#platform-rate)，点开看参考比例和教程。清空比例后，三家现有平台保留「查商品返利」，扩展预览保留搜索或专题入口。首张卡查具体商品的预估金额。个人入口保留订单进度、看板与分享邀请，精选横向位置可恢复。下架商品从单品卡、清单、精选和榜单预览移除，收藏夹保留失效标记 |
 | [全部分类](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#categories) | 检查切换大类、进入具体搜词或整类结果后返回。保留原分类 |
 | [搜索与结果](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#search) | 增加最近搜索、联想、改词取消、销量排序与价格区间。价格上下限填反会提示。保留平台、筛选和列表位置 |
 | [商品详情](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#detail) | 大图可缩放，主样例可展开价格走势并逐日查看。补店铺、优惠说明、授权、下单前核对与回站提示。右侧可模拟改价、未安装、下架与恢复。下架停止展示报价和购买操作，可搜相似 |
@@ -88,7 +88,7 @@ flowchart TD
 | [活动日历](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#campaign) | 预告和已结束场次不可进入，进行中场次显示日期、规则和可用商品。专题售罄给出返回路径。跨年切月可回今天 |
 | [分享预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#share) | 从详情或分享赚进入。可模拟授权、生成、编辑、选图、预览和保存重试。个人预估推广收益不会带到对外物料，未实际发送 |
 
-平台教程、扩展预览和运营卡组的开发条件见[首页与运营配置](/devlog/architecture/20261212-app-home-operations/#card-home)。抖音和唯品会仍为预览，没有真实交易能力。
+平台教程、扩展预览和运营卡组的开发条件见[首页与运营配置](/devlog/architecture/20261212-app-home-operations/#card-home)。抖音和唯品会的百分比只用于预览，没有接通真实交易。
 
 ## 新手指南、AI 助手与帮助中心 {#support}
 
