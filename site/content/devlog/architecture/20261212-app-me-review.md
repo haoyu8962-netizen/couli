@@ -3,7 +3,7 @@ title: "第 4 批 App 设计稿 · 个人中心与跨页复核"
 linkTitle: "12-12 个人中心与跨页复核"
 description: "从个人中心回到钱包、订单和设置，逐页核对第 4 批交互稿的入口、状态、返回和运营配置。"
 date: 2026-12-12
-lastmod: 2026-12-12
+lastmod: 2026-12-13
 doc_status: 现行
 draft: true
 weight: 5
@@ -11,6 +11,8 @@ search_keywords: [我的, 账户, 更多服务, 个人中心, 钱包, 提现记�
 ---
 
 > [!IMPORTANT] L2 · 交互设计提案，待看稿
+> [查看组件验收清单](/devlog/architecture/20261212-app-component-library/#index) · [余额与隐私](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#balance) · [提现进度](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#cash) · [消息与未读](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#notices)
+>
 > **账户、可提现余额和设置应从「我的」直接到达。** 旧版把「收益与钱包」指向月度账单，提现帮助却要求用户去钱包核对余额。改为独立钱包与自购月度账单各司其职。第 4 批原有 15 个目录页已复核，新增「我的钱包」「设置」两个独立目录入口。只调整本机交互稿，未改变资金口径、授权规则、上线范围和后台配置。
 >
 > [本轮返利首页、分享赚、邀请好友与收益看板](/devlog/architecture/20261212-app-rebate-promotion/) · [对照看稿](http://127.0.0.1:1313/apk-practice/couli-b4/review/promotion/) · [配置与发版范围](/devlog/architecture/20261212-app-rebate-promotion/#operations)

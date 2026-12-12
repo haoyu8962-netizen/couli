@@ -3,7 +3,7 @@ title: "第 4 批 App 设计稿 · 首页与运营配置"
 linkTitle: "12-12 首页与运营配置"
 description: "核对横滑平台栏、购物教程、互动卡片、今日精选、主题清单、平台热销榜、月度账单、AI 示例问题、分享素材和营销日历。列出后台已有配置、接口缺口、画板操作和回退方式。"
 date: 2026-12-12
-lastmod: 2026-12-12
+lastmod: 2026-12-13
 doc_status: 现行
 draft: true
 weight: 6
@@ -11,6 +11,8 @@ search_keywords: [互动卡片, 今日精选, 主题清单, 预算清单, 平台
 ---
 
 > [!IMPORTANT] L2 · 设计提案，待负责人看稿
+> [查看组件中心与配置边界](/devlog/architecture/20261212-app-component-library/#ops) · [互动卡片](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#deck) · [预算清单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#picks.budget)
+>
 > [本轮返利首页、分享赚、邀请好友与收益看板](/devlog/architecture/20261212-app-rebate-promotion/) · [对照看稿](http://127.0.0.1:1313/apk-practice/couli-b4/review/promotion/) · [配置与发版范围](/devlog/architecture/20261212-app-rebate-promotion/#operations)
 >
 > 先试 [互动卡片首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck)，点平台看参考比例和教程，点首卡查返利，再往下看订单进度、分享和邀请。查看 [运营怎么配置](#card-home)，或对照 [前三版](#lean-home)。另可打开 [新手指南](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/#guide)，核对 [课程与 WebView](#guide-content)。新平台均用示例数据，未接入真实业务。

@@ -3,7 +3,7 @@ title: "第 4 批 App 设计稿 · 返利首页与推广服务"
 linkTitle: "12-12 返利首页与推广服务"
 description: "核对平台参考返利比例、适用说明、查商品返利、分享赚、邀请好友、收益看板的操作与运营配置。"
 date: 2026-12-12
-lastmod: 2026-12-12
+lastmod: 2026-12-13
 doc_status: 现行
 draft: true
 weight: 4
@@ -11,6 +11,8 @@ search_keywords: [返利, 首页, 分享赚, 邀请好友, 收益看板, 平台�
 ---
 
 > [!IMPORTANT] L2 · 交互设计提案，待看稿
+> [查看共用交互与运营边界](/devlog/architecture/20261212-app-component-library/#ops) · [平台入口](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#stores) · [分享选品](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#share) · [邀请预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#invite) · [收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#earnings)
+>
 > **平台入口展示参考百分比，查到具体商品后再展示预估金额。** 同一平台的首页和教程共用一份比例配置。缺少有效比例时保留可用的查询或浏览入口。仅更新本机设计稿与开发提案，未调整商品报价、分账、邀请归属和上线范围。
 >
 > [修订前后对照](http://127.0.0.1:1313/apk-practice/couli-b4/review/promotion/) · [返利首页](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#rates) · [平台比例配置](#platform-rate) · [分享赚](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#shareHub) · [邀请好友](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#invite) · [收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#earnings) · [运营与发版](#operations)
@@ -68,9 +70,9 @@ flowchart TD
 
 | 平台栏状态 | 用户看到什么 | 点击后与失效处理 |
 | --- | --- | --- |
-| 有效比例 | 画板示例为淘宝「返利 5%」、京东「返利 4%」、拼多多「返利 3%」。首页只列圆标、平台名和返利百分比。比例说明放在各自的教程里 | 打开[淘宝](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-tb)、[京东](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-jd)或[拼多多](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-pdd)查看该平台的参考比例、查询步骤和常见问题。底部进入对应专区或搜索 |
+| 有效比例 | 画板示例为淘宝「约返 5%」、京东「约返 4%」、拼多多「约返 3%」。首页只列圆标、平台名和返利百分比。比例说明放在各自的教程里 | 打开[淘宝](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-tb)、[京东](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-jd)或[拼多多](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-pdd)查看该平台的参考比例、查询步骤和常见问题。底部进入对应专区或搜索 |
 | 单个平台缺少比例或[全部无比例](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#plain) | 淘宝、京东和拼多多显示「查商品返利」，抖音显示「搜商品」，唯品会显示「逛专题」。不填零、不借用其他平台比例、不改用单品金额 | 教程同步隐藏失效数字，保留该平台能打开的功能。其他平台保持原样 |
-| [五平台预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#five) | 新增抖音「返利 6%」和唯品会「返利 4%」作为排版样例。横滑可看到其余平台，手机画面不叠加预览状态或通用限制语 | 右栏说明模拟范围。[抖音教程](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-douyin)进入搜索，[唯品会教程](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-vip)进入专题。默认三平台不留空位，专题撤下时移除唯品会 |
+| [五平台预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#five) | 新增抖音「约返 6%」和唯品会「约返 4%」作为排版样例。横滑可看到其余平台，手机画面不叠加预览状态或通用限制语 | 右栏说明模拟范围。[抖音教程](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-douyin)进入搜索，[唯品会教程](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/?layout=deck#learn-vip)进入专题。默认三平台不留空位，专题撤下时移除唯品会 |
 {.wide}
 
 这些百分比仅用于设计预览，不代表平台真实政策。商品预估金额按 BR-PRICE-06、07、08 和 BR-CALC-20 取业务报价，订单与收益看板继续读取订单和账本。禁止按展示百分比乘商品价格，也不从单品金额反推平台比例。文案按 BR-TEXT-13 处理。
@@ -140,7 +142,7 @@ flowchart TD
 
 | 运营字段 | 保存、下发和展示约定 |
 | --- | --- |
-| 展示百分比 | 编辑框以百分数录入，画板接受大于 0 且不超过 100 的数值，最多两位小数。此限制只描述预览格式。建议服务端使用整数基点 `reference_rate_bp`，例如录入 5.25，存为 525，显示「返利 5.25%」。清空表示该平台无展示比例 |
+| 展示百分比 | 编辑框以百分数录入，画板接受大于 0 且不超过 100 的数值，最多两位小数。此限制只描述预览格式。建议服务端使用整数基点 `reference_rate_bp`，例如录入 5.25，存为 525，显示「约返 5.25%」。清空表示该平台无展示比例 |
 | 依据与适用范围 | 记录可核验的比例来源、适用条件和说明引用。发布前核对展示值和范围，首页与教程读取同一审核版本。运营不能用此字段改写商品报价、资格、分佣或结算 |
 | 启停和有效期 | 单独配置生效及截止时间、启停和审核版本。停用、过期、缺少依据、数据无效或未通过审核时隐藏该比例。点击进入教程时再次核对，避免继续展示失效缓存。活动卡与平台精选开关不控制此比例 |
 {.wide}
@@ -149,7 +151,7 @@ flowchart TD
 
 ## 反向质疑区 · 如果当前思路错了，最可能在哪翻车？ {#challenge}
 
-- 用户可能把参考百分比当成每件商品的保证值。本轮在平台教程中标明「参考返利」，用户查询具体商品时再看预估金额。正式投放前须核实适用范围，缺少有效依据时撤下数字。
+- 用户可能把参考百分比当成每件商品的保证值。本轮在平台入口使用「约返」，在平台教程中标明「参考返利」，用户查询具体商品时再看预估金额。正式投放前须核实适用范围，缺少有效依据时撤下数字。
 - 推广流程可能抢占自购路径。首屏优先查返利，推广与邀请保留明确入口和退出路径。
 - 看板可能泄露其他用户信息或把预估误当作余额。只看本人有权查看的汇总，分别说明统计口径。
 
