@@ -20,6 +20,7 @@ import argparse
 import csv
 from datetime import date, datetime, timedelta, timezone
 from fnmatch import fnmatchcase
+from functools import lru_cache
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -236,13 +237,29 @@ def sibling(name):
     return main.parent / name
 
 
+def yaml_uncomment(text):
+    """Strip a separated comment, keeping hashes inside the ledger's quoted values."""
+    quote = None
+    escaped = False
+    for i, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif quote and char == quote:
+            quote = None
+        elif quote == '"' and char == "\\":
+            escaped = True
+        elif not quote:
+            if char == "#" and (not i or text[i-1].isspace()):
+                return text[:i].rstrip()
+            if char in "'\"" and (not i or text[i-1] in "[, "):
+                quote = char
+    return text.rstrip()
+
+
 def yaml_scalar(text):
     text = text.strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
         return text[1:-1]
-    comment = re.search(r"\s+#", text)
-    if comment:
-        text = text[: comment.start()].rstrip()
     if re.fullmatch(r"-?\d+", text):
         return int(text)
     return {"null": None, "~": None, "": None, "true": True, "false": False}.get(text, text)
@@ -262,6 +279,7 @@ def ledger_yaml(text):
     for line in text.split("\n"):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
+        line = yaml_uncomment(line)
         top = re.match(r"([A-Za-z_][\w-]*):(?:\s+(.*)|\s*)\Z", line)
         if top:
             key, value = top.group(1), (top.group(2) or "").strip()
@@ -274,11 +292,11 @@ def ledger_yaml(text):
             else:
                 data[key] = yaml_scalar(value)
             continue
-        item = re.match(r"\s+-\s+(.*)\Z", line)
+        item = re.match(r"\s*-(?:\s+(.*))?\Z", line)
         if item and key is not None:
             if not isinstance(data.get(key), list):
                 data[key] = []
-            data[key].append(yaml_scalar(item.group(1)))
+            data[key].append(yaml_scalar(item.group(1) or ""))
     return data
 
 
@@ -382,15 +400,20 @@ class Repo:
         for path, text in sorted(self.files(ref, "ops/tasks").items()):
             if not path.endswith((".yaml", ".yml")):
                 continue
-            data = ledger_yaml(text)
+            try:
+                data = ledger_yaml(text)
+            except (ValueError, TypeError):
+                data = {"deps": None}
             ident = str(data.get("id") or Path(path).stem)
+            deps = data.get("deps", [])
+            valid = isinstance(deps, list) and all(isinstance(d, str) and d.strip() for d in deps)
             entries.append({
                 "id": ident,
                 "title": str(data.get("title") or ""),
                 "type": data.get("type"),
                 "status": str(data.get("status") or "todo"),
                 "pr": data.get("pr") if isinstance(data.get("pr"), int) else None,
-                "deps": [str(dep) for dep in data.get("deps") or []],
+                "deps": deps if valid else [], "deps_valid": valid,
                 "impl": data.get("impl"),
                 "tester": data.get("tester"),
                 "archived": "/archive/" in path,
@@ -626,8 +649,11 @@ LEDGER_STATE_LABEL = {"done": "已合并", "in_progress": "在途", "todo": "待
 def join_ledger(tasks, entries, inflight, merged, warn):
     """Attach ledger entries to the 05 task they were split from and derive each task's state."""
     by_parent = {}
+    parents = {task["id"]: task for task in tasks}
     orphans = []
     for entry in entries:
+        if not entry.get("deps_valid", True):
+            warn(f"{entry['path']} 依赖格式不正确，deps 应是任务编号列表，暂停推荐开工")
         match = LEDGER_ID.match(entry["id"])
         parent = match.group(1) if match else None
         running = inflight.get(entry["id"])
@@ -639,7 +665,10 @@ def join_ledger(tasks, entries, inflight, merged, warn):
                 "state_label": "已合并（台账还没改成 done）" if stale else LEDGER_STATE_LABEL[state]}
         if stale:
             item["pr"] = merged[entry["id"]]
-        if parent and any(task["id"] == parent for task in tasks):
+        if parent in parents:
+            if parents[parent]["plan_state"] == "void" and state in ("todo", "in_progress"):
+                warn(f"{parent} 已作废，子任务 {entry['id']} 仍在活动，核实台账前暂停推荐开工")
+                item["parent_void"] = True
             by_parent.setdefault(parent, []).append(item)
         else:
             orphans.append(item)
@@ -697,15 +726,31 @@ def read_json(path):
     return data if isinstance(data, dict) else {}
 
 
-def expired(stamp, now, grace=timedelta(0)):
-    """Whether an ISO timestamp plus a grace period lies in the past; unreadable ones do not count."""
+def expiry_time(stamp, grace=timedelta(0)):
+    """UTC timestamps without an offset are used in older run directories."""
     try:
         moment = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
         if moment.tzinfo is None:
             moment = moment.replace(tzinfo=timezone.utc)
-        return moment + grace < now
+        return moment + grace
     except (ValueError, TypeError, OverflowError):
-        return False
+        return None
+
+
+def expired(stamp, now, grace=timedelta(0)):
+    end = expiry_time(stamp, grace)
+    return end is not None and end < now
+
+
+@lru_cache(maxsize=4096)
+def lease_deadline(path, mtime_ns, size):
+    """File metadata is part of the key. Polls re-use parsed deadlines for unchanged files."""
+    data = read_json(path)
+    if path.name == "holder.json" and path.parent.parent.name == "claims":
+        return expiry_time(data.get("heartbeat_at"), LEASE)
+    if data.get("state", "ready") != "ready":
+        return expiry_time(data.get("lease_until"))
+    return None
 
 
 def inflight_files(runs):
@@ -730,6 +775,7 @@ def read_inflight(runs):
         state = str(data.get("state") or "ready")
         if state != "ready":
             running[path.stem] = {"step": STEP_LABEL.get(state, state), "session": data.get("owner_session"),
+                                  "lease_until": data.get("lease_until"),
                                   "expired": expired(data.get("lease_until"), now)}
     claims = runs / "claims"
     for claim in sorted(claims.iterdir()) if claims.is_dir() else []:
@@ -737,23 +783,53 @@ def read_inflight(runs):
             continue
         holder = read_json(claim / "holder.json")
         entry = running.setdefault(claim.name, {"step": "已认领", "session": None, "expired": False})
-        entry["session"] = holder.get("session") or entry["session"]
-        entry["expired"] = entry["expired"] or expired(holder.get("heartbeat_at"), now, LEASE)
+        session = holder.get("session")
+        other = session and entry["session"] and session != entry["session"]
+        beat = holder.get("heartbeat_at")
+        if other:
+            # Transfer ownership only if the new claim demonstrably follows the old
+            # lease. Never tell someone to take over an unresolved handoff.
+            prior = expiry_time(entry.get("lease_until"))
+            acquired = expiry_time(holder.get("acquired_at"))
+            heartbeat = expiry_time(beat)
+            if not (prior and acquired and heartbeat and prior <= acquired <= heartbeat <= now):
+                running[claim.name] = {"step": "会话交接待核实", "session": None, "expired": False}
+                continue
+            entry["step"] = "已认领（会话交接，步骤待核实）"
+            entry["expired"] = expired(beat, now, LEASE)
+            entry.pop("lease_until", None)
+        elif expiry_time(beat) is not None:
+            entry["expired"] = expired(beat, now, LEASE)
+        entry.update(session=session or entry["session"], acquired_at=holder.get("acquired_at"), heartbeat_at=beat)
     for entry in running.values():
         if entry["expired"]:
             entry["step"] += "（认领已过期，其他会话可接手）"
     return running
 
 
+TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
+PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*\Z")
+CONVENTIONAL = re.compile(r"^[a-z]+(?:\([^)]*\))?[:：]\s*")        # "feat(agent): ", "fix: "
+LEDGER_UPKEEP = re.compile(r"(?:chore\(ops\)|ops\(tasks\))")       # ledger bookkeeping, not work on a task
+
+
+def commit_task(title: str) -> str:
+    """The ledger task a commit title names up front: 'B2-19c：…' or 'feat(agent): B3-03t …'; '' for bookkeeping."""
+    if LEDGER_UPKEEP.match(title):
+        return ""
+    match = TASK_TITLE.match(CONVENTIONAL.sub("", title, count=1))
+    return match.group(1) if match else ""
+
+
 def merged_titles(code, ref):
-    """Task ids named at the start of a commit title on main: merged, whatever the ledger says."""
+    """Reconcile delayed ledger updates using the same convention as the recent-merge list."""
     log = git_text(code.path, "log", "--format=%s", ref, "--") or ""
     merged = {}
-    for title in log.split("\n"):
-        match = re.match(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*)[：:\s]", title)
-        if match:
-            number = re.search(r"\(#(\d+)\)\s*\Z", title)
-            merged.setdefault(match.group(1), int(number.group(1)) if number else None)
+    for title in log.splitlines():
+        ident = commit_task(title)
+        if ident:
+            number = PR_SUFFIX.search(title)
+            merged.setdefault(ident, int(number.group(1)) if number else None)
     return merged
 
 
@@ -1433,7 +1509,7 @@ def build(board, version, plan_ref):
                 warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
         else:
             ledger["available"] = False
-    inflight = read("运行目录", {}, read_inflight, board.runs)
+    inflight = board.inflight = read("运行目录", {}, read_inflight, board.runs)
     orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], inflight, merged, warn)
     for task in tasks:
         task["stages"] = stage_of.get(task["id"], [])
@@ -1670,17 +1746,20 @@ class Board:
         if self.version_value and now - self.version_at < 1.0:
             return self.version_value
         digest = hashlib.sha1()
+        clock = datetime.now(timezone.utc)
         for path in self.watched():
             try:
                 stat = path.stat()
+                if path.suffix == ".json" and path.is_relative_to(self.runs):
+                    deadline = lease_deadline(path, stat.st_mtime_ns, stat.st_size)
+                    if deadline and deadline < clock:
+                        digest.update(b"expired:")
                 digest.update(f"{path}:{stat.st_mtime_ns}:{stat.st_size}\n".encode("utf-8"))
             except OSError:
                 digest.update(f"{path}:missing\n".encode("utf-8"))
         ref = self.code.ref() if self.code.available else None
-        clock = datetime.now(timezone.utc)
-        stale = [expired(read_json(path).get("heartbeat_at"), clock, LEASE) for path in self.runs.glob("claims/*/holder.json")]
         local = (git_text(ROOT, "rev-parse", "HEAD"), git_text(ROOT, "status", "--porcelain", "--", "规划", "design/README.md")) if self.local else None
-        digest.update(repr((ref, self.planning_ref(), self.plan.fetch_error, self.code.fetch_error, stale, local,
+        digest.update(repr((ref, self.planning_ref(), self.plan.fetch_error, self.code.fetch_error, local,
                             datetime.now(TZ).date().isoformat())).encode("utf-8"))
         self.version_value, self.version_at = digest.hexdigest()[:16], now
         return self.version_value

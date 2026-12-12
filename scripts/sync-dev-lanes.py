@@ -57,21 +57,9 @@ DOC_ROWS = 30            # findings of the hand-written page check shown on the 
 STAMP_PREFIX = "> 生成于 "   # only clock values on this line are ignored
 
 ACTIVE = ("open", "in_progress", "blocked")
-TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
-PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*\Z")
-CONVENTIONAL = re.compile(r"^[a-z]+(?:\([^)]*\))?[:：]\s*")        # "feat(agent): ", "fix: "
-LEDGER_UPKEEP = re.compile(r"(?:chore\(ops\)|ops\(tasks\))")       # ledger bookkeeping, not work on a task
 PULL_ADVICE = "git pull --no-rebase origin main"                    # merges remote main and moves origin/main with it
 PR_LIMIT = 60
 PR_MAX_AGE = 900          # seconds an open-PR list may be shown without a fresh answer from gh
-
-
-def commit_task(title: str) -> str:
-    """The ledger task a commit title names up front: 'B2-19c：…' or 'feat(agent): B3-03t …'; '' for bookkeeping."""
-    if LEDGER_UPKEEP.match(title):
-        return ""
-    match = TASK_TITLE.match(CONVENTIONAL.sub("", title, count=1))
-    return match.group(1) if match else ""
 
 
 def load_script(name: str, filename: str):
@@ -89,6 +77,10 @@ def load_script(name: str, filename: str):
         sys.modules.pop(name, None)
         raise
     return module
+
+
+def commit_task(title: str) -> str:
+    return load_script("kanban", "kanban.py").commit_task(title)
 
 
 # ---------------------------------------------------------------- markdown helpers
@@ -480,12 +472,6 @@ def tidy_session(name: object) -> str:
     return re.sub("-?" + re.escape(host), "", text, flags=re.I) if host else text
 
 
-def claim_times(kb, runs: Path, ident: str) -> Tuple[str, str]:
-    holder = kb.read_json(runs / "claims" / ident / "holder.json")
-    return (iso_stamp(holder["acquired_at"]) if holder.get("acquired_at") else "—",
-            iso_stamp(holder["heartbeat_at"]) if holder.get("heartbeat_at") else "—")
-
-
 def site_urls(sync_options: object = None) -> Dict[str, str]:
     """Repository path -> docs-site URL for every mirrored page; empty when the sync script cannot say.
 
@@ -566,23 +552,24 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
     base = baseline(kb, kb.ROOT, plan_remote)
 
     # ---- ledger entries, by the line of the 05 task they were split from
-    inflight = kb.read_inflight(board.runs) if board.runs.is_dir() else {}
+    inflight = getattr(board, "inflight", {})
     subs = []
     for task in data["tasks"]:
         for entry in task["ledger"]:
             subs.append({**entry, "line": task["line"], "parent": task["id"]})
     # A dependency may be an entry no 05 task claims (an orphan); the whole ledger decides, not only the joined part.
-    done_ids = ({entry["id"] for entry in data["ledger"]["entries"] if entry["status"] == "done"}
-                | {entry["id"] for entry in subs if entry["state"] == "done"})
-    known_ids = {entry["id"] for entry in data["ledger"]["entries"]} | {entry["id"] for entry in subs}
-    void_ids = ({entry["id"] for entry in data["ledger"]["entries"] if entry["status"] == "void"}
-                | {entry["id"] for entry in subs if entry["state"] == "void"}) - done_ids
+    orphans = data["ledger"].get("orphans", [])
+    effective = {row["id"]: row["status"] for row in data["ledger"]["entries"]}
+    effective.update((row["id"], row["state"]) for row in [*subs, *orphans])
+    done_ids = {key for key, state in effective.items() if state == "done"}
+    void_ids = {key for key, state in effective.items() if state == "void"}
+    known_ids = effective.keys()
 
     code_ref = board.code.ref() if board.code.available else None
     log = code_log(kb, board.code, code_ref[1]) if code_ref and code_ref[0] != "HEAD" else []
     last_merge: Dict[str, int] = {}
     for _, when, title in log:
-        task = commit_task(title)
+        task = kb.commit_task(title)
         if task:
             line = task.split("-")[0]
             last_merge[line] = max(last_merge.get(line, 0), when)
@@ -603,12 +590,13 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         })
 
     running = []
-    for entry in subs:
+    for entry in [*subs, *orphans]:
         if entry["state"] != "in_progress":
             continue
         claim = inflight.get(entry["id"], {})
-        acquired, heartbeat = claim_times(kb, board.runs, entry["id"])
-        running.append({"id": entry["id"], "line": entry["line"], "title": entry["title"], "step": entry.get("step") or "—",
+        acquired = iso_stamp(claim["acquired_at"]) if claim.get("acquired_at") else "—"
+        heartbeat = iso_stamp(claim["heartbeat_at"]) if claim.get("heartbeat_at") else "—"
+        running.append({"id": entry["id"], "line": entry.get("line", "未归组"), "title": entry["title"], "step": entry.get("step") or "—",
                         "session": tidy_session(claim.get("session")) or None, "expired": bool(claim.get("expired")),
                         "acquired": acquired, "heartbeat": heartbeat})
     todo = []
@@ -616,8 +604,10 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         if entry["state"] != "todo":
             continue
         deps = [{"id": dep, "done": dep in done_ids, "void": dep in void_ids, "known": dep in known_ids} for dep in entry["deps"]]
+        hold = ("父任务已作废，待核实" if entry.get("parent_void") else
+                "依赖格式有误，待核实" if not entry.get("deps_valid", True) else "")
         todo.append({"id": entry["id"], "line": entry["line"], "title": entry["title"], "type": entry.get("type") or "—",
-                     "deps": deps, "ready": all(dep["done"] for dep in deps),
+                     "deps": deps, "hold": hold, "ready": not hold and all(dep["done"] for dep in deps),
                      # a dependency that was cancelled, or that the ledger does not have, will never be merged
                      "stuck": any(not dep["done"] and (dep["void"] or not dep["known"]) for dep in deps)})
 
@@ -625,11 +615,11 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
     recent_all = [row for row in log if row[1] >= cutoff]
     recent = []
     for sha, when, title in recent_all:
-        if LEDGER_UPKEEP.match(title):
+        if kb.LEDGER_UPKEEP.match(title):
             continue
-        number = PR_SUFFIX.search(title)
-        recent.append({"sha": sha, "when": when, "task": commit_task(title),
-                       "title": PR_SUFFIX.sub("", title).strip(), "pr": int(number.group(1)) if number else None})
+        number = kb.PR_SUFFIX.search(title)
+        recent.append({"sha": sha, "when": when, "task": kb.commit_task(title),
+                       "title": kb.PR_SUFFIX.sub("", title).strip(), "pr": int(number.group(1)) if number else None})
 
     # ---- latest decisions: change records on the planning repository's remote main
     urls = site_urls(sync_options)
@@ -700,7 +690,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
         "baseline": base, "freeze": freeze, "orch_lanes": orch_rows, "notices": notices[-NOTICE_ROWS:][::-1],
         "code_prs": open_prs(code_web, fetch, now), "plan_prs": open_prs(web, fetch, now), "docs": doc_health(code_path),
-        "lines": lines, "running": running, "todo": todo,
+        "lines": lines, "running": running, "todo": todo, "orphans": orphans,
         "recent": recent, "recent_chores": len(recent_all) - len(recent),
         "decisions": decisions, "decision_urls": urls, "owner_items": owner_items,
         "operations": metrics.get("operations"), "acceptance": metrics.get("acceptance"),
@@ -987,6 +977,12 @@ def render(data: Dict[str, object]) -> str:
         now["lines"] = "未核实代码仓库主干，合并进度未知。[基线](#baseline)"
         lines_part = ["## 各线进度 {#lines}", "", now["lines"], ""]
 
+    if data.get("orphans"):
+        unmatched = [[free_cell(row["id"]), free_cell(row["title"], 70), free_cell(row["state_label"])]
+                     for row in data["orphans"]]
+        lines_part += ["未归组的台账任务不计入各线进度，核对 05 的父项后再派工。", "",
+                       *table(["未归组任务", "标题", "有效状态"], unmatched), ""]
+
     # ---- todo: what somebody can act on is shown, what waits for another task is folded
     todo_part = ["## 台账里待开工的任务 {#todo}", ""]
     if data["todo"]:
@@ -997,7 +993,9 @@ def render(data: Dict[str, object]) -> str:
                 + ("（已作废）" if dep.get("void") else "" if dep.get("known", True) else "（台账里没有）")
                 for dep in item["deps"]) or "—"
             row = [task_cell(item["id"], item["line"]), free_cell(item["type"]), free_cell(item["title"], 70), deps]
-            if item["ready"] or item.get("stuck"):
+            if item.get("hold"):
+                act.append(row + [item["hold"]])
+            elif item["ready"] or item.get("stuck"):
                 act.append(row + ["可开工" if item["ready"] else "**卡住，要改依赖**"])
             else:
                 wait.append(row)                            # the folded block's title says what they all wait for
