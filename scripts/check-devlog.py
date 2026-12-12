@@ -287,14 +287,16 @@ class Page:
     unreadable: bool = False
     faults: List[Tuple[int, str]] = field(default_factory=list)     # what Hugo would refuse in the front matter
     cautions: List[Tuple[int, str]] = field(default_factory=list)   # what it builds but likely misreads
-    key_lines: Dict[str, int] = field(default_factory=dict)         # the line of each top-level key, by its lower-case name (and "cascade date")
+    key_lines: Dict[str, int] = field(default_factory=dict)         # top-level keys by lower-case name
+    cascade: Dict[str, str] = field(default_factory=dict)           # unconditional publication defaults on this page
+    read_error: str = ""
 
     @property
     def draft(self) -> bool:
         """draft as Hugo reads it: true, True, TRUE, t, T or a non-zero number; anything else ("tRUE", "yes",
         "1e3") is false. A number in quotes other than '1' is false to Hugo too; the lint cannot tell it from one
         without quotes, and kind_caution reports both."""
-        value = self.front.get("draft", "")
+        value = self.front.get("draft", self.cascade.get("draft", ""))
         number = DRAFT_NUMBER.fullmatch(value)
         return value in DRAFT_TRUE or bool(number) and any(
             part and re.search(r"[1-9a-fA-F]" if position == 0 else r"[1-9]|inf|Inf|INF", part)
@@ -653,7 +655,8 @@ def unquote_key(key: str) -> str:
 
 
 def read_front_matter(lines: List[str], end: Optional[int],
-                      where: Optional[Dict[str, int]] = None) -> Tuple[Dict[str, str], List[Tuple[int, str]], List[Tuple[int, str]]]:
+                      where: Optional[Dict[str, int]] = None,
+                      cascade: Optional[Dict[str, str]] = None) -> Tuple[Dict[str, str], List[Tuple[int, str]], List[Tuple[int, str]]]:
     """The top-level keys, what Hugo would refuse (faults) and what it would misread (cautions), each as (line, message).
     `where`, when given, is filled with the line each top-level key stands on, by its lower-case name.
 
@@ -678,12 +681,15 @@ def read_front_matter(lines: List[str], end: Optional[int],
     faults: List[Tuple[int, str]] = []
     cautions: List[Tuple[int, str]] = []
     stack: List[Tuple[int, str, int, str]] = []     # open nodes above this line: (column, "key" | "item", line number, key)
-    seen: Dict[int, Dict[str, int]] = {}            # keys of each mapping, by the line that opened it (0: the top level)
+    # In "- params:" a list entry and a nested mapping begin on the same line.
+    seen: Dict[Tuple[int, str, int], Dict[str, int]] = {}
     folded: Dict[str, Tuple[str, int]] = {}         # top-level keys by their lower-case name: (as first written, line)
     awaiting = False            # the last top-level key has no value on its own line, so a list may follow at column 0
     opened = 0                  # line number of the key or dash just above whose value starts on the next line
     question = False            # the line just reported was "? key": the ": value" line after it is part of the same slip
     anchors: Dict[str, Optional[str]] = {}          # &name -> the value it marks (None: not a value on its own line)
+    defaults: Dict[int, Dict[str, str]] = {}   # cascade mapping (or list entry) -> its defaults
+    targeted: Set[int] = set()
     index = top + 1
     while index < end:
         line, number = lines[index], index + 1
@@ -734,7 +740,7 @@ def read_front_matter(lines: List[str], end: Optional[int],
         pair = KEY.match(content)
         if pair:
             key, raw = unquote_key(pair.group("key")), (pair.group("value") or "").strip()
-            mapping = seen.setdefault(stack[-1][2] if stack else 0, {})
+            mapping = seen.setdefault(stack[-1][:3] if stack else (0, "root", 0), {})
             if key in mapping:
                 faults.append((number, f"键 {key} 写了两次（第 {mapping[key]} 行已有）"))
             elif not stack and key.lower() in folded:
@@ -745,6 +751,17 @@ def read_front_matter(lines: List[str], end: Optional[int],
             if not stack:
                 folded.setdefault(key.lower(), (key, number))
             found, after, nested, value = value_faults(lines, index, end, raw, column, False, not line[0].isspace())
+            if nested:
+                # A scalar can start on the following indented line, with blank lines or comments in between.
+                start = after
+                while start < end and (not lines[start].strip() or lines[start].lstrip().startswith("#")):
+                    start += 1
+                if start < end and indent_of(lines[start]) > column:
+                    continuation = lines[start].strip()
+                    if not KEY.match(continuation) and not re.match(r"-(?:\s|\Z)", continuation):
+                        found, after, nested, value = value_faults(lines, start, end, continuation, column, False, False)
+                        if continuation.startswith("&"):
+                            raw = continuation          # the anchor can accompany the scalar on either line
             anchor = re.match(r"&([^\s,\[\]{}]+)", raw)
             if anchor:
                 anchors[anchor.group(1)] = None if nested or found else value
@@ -759,9 +776,15 @@ def read_front_matter(lines: List[str], end: Optional[int],
             under_cascade = bool(stack) and stack[0][:2] == (0, "key") and stack[0][3].lower() == "cascade" \
                 and path in ([], ["item"], ["params"], ["item", "params"])
             fault = date_fault(key, value) if not found and (top or under_cascade) else None
-            if under_cascade and where is not None and (key.lower() == "date" or key.lower() in PUBLISH_KEYS and value not in NULLS):
-                # Hugo dates the page itself from it as well: a "date" key even when empty, a publish date when set
-                where.setdefault("cascade date", number)
+            if under_cascade:
+                group = stack[1][2] if path and path[0] == "item" else stack[0][2]
+                if key.lower() in ("target", "_target") and "params" not in path:
+                    targeted.add(group)
+                elif key.lower() in DATE_KEYS or key.lower() == "draft":
+                    # Within one cascade entry params wins regardless of declaration order.
+                    entry = defaults.setdefault(group, {})
+                    if "params" in path or key.lower() not in entry:
+                        entry[key.lower()] = value
             faults += found + ([(number, fault)] if fault else [])
             if top:
                 front[key.lower()] = value
@@ -790,6 +813,12 @@ def read_front_matter(lines: List[str], end: Optional[int],
             index, opened = after, 0
             continue
         index, opened = index + 1, 0
+    if cascade is not None:
+        # A target may come after the dates. Resolve the first matching default only at the end.
+        for group, values in defaults.items():
+            if group not in targeted:
+                for key, value in values.items():
+                    cascade.setdefault(key, value)
     return front, faults, cautions
 
 
@@ -806,8 +835,9 @@ def parse_page(rel: str, text: str) -> Page:
     # Without the closing line nothing below can be told apart from the body, so no key is read:
     # the page then fails on the missing block and on the missing title, not on body text.
     where: Dict[str, int] = {}
-    front, faults, cautions = read_front_matter(lines, end, where)
-    return Page(rel, text, front, body_start, lines, faults=faults, cautions=cautions, key_lines=where)
+    cascade: Dict[str, str] = {}
+    front, faults, cautions = read_front_matter(lines, end, where, cascade)
+    return Page(rel, text, front, body_start, lines, faults=faults, cautions=cautions, key_lines=where, cascade=cascade)
 
 
 def page_url(rel: str) -> str:
@@ -933,23 +963,33 @@ def site_key(target: str) -> str:
 
 
 def load_pages(content: Path = CONTENT) -> List[Page]:
-    """Every hand-written page. A file that vanished meanwhile is skipped; one that is not UTF-8 is kept
-    and flagged, so a single bad file cannot switch the whole check off."""
+    """Report I/O failures without exposing local paths or abandoning the remaining pages."""
     files: List[Path] = []
+    pages = []
+
+    def failed(path: Path, error: OSError) -> None:
+        if not isinstance(error, FileNotFoundError):
+            pages.append(Page(path.relative_to(content).as_posix(), "", {}, 1, [], read_error=type(error).__name__))
+
     for entry in HANDWRITTEN:
         target = content / entry
-        if target.is_dir():
-            files += sorted(target.rglob("*.md"))
-        elif target.is_file():
+        if entry.endswith(".md"):
             files.append(target)
-    pages = []
-    for path in files:
+            continue
+        # Path.rglob silently ignores unreadable directories on some Python versions.
+        def scan_error(error: OSError) -> None:
+            failed(Path(error.filename) if error.filename else target, error)
+
+        for root, _, names in os.walk(target, onerror=scan_error):
+            files.extend(Path(root) / name for name in names if name.endswith(".md") and not name.startswith(".tmp-"))
+    for path in sorted(files):
         rel = path.relative_to(content).as_posix()
         if rel in GENERATED_PAGES:
             continue
         try:
             raw = path.read_bytes()
-        except OSError:
+        except OSError as error:
+            failed(path, error)
             continue
         try:
             pages.append(parse_page(rel, raw.decode("utf-8")))
@@ -1074,6 +1114,31 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
 
 # ---------------------------------------------------------------- checks
 
+def publication_window(page: Page) -> Tuple[str, Optional[datetime], str, Optional[datetime]]:
+    """Hugo resolves local cascade defaults before choosing the publication and expiry keys."""
+    fields = {**page.cascade, **page.front}
+
+    def first(keys):
+        return next(((key, site_moment(fields[key])) for key in keys if fields.get(key) not in NULLS | {None}),
+                    ("", None))
+
+    key, start = first(PUBLISH_KEYS)
+    if not key and "date" not in fields and not FLOW_CASCADE_DATE.match(page.front.get("cascade", "")):
+        # An explicitly empty date suppresses Hugo's fallback to lastmod or modified.
+        key, start = first(PUBLISH_FALLBACK)
+    end_key, end = first(EXPIRY_KEYS)
+    return key, start, end_key, end
+
+
+def published(page: Page, facts: Facts, preview: bool) -> bool:
+    """The overview must label excluded pages without offering a link to them."""
+    if page.read_error or (page.draft and not preview):
+        return False
+    _, start, _, end = publication_window(page)
+    now = facts.now or datetime.combine(facts.today, datetime.min.time(), tzinfo=SITE_ZONE)
+    return (start is None or start <= now) and (end is None or now < end)
+
+
 def check_front_matter(page: Page, today: Optional[date] = None, now: Optional[datetime] = None) -> List[Finding]:
     found = []
     if page.unreadable:
@@ -1103,14 +1168,7 @@ def check_front_matter(page: Page, today: Optional[date] = None, now: Optional[d
         # second when the moment of the run is known: a time later today is not built until then. Without it,
         # by the day. An expiry date is judged by the day: one of today is not let through, the page is off the
         # site from midnight, or from the time written.
-        key, moment = next(((key, site_moment(page.front[key])) for key in PUBLISH_KEYS
-                            if page.front.get(key) not in NULLS | {None}), ("", None))
-        if not key and "date" not in page.front and "cascade date" not in page.key_lines and not FLOW_CASCADE_DATE.match(page.front.get("cascade", "")):
-            # With none of them set, Hugo takes the date from lastmod, then modified, and publishes on it; a
-            # "date:" key left empty stops that, and so does a date in the page's own cascade (a cascade in braces
-            # is not read: one that names a date key is taken to set it).
-            key, moment = next(((key, site_moment(page.front[key])) for key in PUBLISH_FALLBACK
-                                if page.front.get(key) not in NULLS | {None}), ("", None))
+        key, moment, expiry_key, expiry = publication_window(page)
         if moment and moment.date() > today:
             found.append(Finding("ERROR", "front-matter", page.rel, 1,
                                  f"{key} 是 {moment.date().isoformat()}，今天才 {today.isoformat()}：Hugo 不构建发布日期还没到的页面，"
@@ -1119,8 +1177,7 @@ def check_front_matter(page: Page, today: Optional[date] = None, now: Optional[d
             found.append(Finding("ERROR", "front-matter", page.rel, 1,
                                  f"{key} 是本站时间 {moment:%Y-%m-%d %H:%M:%S}，现在才 {now:%Y-%m-%d %H:%M:%S}：Hugo 不构建发布时间还没到的页面，"
                                  "到那个时间以前这一页都不在站点里（时间写成实际写下的那一刻，或者只写日期）"))
-        key, day = next(((key, site_day(page.front[key])) for key in EXPIRY_KEYS if page.front.get(key) not in NULLS | {None}),
-                        ("", None))
+        key, day = expiry_key, expiry.date() if expiry else None
         if day and day <= today:
             found.append(Finding("ERROR", "front-matter", page.rel, 1,
                                  f"{key} 是 {day.isoformat()}，" + ("已经过了" if day < today else "今天到期")
@@ -2122,6 +2179,10 @@ def run(pages: Optional[List[Page]] = None, facts: Optional[Facts] = None) -> Li
     )
     found: List[Finding] = []
     for page in pages:
+        if page.read_error:
+            found.append(Finding("ERROR", "read", page.rel, 1,
+                                 f"无法读取文件或目录（{page.read_error}），此处未完成检查"))
+            continue
         for check, arguments in ((check_front_matter, (facts.today, facts.now)), (check_status, (site.urls, facts)),
                                  (check_required, ()), (check_pending_prs, (facts,)), (check_commits, (facts,)),
                                  (check_draft_age, (facts,)), (check_links, (site,)), (check_fields, ()),

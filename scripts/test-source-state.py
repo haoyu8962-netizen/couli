@@ -241,6 +241,29 @@ class SourceState(unittest.TestCase):
                 self.assertTrue(issues)
                 self.assertTrue(all(bool(row["url"]) == preview for row in issues))
 
+    def test_overview_keeps_unpublished_paths_but_omits_dead_links(self):
+        lint = lanes.load_script("check_devlog", "check-devlog.py")
+        rows = {"future": "publishDate:\n  2099-01-01", "past": "expiryDate:\n  2000-01-01",
+                "cascade": "cascade:\n  date: 2099-01-01", "draft": "draft:\n  true",
+                "cascadedraft": "cascade:\n  draft: true", "published": "draft:\n  false",
+                "alias": "date: 2026-11-05\nlastmod:\n  &d 2099-01-01\npublishDate: *d",
+                "override": "cascade:\n  params:\n    publishDate: 2099-01-01\n  publishDate: 2026-01-01",
+                "overridehidden": "cascade:\n  params:\n    draft: true\n  draft: false",
+                "overridevisible": "cascade:\n- params:\n    date: 2000-01-01\n  date: 2099-01-01"}
+        pages = [lint.parse_page(f"devlog/20261105-{name}.md", f"---\ntitle: {name}\n{front}\n---\n")
+                 for name, front in rows.items()]
+        with mock.patch.object(lint, "load_pages", return_value=pages), \
+                mock.patch.object(lint, "gather_facts", return_value=lint.Facts()):
+            for preview in (False, True):
+                docs = lanes.doc_health(sync_options=sync.SyncOptions(lanes=preview))
+                self.assertIsNone(docs["error"])
+                visible = {row["title"] for row in docs["dated"] if row["url"]}
+                expected = {"published", "overridevisible"}
+                if preview:
+                    expected.update(("draft", "cascadedraft", "overridehidden"))
+                self.assertEqual(visible, expected)
+                self.assertFalse(any(row["url"] and "future" in row["url"] for row in docs["findings"]))
+
     def test_lint_uses_selected_engineering_repository(self):
         lint = lanes.load_script("check_devlog", "check-devlog.py")
         with mock.patch.object(lint, "gather_facts", side_effect=ValueError("stop here")) as facts:

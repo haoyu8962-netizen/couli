@@ -612,6 +612,47 @@ class RunTests(unittest.TestCase):
         dated = GOOD_REPORT + "\n依据见 [变更记录](/decisions/changes/2026-12/20261210-x/)。\n"
         self.assertEqual(checks(self.run_pages(page("devlog/reports/20261202-x.md", dated), known_urls=urls, windowed=windowed), "link"), [])
 
+    def test_only_disappeared_pages_are_silently_skipped(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "context").mkdir()
+            for name in ("gone", "denied", "io", "still-checked"):
+                (root / "context" / (name + ".md")).write_text("---\ndescription: d\n---\n")
+            read = Path.read_bytes
+
+            def fault(path):
+                problem = {"gone": FileNotFoundError, "denied": PermissionError, "io": OSError}.get(path.stem)
+                if problem:
+                    raise problem("do not copy absolute paths from exceptions")
+                return read(path)
+
+            with mock.patch.object(Path, "read_bytes", fault):
+                pages = lint.load_pages(root)
+            found = self.run_pages(*pages)
+            errors = [(f.path, f.check) for f in found if f.level == "ERROR"]
+            self.assertEqual(errors, [("context/denied.md", "read"), ("context/io.md", "read"),
+                                      ("context/still-checked.md", "front-matter")])
+            self.assertNotIn("absolute paths", str(found))
+
+    def test_a_failed_directory_scan_is_also_an_error(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "context/sub").mkdir(parents=True)
+            scan = lint.os.scandir
+
+            def restricted(path):
+                if Path(path).name == "sub":
+                    raise PermissionError(13, "not readable", str(path))
+                return scan(path)
+
+            with mock.patch.object(lint.os, "scandir", restricted):
+                found = self.run_pages(*lint.load_pages(root))
+            self.assertEqual([(f.path, f.level, f.check) for f in found], [("context/sub", "ERROR", "read")])
+
     def test_one_bad_file_does_not_switch_the_check_off(self) -> None:
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -1558,6 +1599,66 @@ class FrontMatterReadingTests(unittest.TestCase):
                                 ("1_0", (True, True)), ("0b1", (True, True)), ("1e3", (False, True)), ("0.0", (False, True)),
                                 ("0x0", (False, True)), ("-.0", (False, True))):
             self.assertEqual(read(value), expected, value)
+
+    def test_continuation_values_have_the_same_meaning_as_inline_scalars(self):
+        for name, value in (("publishDate", "2027-01-01"), ("expiryDate", "2026-01-01"),
+                            ("lastmod", "2027-01-01"), ("date", "not-a-date"),
+                            ("published", "'2027-01-01'"), ("draft", "true"), ("draft", "false"),
+                            ("draft", "yes"), ("weight", "wrong"), ("description", "'literal: text'")):
+            with self.subTest(name=name, value=value):
+                base = "---\ntitle: t\n"
+                a = page("context/x.md", base + f"{name}: {value}\n---\n")
+                b = page("context/x.md", base + f"{name}:  # field\n\n  # comment\n  {value}\n---\n")
+                self.assertEqual(a.front, b.front)
+                self.assertEqual(a.draft, b.draft)
+                diagnostics = lambda p: [(f.level, f.message) for f in self.run_pages(p)]
+                self.assertEqual(diagnostics(a), diagnostics(b))
+        parsed = page("context/x.md", "---\ntitle: t\ndraft:\n  true\nparams:\n  date: 2027-01-01\n---\n")
+        self.assertTrue(parsed.draft)
+        self.assertNotIn("date", parsed.front)
+
+    def test_aliases_of_anchored_continuation_values(self):
+        for placement in (" &d 2027-01-01", "\n  &d 2027-01-01", " # fallback\n\n  &d '2027-01-01'",
+                          " &d\n  2027-01-01"):
+            with self.subTest(placement=placement):
+                front = "date: 2026-11-05\nlastmod:" + placement + "\npublishDate: *d\n"
+                self.assertEqual(self.errors(front), self.errors("publishDate: 2027-01-01\n"))
+                parsed = page("context/a.md", "---\ntitle: a\n" + front + "---\n")
+                self.assertFalse(lint.published(parsed, facts(), preview=False))
+
+    def test_cascade_params_override_siblings_in_either_order(self):
+        for key, specific, direct in (("draft", "true", "false"), ("date", "2026-01-01", "2027-01-01"),
+                                      ("publishDate", "2027-01-01", "2026-11-05"),
+                                      ("expiryDate", "2026-12-01", "2027-12-31")):
+            params = f"params:\n    {key}: {specific}"
+            sibling = f"{key}: {direct}"
+            for first, last in ((params, sibling), (sibling, params)):
+                for marker in ("  ", "- "):
+                    raw = f"cascade:\n{marker}{first}\n  {last}\n"
+                    with self.subTest(raw=raw):
+                        parsed = page("context/a.md", "---\ntitle: a\n" + raw + "---\n")
+                        self.assertEqual(parsed.faults, [])
+                        self.assertEqual(parsed.cascade, {key.lower(): specific})
+                        self.assertEqual(lint.published(parsed, facts(), False), key == "date")
+                        self.assertEqual(lint.published(parsed, facts(), True), key in ("date", "draft"))
+        # First matching cascade still wins over later ones. Page-local values override both.
+        many = "cascade:\n- draft: true\n- params:\n    draft: false\n"
+        self.assertTrue(page("x.md", "---\n" + many + "---").draft)
+        self.assertFalse(page("x.md", "---\n" + many + "draft: false\n---").draft)
+
+    def test_unconditional_local_cascade_contributes_actual_dates(self):
+        for body in ("  date: 2027-01-01", "  date:\n    2027-01-01", "  - date: 2027-01-01",
+                     "  params:\n    Date: 2027-01-01", "  - params:\n      date: 2027-01-01"):
+            with self.subTest(body=body):
+                options = "cascade:\n" + body + "\n"
+                self.assertEqual(self.errors(options), ["date 是 2027-01-01，今天才 2026-12-10"])
+                self.assertEqual(self.errors(options, today=date(2027, 1, 1)), [])
+                self.assertEqual(self.errors(options + "date: 2026-10-01\n"), [])
+                self.assertEqual(self.errors("publishDate: 2026-11-01\n" + options), [])
+        self.assertTrue(self.errors("date: 2026-01-01\ncascade:\n  publishDate: 2027-01-01\n"))
+        self.assertTrue(self.errors("cascade:\n  expiryDate: 2026-02-01\n"))
+        self.assertEqual(self.errors("cascade:\n  date: 2027-01-01\n  target:\n    path: /other/**\n"), [])
+        self.assertEqual(self.errors("cascade:\n  - date: 2026-01-01\n  - date: 2027-01-01\n"), [])
 
     def test_dates_under_cascade_are_checked_in_any_case(self) -> None:
         # Hugo 0.171 stops on each, and reads "Cascade:" and "Params:" as cascade and params

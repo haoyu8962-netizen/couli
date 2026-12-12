@@ -504,14 +504,15 @@ def doc_health(code_repo: Optional[str] = None, sync_options=None) -> Dict[str, 
     try:
         lint = load_script("check_devlog", "check-devlog.py")
         pages = lint.load_pages()
-        found = lint.run(pages, lint.gather_facts(code_repo=code_repo, sync_options=sync_options))
+        facts = lint.gather_facts(code_repo=code_repo, sync_options=sync_options)
+        found = lint.run(pages, facts)
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "findings": [], "dated": []}
     addresses = lint.site_addresses(pages)[0]        # url, slug and the slugs of the sections above a page count
     # Only Hugo's preview includes drafts (-D). Still show their titles,
     # paths and findings in production, without publishing a dead link.
     preview = bool(sync_options and sync_options.lanes)
-    hidden = {page.rel for page in pages if page.draft and not preview}
+    hidden = {page.rel for page in pages if not lint.published(page, facts, preview)}
 
     def url(rel):
         return None if rel in hidden else addresses.get(rel)
