@@ -51,7 +51,7 @@ flowchart LR
 | [活动日历](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#events) | 5 | 切换月份，分清预告、可进入、已结束和空日期 |
 | [链接识别](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#parse) | 5 | 用京东示例查询，再试多条输入。修改一条时保留原文和光标，清掉过期结果，重新查询 |
 | [搜索与筛选](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#query) | 8 | 检查切换平台、排序、反向价格区间校验和无匹配时的撤销操作 |
-| [商品卡](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#goods) | 5 | 横排、双列、精选和收藏核对同一商品。下架后停止购买，说明按钮与卡片点击分开 |
+| [商品卡](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#goods) | 5 | 商品卡按钮只显示「预估返 ¥2.34」这类金额文案。点击后核对报价，详情页保留购买操作。下架后撤下按钮 |
 | [价格与返利](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#price) | 5 | 券失效、改价时同时给出原价和新报价，允许退出。下架状态保留返回路径 |
 | [热销榜](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#rank) | 3 | 首页预览、完整榜单和分平台榜单显示相同名次和商品信息 |
 | [AI 对话](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#assistant) | 4 | 推荐商品沿用商品报价。粘贴示例打开返利查询，订单答疑跟随所选订单 |
