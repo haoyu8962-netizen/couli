@@ -148,14 +148,24 @@
     return iso ? iso.slice(11, 19) : '';
   }
 
-  async function load() {
-    const response = await fetch('api/board', { cache: 'no-store' });
-    if (!response.ok) {
-      let detail = `HTTP ${response.status}`;
-      try { detail = (await response.json()).error || detail; } catch (error) { /* 正文不是 JSON，就用状态码 */ }
-      throw Object.assign(new Error(detail), { served: true });
+  async function readJson(path) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(path, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) {
+        let detail = 'HTTP ' + response.status;
+        try { detail = (await response.json()).error || detail; } catch (error) { /* 保留状态码 */ }
+        throw Object.assign(new Error(detail), { served: true });
+      }
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
     }
-    apply(await response.json());
+  }
+
+  async function load() {
+    apply(await readJson('api/board'));
   }
 
   function problem(error) {
@@ -178,11 +188,18 @@
     if (!first) toast(`来源有变化，已更新（${stamp(board.generated_at)}）`);
   }
 
+  // 定时和页面重新可见共用一轮读取。读取期间收到的通知只补查一次。
+  let polling = false;
+  let pollAgain = false;
   async function tick() {
     if (document.hidden) return;
+    if (polling) {
+      pollAgain = true;
+      return;
+    }
+    polling = true;
     try {
-      const response = await fetch('api/version', { cache: 'no-store' });
-      const { version, fetched_at: fetched } = await response.json();
+      const { version, fetched_at: fetched } = await readJson('api/version');
       if (version !== state.version) await load();
       state.fetched = fetched;
       const cell = $('#fetched-at');
@@ -191,6 +208,12 @@
     } catch (error) {
       if (!state.board) $('#main').replaceChildren(el('div', { class: 'notice error' }, problem(error)));
       setLive('stale', problem(error));
+    } finally {
+      polling = false;
+      if (pollAgain) {
+        pollAgain = false;
+        void tick();
+      }
     }
   }
 
@@ -420,15 +443,27 @@
   }
 
   /* ------------------------------------------------------------ 开发任务 */
+  // 数据对象随快照更新。只在首次搜索时解析一次与卡片和详情相同的行内标记。
+  const searchIndex = new WeakMap();
+  function matches(row, query) {
+    let hay = searchIndex.get(row);
+    if (!hay) {
+      const fields = row.ledger
+        ? [row.content, row.when, row.refs, row.extra, row.deps_raw, row.share, ...row.ledger.flatMap(entry => [entry.id, entry.title])]
+        : [row.group, row.status_raw, row.owner, row.due, ...row.fields.map(pair => pair[1])];
+      const raw = [row.id, row.title, ...fields];
+      const visible = raw.filter(value => /[`*~<&\[]/.test(value)).map(value => md(value).textContent);
+      hay = [...raw, ...visible].join(' ').toLowerCase();
+      searchIndex.set(row, hay);
+    }
+    return query.toLowerCase().split(/\s+/).every(word => hay.includes(word));
+  }
+
   function taskMatches(task) {
     if (state.lines.size && !state.lines.has(task.line)) return false;
     if (state.stage && !task.stages.includes(state.stage)) return false;
     if (state.week && !task.weeks.includes(state.week)) return false;
-    if (state.query) {
-      const hay = `${task.id} ${task.content} ${task.when} ${task.refs} ${task.extra} ${task.deps_raw} ${task.share} ${task.ledger.map((entry) => `${entry.id} ${entry.title}`).join(' ')}`.toLowerCase();
-      if (!state.query.toLowerCase().split(/\s+/).every((word) => hay.includes(word))) return false;
-    }
-    return true;
+    return !state.query || matches(task, state.query);
   }
 
   function taskFilters(board, shown) {
@@ -507,11 +542,7 @@
   function itemMatches(item) {
     if (state.kinds.size && !state.kinds.has(item.kind)) return false;
     if (state.overdueOnly && !item.overdue) return false;
-    if (state.openQuery) {
-      const hay = `${item.id} ${item.title} ${item.group} ${item.status_raw} ${item.owner} ${item.due} ${item.fields.map((pair) => pair[1]).join(' ')}`.toLowerCase();
-      if (!state.openQuery.toLowerCase().split(/\s+/).every((word) => hay.includes(word))) return false;
-    }
-    return true;
+    return !state.openQuery || matches(item, state.openQuery);
   }
 
   function itemCard(item) {
@@ -611,8 +642,12 @@
       el('p', { class: 'lede' }, caps.vnote),
       el('div', { class: 'table-wrap' }, el('table', { class: 'list' },
         el('thead', null, el('tr', null, ['编号', '计划周', '任务', '能力', '谁做', '阻塞阶段'].map((name) => el('th', null, name)))),
-        el('tbody', null, caps.vtasks.map((task) => el('tr', { onclick: () => openDrawer('vtask', task.id) },
-          el('td', { class: 'nowrap num' }, task.id), el('td', { class: 'nowrap' }, task.week),
+        el('tbody', null, caps.vtasks.map((task) => el('tr', {
+          onclick: event => openDrawer('vtask', task.id, event.currentTarget.querySelector('button')),
+        },
+          el('td', { class: 'nowrap num' }, el('button', {
+            type: 'button', class: 'linklike', id: 'verify-' + task.id, 'aria-haspopup': 'dialog',
+          }, task.id)), el('td', { class: 'nowrap' }, task.week),
           el('td', { class: 'wide' }, md(task.title)), el('td', null, task.caps),
           el('td', { class: 'nowrap' }, task.owner), el('td', null, task.blocks)))))));
 
@@ -620,8 +655,9 @@
   }
 
   /* ------------------------------------------------------------ 任务清单 */
+  const compareText = new Intl.Collator('zh-CN', { numeric: true });
   const LIST_COLUMNS = [
-    { key: 'id', title: '编号', get: (task) => task.order },
+    { key: 'id', title: '编号', get: (task) => task.id },
     { key: 'line', title: '线', get: (task) => task.line },
     { key: 'title', title: '内容', get: (task) => task.title },
     { key: 'when', title: '计划', get: (task) => task.week_rank },
@@ -654,7 +690,7 @@
     const tasks = board.tasks.filter(taskMatches).sort((a, b) => {
       const left = column.get(a);
       const right = column.get(b);
-      const order = typeof left === 'number' ? left - right : String(left).localeCompare(String(right), 'zh-CN', { numeric: true });
+      const order = typeof left === 'number' ? left - right : compareText.compare(left, right);
       return (order || a.order - b.order) * state.sort.dir;
     });
     const filters = taskFilters(board, tasks.length);
@@ -679,8 +715,8 @@
   }
 
   /* ------------------------------------------------------------ 详情抽屉 */
-  function openDrawer(kind, id) {
-    state.drawer = { kind, id, opener: document.activeElement };
+  function openDrawer(kind, id, opener = document.activeElement) {
+    state.drawer = { kind, id, opener };
     renderDrawer();
     const close = $('.drawer .close');
     if (close) close.focus();
@@ -691,6 +727,7 @@
     state.drawer = null;
     renderDrawer();
     if (opener && opener.isConnected) opener.focus();
+    else if (opener && opener.id) document.getElementById(opener.id)?.focus();
   }
 
   function field(title, body) {

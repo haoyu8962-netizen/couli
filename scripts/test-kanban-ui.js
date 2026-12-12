@@ -46,7 +46,7 @@ async function verify(page, html, board) {
     await test.route('**/*', route => {
       const url = route.request().url();
       if (url.startsWith('https://board.invalid/?')) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-      if (url.endsWith('/api/version')) return route.fulfill({ json: { version: current.version } });
+      if (url.endsWith('/api/version')) return route.fulfill({ json: { version: current.version, fetched_at: current.fetched } });
       if (url.endsWith('/api/board')) return route.fulfill({ json: current });
       return route.abort();
     });
@@ -91,8 +91,108 @@ async function verify(page, html, board) {
     await test.keyboard.press('Escape');
     await test.locator('#tab-overview').click();
     check(await line.locator('.dim-pct').innerText() === '1/' + summary.total, 'coverage uses started count');
+    current = board;
+    await open('sort');
+    const ids = async () => (await test.locator('table.list tbody tr td:first-child').allTextContents()).filter(id => /^DSX-/.test(id));
+    const original = await ids();
+    const expected = [...original].sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
+    const heading = test.locator('table.list th').first();
+    const verifyOrder = async (order, keys) => {
+      check(await heading.getAttribute('aria-sort') === order, 'heading ' + order);
+      check(JSON.stringify(await ids()) === JSON.stringify(keys), 'ID order ' + order);
+      const saved = (await csv()).split('\r\n').map(line => line.split('","')[0].slice(1)).filter(id => /^DSX-/.test(id));
+      check(JSON.stringify(saved) === JSON.stringify(keys), 'CSV order ' + order);
+    };
+    await verifyOrder('ascending', expected);
+    await heading.locator('button').click();
+    await verifyOrder('descending', [...expected].reverse());
+    await heading.locator('button').click();
+    await verifyOrder('ascending', expected);
+
+    const query = test.locator('#task-query');
+    await query.fill('enums/*.yaml、error-codes.yaml');
+    check(await row('CT-01').count() === 1 && (await csv()).includes('"CT-01",'), 'visible title filtered out');
+    await query.fill('CT-01 `enums/*.yaml');
+    check(await row('CT-01').count() === 1, 'raw Markdown or ID search lost');
+    await query.fill('gen.py（03');
+    check(await row('CT-05').count() === 1 && (await csv()).includes('"CT-05",'), 'visible task deliverable filtered out');
+    await test.locator('#tab-tasks').click();
+    check(await test.getByText('CT-05', { exact: true }).count() === 1, 'missing task card for deliverable');
+    await test.locator('#tab-open').click();
+    await test.locator('#item-query').fill('Domains（applinks:');
+    check(await test.getByText('Q-C9', { exact: true }).count() === 1, 'visible item title filtered out');
+
+    for (const text of ['新增，docs/changes/20261005-比价说明与界面默认项.md）', 'login.help_entry、no_rebate.price_compare.help']) {
+      await test.locator('#item-query').fill(text);
+      check(await test.getByText('设计审查 #19', { exact: true }).count() === 1, 'visible item field filtered out: ' + text);
+    }
+
+    // Exercise the same highlighter in fields that do not always contain markup in the live plan.
+    current = JSON.parse(JSON.stringify(board));
+    const marked = current.tasks.find(t => t.id === 'CT-01');
+    marked.deps_raw = '取决于**拆分**结果';
+    marked.refs = '参照[契约](example.md)原文';
+    marked.ledger = [{ id: 'CT-01a', title: '替换~~旧~~输出', state: 'todo' }];
+    current.open_items.find(t => t.id === 'Q-C9').due = '截止&amp;确认';
+    await open('fields');
+    for (const text of ['取决于拆分结果', '参照契约原文', '替换旧输出', 'CT-01a 替换~~旧~~输出']) {
+      await query.fill(text);
+      check(await row('CT-01').count() === 1, 'missing rendered task field: ' + text);
+    }
+    await test.locator('#tab-open').click();
+    await test.locator('#item-query').fill('截止&确认');
+    check(await test.getByText('Q-C9', { exact: true }).count() === 1, 'visible due date filtered out');
+    await test.locator('#tab-caps').click();
+    const plan = test.locator('section').filter({ has: test.getByRole('heading', { name: /^验证计划/ }) });
+    check(await plan.locator('tbody tr button').count() === board.caps.vtasks.length, 'keyboard entry missing');
+    const first = plan.getByRole('button', { name: 'V-01', exact: true });
+    await first.focus();
+    await test.keyboard.press('Tab');
+    check(await test.evaluate(() => document.activeElement.textContent === 'V-02'), 'verification tab order');
+    await test.keyboard.press('Shift+Tab');
+    for (const key of ['Enter', 'Space']) {
+      await test.keyboard.press(key);
+      check((await test.getByRole('dialog').innerText()).includes('完成标志'), 'missing completion criteria');
+      await test.keyboard.press('Escape');
+      check(await first.evaluate(button => document.activeElement === button), 'focus not restored');
+    }
+    await plan.locator('tbody tr').first().locator('td').nth(2).click();
+    await test.getByRole('dialog').waitFor();
+    await test.keyboard.press('Escape');
+
+    // Hold a board response while refresh signals arrive. The outstanding request
+    // must be followed by exactly one fresh read, even after a burst of signals.
+    let reads = 0, release;
+    const held = new Promise(resolve => { release = resolve; });
+    const next = marker => ({
+      ...board, version: marker, fetched: marker === 'C-current' ? '20:00:00' : '19:58:00', tasks: [{ ...board.tasks[0], title: marker, content: marker }],
+    });
+    current = next('A-initial');
+    await open('poll');
+    const requested = test.waitForRequest('**/api/board');
+    await test.route('**/api/board', async route => {
+      const n = ++reads;
+      if (n === 1) await held;
+      return route.fulfill({ json: next(n === 1 ? 'B-slow' : 'C-current') });
+    });
+    current = next('B-slow');
+    const signal = () => test.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await signal();
+    await requested;
+    current = next('C-current');
+    for (let i = 0; i < 4; i++) await signal();
+    release();
+    await test.getByText('C-current', { exact: true }).waitFor();
+    check(reads === 2 && (await csv()).includes('"C-current"'), 'overlapping or missed refreshes');
+    check((await test.locator('#fetched-at').textContent()).includes('20:00:00'), 'stale fetch stamp');
+    await test.route('**/api/version', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }), { times: 1 });
+    await signal();
+    await test.locator('#live[data-state="stale"]').waitFor();
+    check((await csv()).includes('"C-current"'), 'lost latest data on version error');
+    await signal();
+    await test.locator('#live[data-state="live"]').waitFor();
     check(!errors.length, errors.join('\n'));
-    return { tasks: board.tasks.length, missing: true, history: true, errors };
+    return { tasks: board.tasks.length, missing: true, history: true, sorted: expected.length, keyboard: board.caps.vtasks.length, reads, errors };
   } finally {
     await test.close();
   }
