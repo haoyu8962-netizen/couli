@@ -1,0 +1,25 @@
+brand:
+  name: 凑狸文档
+  tagline: 凑狸（Couli）项目开发文档与 **高信噪比 AI 上下文库**。
+  slogan: 事实源唯一，去噪直达现行态。
+columns:
+  - title: 现行文档
+    links:
+      - { label: 规划与业务规则, url: /plan/ }
+      - { label: 架构与近期变更, url: /decisions/ }
+      - { label: 品牌与页面规范, url: /design/ }
+  - title: 开发与协作
+    links:
+      - { label: 最新盘点与深核报告, url: /devlog/reports/ }
+      - { label: AI 上下文指南, url: /context/ }
+      - { label: OINK 写作速查, url: /context/writing-for-oink/ }
+  - title: AI 上下文入口
+    links:
+      - { label: llms.txt 索引, url: /llms.txt }
+      - { label: navigation.json, url: /navigation.json }
+      - { label: 开发报告全文包, url: /devlog/llms-full.txt }
+      - { label: ADR 与近期变更包, url: /decisions/llms-full.txt }
+  - title: 仓库与工具
+    links:
+      - { label: GitHub 仓库, url: https://github.com/haoyu8962-netizen/couli, external: true }
+      - { label: OINK 主题文档, url: https://oink.pgsty.com/zh/docs/, external: true }

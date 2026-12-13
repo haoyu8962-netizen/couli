@@ -971,7 +971,7 @@
 - 例：近 60 天自购子订单 4 单且全部佣金率 ≥50% → 分母 4 &lt; 5，不计 ⑤。
 - 例：会员首次申请 ¥10，余额来自 70 天前确认收货、已入账的订单，近 60 天没有确认收货订单（分母 0）→ 同时打 first_withdrawal 与 withdraw_vs_received。
 - 阈值修改按 BR-WDR-17：有权限者修改后生效，并记审计（2026-11-23 起不做二次验证，BR-ID-34）。
-- 与自动到账的衔接（2026-09-30，D10；同日负责人补充后修订）：自动判定（BR-WDR-30 ⑫）读取 W1 时写入的 risk_flags 快照，并实时检查 ⑨；快照中属于 `withdraw.auto_payout.risk_block_flags`（默认 same_device_multi_account、had_negative、recon_diff、payee_prev_other_user、risk_calc_failed）的标签，或实时 blacklist_hit 命中 → 判 manual，auto_decision 记录命中的标签 code（risk_flag:<code>）。① first_withdrawal、② credited_today、④ invalid_ratio_60d、⑤ high_commission_ratio_60d、⑥ withdraw_vs_received 照常计算并在审核页展示，但默认不在 risk_block_flags 中：它们对自动到账的作用分别由 BR-WDR-30 ④ 首提限制、⑥ 当日提现、⑧ 订单佣金预警（阈值独立配置，计算复用本条 ④⑤⑥ 的函数）承担；有权限者可把它们加入 risk_block_flags（BR-WDR-17）。标签仍不自动驳回。原「⑤⑥ 阈值偏宽松意味着更多单可自动打款」的顾虑随之转为 BR-WDR-30 ⑧ 预警阈值的取值问题（见 7.3 第 12 条）。
+- 与自动到账的衔接（2026-09-30，D10；同日负责人补充后修订）：自动判定（BR-WDR-30 ⑫）读取 W1 时写入的 risk_flags 快照，并实时检查 ⑨；快照中属于 `withdraw.auto_payout.risk_block_flags`（默认 same_device_multi_account、had_negative、recon_diff、payee_prev_other_user、risk_calc_failed）的标签，或实时 blacklist_hit 命中 → 判 manual，auto_decision 记录命中的标签 code（`risk_flag:<code>`）。① first_withdrawal、② credited_today、④ invalid_ratio_60d、⑤ high_commission_ratio_60d、⑥ withdraw_vs_received 照常计算并在审核页展示，但默认不在 risk_block_flags 中：它们对自动到账的作用分别由 BR-WDR-30 ④ 首提限制、⑥ 当日提现、⑧ 订单佣金预警（阈值独立配置，计算复用本条 ④⑤⑥ 的函数）承担；有权限者可把它们加入 risk_block_flags（BR-WDR-17）。标签仍不自动驳回。原「⑤⑥ 阈值偏宽松意味着更多单可自动打款」的顾虑随之转为 BR-WDR-30 ⑧ 预警阈值的取值问题（见 7.3 第 12 条）。
 - 同步落点（2026-09-30 拍板第一批）：规划/01 F-RISK-03 补「提现风险标签命中即不自动打款、转人工（BR-WDR-29、BR-WDR-30）」；规划/04 §3.2 withdrawals 的 risk_flags 结构定义与 auto_decision 一并定义（与 README §0.6 已登记的 risk_flags_at 同一处）。
 
 #### BR-WDR-30 细则 · 自动到账规则组与风控转人工

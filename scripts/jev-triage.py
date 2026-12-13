@@ -95,7 +95,7 @@ MANUAL = {
         "或确认一条平台能力（CAP）的结论",
         "是产品做法、取值或文案的选择，不改门禁、检查、钩子或权限"),
     "professional_confirm": noul(
-        "这条待确认事项的文字（含原决策人 `decider`、状态 `status_note`）里，是否写明要等法务、财务、税务、运营或契约线给出意见、答复或结论？",
+        "这条待确认事项的文字（含原决策人 `decider`、状态 `status_note`、截止条件 `due`）里，是否写明要等法务、财务、税务、运营或契约线给出意见、答复或结论？",
         "文字里明确写了要等这些专业方的意见、答复、确认或结论，例如「待法务意见」「由财务确认」「税务结论」",
         "文字里没有写要等专业方；事项只是涉及金额、资金口径、奖励、风控或合规话题的，不算"),
     "owner_material": noul(
@@ -149,26 +149,43 @@ OPENER = urllib.request.build_opener(NoRedirect)
 def scrub(text, key):
     """Error text is kept and printed, and a gateway or a library may echo the header back."""
     text = text.replace(key, "<key>") if key else text
-    return re.sub(r"Bearer\s+\S+", "Bearer <redacted>", text)
+    text = re.sub(r"Bearer\s+\S+", "Bearer <redacted>", text)
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
-def select(board):
+def select(board, warnings=None):
     """Open decisions that wait on the owner, as the board counts them (kanban.py `owner_open`)."""
     items = board.get("open_items") if isinstance(board, dict) else None
     if not isinstance(items, list):
         raise Problem("看板 JSON 里没有 open_items 列表；请用 scripts/kanban.py --json 生成")
+    selected = []
     for item in items:
         fields = item.get("fields") if isinstance(item, dict) else None
         sound = (isinstance(fields, list) and all(isinstance(item.get(key), str) for key in ITEM_TEXT_KEYS)
+                 and all(isinstance(item.get(key, ""), str) for key in ("due", "manual_reason"))
+                 and isinstance(item.get("status_unclassified", False), bool)
                  and all(isinstance(pair, list) and len(pair) == 2 and all(isinstance(part, str) for part in pair)
                          for pair in fields))
         if not sound:
             name = item.get("id", "?") if isinstance(item, dict) else "?"
             raise Problem(f"open_items 的条目 {name} 缺字段或类型不对（要有文字字段 {'、'.join(ITEM_TEXT_KEYS)} "
                           "和成对的 fields）：kanban.py 的输出变了，先对齐本脚本再跑")
-    return [item for item in items
-            if item["kind"] == "decision" and item["status"] in ACTIVE
-            and not item.get("same_as") and item["owner"].startswith("负责人")]
+        if not (item["kind"] == "decision" and item["status"] in ACTIVE
+                and not item.get("same_as") and item["owner"].startswith("负责人")):
+            continue
+        if item.get("status_unclassified"):
+            if warnings is not None:
+                warnings.append(f"{item['id']} 状态未识别，核实后再分拣：{item['status_raw']}")
+            continue
+        seen = {}
+        for name, value in fields:
+            if name in seen and seen[name] != value:
+                src = item.get("src")
+                where = f"{src.get('file')}:{src.get('line')}" if isinstance(src, dict) else item["id"]
+                raise Problem(f"{where} 同名列「{name}」内容不一致，请先核实原表")
+            seen[name] = value
+        selected.append(item)
+    return selected
 
 
 def default_of(fields):
@@ -180,12 +197,33 @@ def default_of(fields):
     return None, ""
 
 
+PROFESSION = "(?:" + "|".join(PROFESSIONS) + ")(?:部门|部|方)?"
+REVIEWERS = PROFESSION + r"(?:(?:和|与|、|及|或|/)" + PROFESSION + r")*"
+PROFESSIONAL_REVIEW = re.compile(
+    REVIEWERS + r"(?:的|给出|提供|出具)?(?:共同|联合)?(?:书面)?"
+    r"(?:确认|意见|答复|结论|审核|批准|回复|审批|审阅|核实|核对|复核|同意|签字|签批|认定|定稿|拍板|过目)"
+    r"|(?:等待?|待)" + REVIEWERS + r"(?=$|[，,。；;）)])")
+NOT_REQUIRED = re.compile(r"(?:无需|无须|不需要?|不必|不用)(?:再|先|另行)?(?:等待?|经过?|由|拿到|收到|取得|征求|请)?$")
+
+
+def requires_professional_review(due):
+    """Match the prerequisite itself, not an exhaustive list of ways to introduce it."""
+    text = re.sub(r"\s+", "", due)
+    return any(not NOT_REQUIRED.search(text[max(0, match.start() - 12):match.start()])
+               for match in PROFESSIONAL_REVIEW.finditer(text))
+
+
 def state_of(item):
     name, text = default_of(item["fields"])
+    due = item.get("due", "")
+    manual = item.get("manual_reason", "")
+    if not manual and requires_professional_review(due):
+        manual = due
     return name, {
         "item": item["title"], "listed_in": item["group"], "decider": item["owner"],
         # The board keeps the status column out of `fields`, and conditions are often written there.
         "status_note": item["status_raw"][:FIELD_CHARS],
+        "due": due[:FIELD_CHARS], "manual_reason": manual[:FIELD_CHARS],
         "default": text[:FIELD_CHARS],
         "fields": {field: value[:FIELD_CHARS] for field, value in item["fields"]},
     }
@@ -250,7 +288,7 @@ def ask(key, model, state, sleep=time.sleep, halted=lambda: False):
         started = time.perf_counter()
         try:
             with OPENER.open(urllib.request.Request(ENDPOINT, body, headers), timeout=TIMEOUT_S) as response:
-                raw, seen = response.read(), response.headers
+                raw, seen, status = response.read(), response.headers, getattr(response, "status", None)
         except urllib.error.HTTPError as error:
             try:
                 detail = scrub(error.read()[:600].decode("utf-8", "replace"), key)
@@ -269,7 +307,7 @@ def ask(key, model, state, sleep=time.sleep, halted=lambda: False):
         try:
             answered, probabilities, usage = checked(json.loads(raw), model)
         except ValueError as error:   # includes JSONDecodeError; the same request would fail the same way
-            raise CallError("response", 200, scrub(str(error), key), attempt) from None
+            raise CallError("response", status, scrub(str(error), key), attempt) from None
         return {
             "model": answered, "answers": probabilities, "usage": usage, "attempts": attempt,
             "latency_ms": round(latency_ms, 1), "elapsed_ms": round((time.perf_counter() - began) * 1000, 1),
@@ -277,8 +315,10 @@ def ask(key, model, state, sleep=time.sleep, halted=lambda: False):
         }
 
 
-def route(answers, has_default_text, decider=""):
+def route(answers, has_default_text, decider="", manual_reason=""):
     hits = [f"{key}={answers[key]:.2f}" for key in MANUAL if answers[key] >= YES]
+    if manual_reason:
+        hits.append("manual=" + manual_reason)
     named = [word for word in PROFESSIONS if word in decider]
     if named:   # the board's own column says so; no judgment needed
         hits.append("decider=" + "、".join(named))
@@ -303,7 +343,8 @@ def triage(jobs, key, model, workers, ask=ask):
     rejected = threading.Event()
 
     def work(job):
-        head = {"id": job["item"]["id"], "title": job["item"]["title"], "request_id": job["request_id"]}
+        head = {"id": job["item"]["id"], "title": job["item"]["title"], "request_id": job["request_id"],
+                "default_field": job["default_field"]}
         try:
             reply = ask(key, model, job["state"], halted=rejected.is_set)
         except CallError as error:
@@ -313,9 +354,10 @@ def triage(jobs, key, model, workers, ask=ask):
         except Exception as error:   # a bug here must not discard the answers already in hand
             detail = scrub(f"{type(error).__name__}: {error}", key)
             return {**head, "error": {"kind": "internal", "status": None, "detail": detail, "attempts": 0}}
-        chosen, reasons = route(reply["answers"], job["state"]["default"], job["state"]["decider"])
+        chosen, reasons = route(reply["answers"], job["state"]["default"], job["state"]["decider"],
+                                job["state"].get("manual_reason"))
         return {**head, "listed_in": job["item"]["group"], "decider": job["item"]["owner"],
-                "route": chosen, "reasons": reasons, "default_field": job["default_field"], **reply,
+                "route": chosen, "reasons": reasons, **reply,
                 "cost_usd": round(reply["usage"]["input_tokens"] * PRICE_USD_PER_MTOK / 1e6, 8)}
 
     with ThreadPoolExecutor(max(1, workers)) as pool:
@@ -329,7 +371,7 @@ def summary(results):
     return {
         "selected": len(results), "ok": len(done), "failed": len(results) - len(done),
         "routes": {name: sum(entry["route"] == name for entry in done) for name in ("auto", "review", "risk_or_manual")},
-        "default_empty": sum(entry["default_field"] is None for entry in done),
+        "default_empty": sum(entry["default_field"] is None for entry in results),
         "retries": sum(entry["attempts"] - 1 for entry in done)
                    + sum(max(0, entry["error"]["attempts"] - 1) for entry in results if "error" in entry),
         "input_tokens": tokens, "output_tokens": sum(entry["usage"]["output_tokens"] for entry in done),
@@ -344,14 +386,28 @@ def save(path, data):
     target = Path(path)
     draft = None
     try:
-        handle, draft = tempfile.mkstemp(dir=target.resolve().parent, prefix=target.name + ".", suffix=".part")
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
+        handle, draft = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".part")
+        with os.fdopen(handle, "w", encoding="utf-8", errors="backslashreplace") as file:
             file.write(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         os.replace(draft, target)
-    except OSError as error:
-        if draft and os.path.exists(draft):
-            os.unlink(draft)
+        draft = None
+    except (OSError, ValueError, TypeError) as error:
         raise Problem(f"写不了 {target}：{error}") from None
+    finally:
+        if draft is not None:
+            Path(draft).unlink(missing_ok=True)
+
+
+def check_output(board, target):
+    try:
+        if target.resolve() == board.resolve() or target.exists() and target.samefile(board):
+            raise Problem("输出文件不能覆盖输入看板")
+        if target.exists() and not target.is_file():
+            raise Problem(f"结果路径不是普通文件：{target}")
+        if not target.parent.is_dir() or not os.access(target.parent, os.W_OK):
+            raise Problem(f"结果目录不存在或不可写：{target.parent}")
+    except (OSError, RuntimeError) as error:
+        raise Problem(f"无法核对结果路径：{error}") from None
 
 
 def main(argv=None):
@@ -364,16 +420,25 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="只把要发的请求写进结果文件，不调用接口，也不需要 Key")
     args = parser.parse_args(argv)
     try:
+        if args.limit is not None and args.limit < 0:
+            raise Problem("--limit 必须是非负整数")
         try:
             board = json.loads(Path(args.board).read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
             raise Problem(f"读不了看板 JSON {args.board}：{error}") from None
-        folder = Path(args.out).resolve().parent
-        if not folder.is_dir() or not os.access(folder, os.W_OK):   # found out before any request is paid for
-            raise Problem(f"结果目录不存在或不可写：{folder}")
-        items = select(board)[:args.limit]
+        check_output(Path(args.board), Path(args.out))
+        if not isinstance(board, dict):
+            raise Problem("看板 JSON 应为对象")
+        sources = board.get("sources", {})
+        if not isinstance(sources, dict) or not isinstance(sources.get("planning", {}), dict):
+            raise Problem("看板 sources 和 sources.planning 应为对象")
+        source = sources.get("planning", {})
         # A table the board could not read means decisions are missing here without a trace.
-        warnings = [str(text) for text in board.get("warnings") or []]
+        notices = board.get("warnings", [])
+        if not isinstance(notices, list) or not all(isinstance(text, str) for text in notices):
+            raise Problem("看板 warnings 应为文字列表")
+        warnings = list(notices)
+        items = select(board, warnings)[:args.limit]
         if warnings:
             print(f"注意：看板有 {len(warnings)} 条告警，入选条目可能不全：", file=sys.stderr)
             for text in warnings:
@@ -383,7 +448,6 @@ def main(argv=None):
         for index, item in enumerate(items, 1):
             name, state = state_of(item)
             jobs.append({"item": item, "state": state, "default_field": name, "request_id": f"{run_id}-{index:03d}"})
-        source = (board.get("sources") or {}).get("planning") or {}
         run = {
             "run_id": run_id, "endpoint": ENDPOINT, "model_requested": args.model,
             "board": {"generated_at": board.get("generated_at"), "warnings": warnings,

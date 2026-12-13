@@ -1,0 +1,234 @@
+/* Couli 文档站阅读排版增强（纯 CSS，基于 OINK 现有变量与结构，不修改主题源码） */
+
+/* 1. 轻量一行来源条，替代厚重提示框占满首屏 */
+.couli-source-bar {
+  margin: 0 0 1.25rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--td-muted-color, inherit);
+  opacity: 0.82;
+  border-left: 2px solid var(--td-accent, currentColor);
+  background: color-mix(in srgb, currentColor 3.5%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+
+/* 2. 中文长文舒适行距、段落呼吸感与最佳单行阅读宽度（排除 Mermaid 图表内 foreignObject） */
+.td-content > p,
+.td-content > ul li,
+.td-content > ol li,
+.td-content blockquote p,
+.td-content blockquote li,
+.td-content details p,
+.td-content details li {
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+}
+
+.td-content > p {
+  max-width: 76ch;
+  margin-bottom: 1.05rem;
+}
+
+.td-content > ul,
+.td-content > ol {
+  max-width: 78ch;
+}
+
+.td-content > ul li + li,
+.td-content > ol li + li {
+  margin-top: 0.45rem;
+}
+
+/* 保护 Mermaid / 图表容器内文本与 SVG 框尺寸一致，防止中文换行裁切 */
+.td-content .td-diagram__stage p,
+.td-content .mermaid p,
+.td-content svg foreignObject p,
+.td-content svg foreignObject span {
+  line-height: 1.4;
+  letter-spacing: normal;
+  max-width: none;
+  margin: 0;
+}
+
+/* 3. 柔和行内代码（严格排除 pre 围栏代码块，修复 P2-04） */
+.td-content :not(pre) > code {
+  font-size: 0.86em;
+  padding: 0.12em 0.36em;
+  border-radius: 4px;
+  overflow-wrap: break-word;
+}
+
+.td-content td :not(pre) > code {
+  font-size: 0.85em;
+  padding: 0.1em 0.32em;
+}
+
+/* 4. 折叠「近期/历史修订记录」块内的逐条分隔与清晰日期扫描 */
+.td-content details.td-callout--details {
+  max-width: 82ch;
+  margin: 0.75rem 0 1.5rem;
+}
+
+.td-content details.td-callout--details ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.25rem 0;
+}
+
+.td-content details.td-callout--details li {
+  padding: 0.65rem 0;
+  margin: 0;
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.92rem;
+  line-height: 1.78;
+}
+
+.td-content details.td-callout--details li:last-child {
+  border-bottom: none;
+  padding-bottom: 0.15rem;
+}
+
+.td-content details.td-callout--details li > strong:first-child code {
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.15em 0.48em;
+}
+
+/* 5. 表格阅读体验：仅限屏幕阅读生效，A4 打印保持自动列宽不裁切（修复 P2-04）。
+      原则：表格先铺满正文栏、在栏内折行，列缩到下面的最小宽度还放不下才横向滚动。
+      2026-12-11 在 1440 与 1280 两种宽度下逐页实测（当时全站 1021 张表）后改了三处，
+      宽过正文栏的表从 205 / 351 张降到 29 / 86 张，剩下的在 1440 下都是 8 列以上、1280 下都是 6 列以上的表：
+      a. 表头不再强制单行：长表头会把列撑宽，把后面的列挤到滚动条后面；
+      b. 长路径、长标识符在放不下时允许断开：否则一个不能折行的词就能把整张表撑出正文栏；
+      c. `{.wide}` 表见第 6 条。 */
+@media screen {
+  .td-content table th {
+    font-weight: 600;
+  }
+
+  .td-content table td {
+    min-width: 6.5em;
+    line-height: 1.7;
+    vertical-align: top;
+  }
+
+  .td-content table td:first-child {
+    min-width: 7.5em;
+  }
+
+  .td-content .td-table-scroll > table > :is(thead, tbody, tfoot) > tr > :is(th, td),
+  .td-content .td-table-scroll > table > :is(thead, tbody, tfoot) > tr > :is(th, td) :is(code, a) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 6. `{.wide}` 表：主题把它按「每格一行排完」的宽度铺开（每格最多 40ch），放不下就在表内横向滚动。
+      那是给装长标识符的表准备的；本站标了 `{.wide}` 的是多列文字对比表，照主题的排法，
+      1440 与 1280 宽下最后一两列整列落在滚动条后面。这里让它和普通表一样先铺满正文栏并折行。 */
+@media screen {
+  .td-content .td-table-scroll > table.td-table--wide {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .td-content .td-table-scroll > table.td-table--wide > :is(thead, tbody, tfoot) > tr > td {
+    max-width: none;
+  }
+
+  /* 数字为主的表（开发线总览的进度表）：每格只有几个数字，不需要第 5 条的最小列宽。 */
+  .td-content .td-table-scroll > table.compact > :is(thead, tbody, tfoot) > tr > td {
+    min-width: 3.5em;
+  }
+}
+
+/* 7. 首页大标题：第二行约 12.6 个字宽，正文栏最宽 880px。主题默认的最大字号（4.8rem）下，
+      1366 以上的宽度这一行放不下，会在「精 / 准」两个字中间断开。把上限收到 4.3rem，两行各占一行。 */
+.td-landing-hero {
+  --td-hero-title-size: 4.3rem;
+}
+
+/* 8. 「展开表格」按钮：6 列及以上的表、4 到 5 列且有一格超过 120 字的表，由 layouts/_markup/render-table.html
+      自动带上这个按钮（2026-12-11 当时全站 1021 张表里有 286 张），点开后在全屏的表格阅读器里看整张表。
+      主题在用鼠标的设备上只有指针移到表上才显示它（触屏一直显示），读的人不知道有这个按钮就只能在窄栏里读，
+      所以这里让它一直显示。 */
+@media screen {
+  .td-content .td-table-frame > .td-table-expand {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* 9. 列多、格子里又有长文字的表（layouts/_markup/render-table.html 标了 `roomy` 和列数）：
+      正文栏放不下时，按第 5 条的最小列宽，每一列都会被挤到最窄，长文字排成四五个字一行，一行表格有几屏高
+      （2026-12-11 实测 1280 宽：规划/05 第一张任务表高约 6 万 px）。这时改成让整张表至少「列数 × 10em」宽，
+      宽度优先分给长文字的列，表在正文栏里横向滚动，右上角有第 8 条的展开按钮（同一张表降到约 1.5 万 px）。
+      正文栏放得下的表不变。判断「放不下」用容器查询：6.5em × 列数 + 1em 是这张表按最小列宽排的总宽。
+      全站逐表对比过开和关（199 页、82 张这样的表）：1280 宽下它们的总高度从 166 万 px 降到 51 万 px，
+      没有一张表变高，没有一个滚动框的宽度因为 container-type 而变化，Console 无报错。 */
+@media screen {
+  .td-content .td-table-scroll {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 40em)   { .td-content .td-table-scroll > table.roomy.cols-6  { min-width: 60em; } }
+  @container (max-width: 46.5em) { .td-content .td-table-scroll > table.roomy.cols-7  { min-width: 70em; } }
+  @container (max-width: 53em)   { .td-content .td-table-scroll > table.roomy.cols-8  { min-width: 80em; } }
+  @container (max-width: 59.5em) { .td-content .td-table-scroll > table.roomy.cols-9  { min-width: 90em; } }
+  @container (max-width: 66em)   { .td-content .td-table-scroll > table.roomy.cols-10 { min-width: 100em; } }
+  @container (max-width: 72.5em) { .td-content .td-table-scroll > table.roomy.cols-11 { min-width: 110em; } }
+  @container (max-width: 79em)   { .td-content .td-table-scroll > table.roomy.cols-12 { min-width: 120em; } }
+}
+
+/* 10. 横向滚动的表要看得出能滚。macOS 平时把滚动条藏起来：1280 宽下第 9 条的表右边被正文栏截住，
+       静止时和「列被裁掉了」分不出来（2026-12-11 第 2 轮评审指出）。两处提示：
+       a. 放不下的表，下面一直显示一条细滚动条（Chrome、Safari、Edge；Firefox 仍按系统设置显示）。
+          主题给滚动框写了 scrollbar-width: thin，这个标准属性一旦不是 auto，下面的 ::-webkit-scrollbar 就不生效，
+          所以先改回 auto；不认 ::-webkit-scrollbar 的浏览器再设回 thin。
+       b. 「展开表格」按钮除了箭头图标，再带上「展开」两个字。 */
+@media screen {
+  .td-content .td-table-scroll {
+    scrollbar-width: auto;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .td-content .td-table-scroll {
+      scrollbar-width: thin;
+    }
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar-track {
+    border-radius: 5px;
+    background: var(--bs-tertiary-bg);
+  }
+
+  .td-content .td-table-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid var(--bs-tertiary-bg);
+    border-radius: 5px;
+    background: var(--bs-secondary-color);
+  }
+
+  .td-content .td-table-frame > .td-table-expand {
+    grid-auto-flow: column;
+    column-gap: 0.3em;
+    width: auto;
+    padding-inline: 0.8em;
+  }
+
+  .td-content .td-table-frame > .td-table-expand::after {
+    content: "展开";
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+}
+
+/* 11. 不属于任何栏目的文档页（现在只有 /agents/）左侧显示全站目录（hugo.yml 的 docs_sidebar_root: home）。
+       主题在这种页面上仍把目录上方的栏目切换框标成第一个栏目「规划与规则」，看上去像是进了那个栏目。
+       下面的目录已经列出全部五个栏目，这里把切换框收起来。 */
+.td-shell-sidebar:has([data-td-sidebar-root-id="/"]) .td-shell-root {
+  display: none;
+}

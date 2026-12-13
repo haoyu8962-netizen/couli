@@ -136,6 +136,8 @@
   --component-grid-cell-min-height: 72px;
   --component-oauth-size: 48px;
   --component-oauth-gap: 32px;
+  --brand-source-text: var(--color-source-text);
+  --brand-admin-canvas: var(--color-background-admin-canvas);
 }
 
 @media (prefers-color-scheme: dark) {
