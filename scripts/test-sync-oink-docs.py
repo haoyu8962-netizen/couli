@@ -376,6 +376,25 @@ class SyncOinkDocsTests(unittest.TestCase):
         clone_repo(origin, clone)
         return origin, clone
 
+    def test_page_dates_and_hugo_ignore_the_repository_a_hook_points_at(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            origin, _ = self._repo_pair(tmp)
+            other = Path(tmp) / "other"
+            other.mkdir()
+            self._git(other, "init", "-q")
+            with mock.patch.object(mod, "REPO_ROOT", origin):
+                dates = mod.extract_git_lastmod()
+                self.assertIn("规划/00.md", dates)
+                with mock.patch.dict(os.environ, GIT_DIR=str(other / ".git"), GIT_INDEX_FILE=str(other / ".git/index")):
+                    self.assertEqual(mod.extract_git_lastmod(), dates)
+                    self.assertFalse({"GIT_DIR", "GIT_INDEX_FILE"} & mod.build_env().keys())
+
+    def test_missing_commit_dates_are_said(self) -> None:
+        for dates, said in (({}, True), ({"规划/00_总览与决策.md": "2026-12-10T00:00:00+08:00"}, False)):
+            with mock.patch.object(mod, "extract_git_lastmod", return_value=dates):
+                notes = mod.build_target_files(mod.SyncOptions())[2]
+            self.assertEqual(any("没有读到 Git 提交日期" in note for note in notes), said)
+
     def test_mirror_state_tells_behind_from_unmerged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             origin, clone = self._repo_pair(tmp)

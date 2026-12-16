@@ -9,9 +9,11 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
+from unittest import mock
 
 from git_test_support import clone_repo, git, isolate_git as setUpModule
 
@@ -539,6 +541,69 @@ class RunTests(unittest.TestCase):
                 "```bash\ncd /home/someone/x\n```\n")
         found = checks(self.run_pages(page("devlog/notes/a.md", text)), "redline")
         self.assertEqual([(item.line, "路径" in item.message) for item in found], [(5, True), (6, False), (9, True)])
+
+    def test_redline_reads_paths_and_addresses_in_their_other_spellings(self) -> None:
+        def flagged(line: str) -> int:
+            return len(checks(self.run_pages(page("devlog/notes/a.md", "---\ntitle: t\ndescription: d\n---\n" + line + "\n")), "redline"))
+
+        for line in ("日志在 C:\\Users\\someone\\a.log", "转义写法 C:\\\\Users\\\\someone\\\\a", "放在 D:/Users/someone/a", "在 /Users/someone。",
+                     "cd /Users/someone", "host 203.0.113.12.", "Use 203.0.113.12. Next", "连 2001:db8::1 调试", "fe80::1", "fd00:1:2::3。"):
+            self.assertEqual(flagged(line), 1, line)
+        for line in ("C:\\Users\\<用户名>\\a", "/Users/<用户名>", "/Users/$USER", "/Users/…", "路由 /home/search 与 site/data/home/zh.yaml",
+                     "203.0.113.12.example.com", "1.2.3.4.5", "本机 ::1", "std::move 与 a::b", "时间 2026:12:10", "接口 api/Users/list"):
+            self.assertEqual(flagged(line), 0, line)
+
+    def test_a_link_to_a_file_git_ignores_reads_the_same_on_every_checkout(self) -> None:
+        text = "---\ntitle: t\ndescription: d\n{}---\n[a](/private/x.html#top) [b](/private/Y.html?q=1)\n[c](/gone.html)\n"
+        asked = lambda paths: {path for path in paths if path.startswith("site/static/private/")}
+        for present in (False, True):
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lint, "STATIC", Path(tmp)):
+                if present:
+                    (Path(tmp) / "private").mkdir()
+                    for name in ("x.html", "Y.html"):
+                        (Path(tmp) / "private" / name).write_text("x", encoding="utf-8")
+                for draft, level in (("", "ERROR"), ("draft: true\n", "WARN")):
+                    with self.subTest(present=present, draft=draft):
+                        found = self.run_pages(page("devlog/notes/a.md", text.format(draft)), ignored=asked)
+                        kept, = checks(found, "local-only")
+                        self.assertEqual(kept.level, level)
+                        self.assertIn("2 处", kept.message)
+                        self.assertEqual([item.message for item in checks(found, "link")], ["站内链接指向不存在的页面：/gone.html"])
+
+    def test_the_repository_says_which_files_it_ignores(self) -> None:
+        answer = lint.gather_facts("/nonexistent").ignored(["site/static/synced-assets/a.png", "site/static/favicon.svg"])
+        self.assertEqual(answer, {"site/static/synced-assets/a.png"})
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            git(repo, "init", "-q")
+            (repo / ".gitignore").write_text("*.cer\n", encoding="utf-8")
+            (repo / "a.cer").write_text("x", encoding="utf-8")
+            git(repo, "add", "-f", "a.cer")
+            with mock.patch.object(lint.load_script("kanban", "kanban.py"), "ROOT", repo):
+                # a file added in spite of the pattern is in the repository
+                self.assertEqual(lint.gather_facts("/nonexistent").ignored(["a.cer", "b.cer"]), {"b.cer"})
+
+    def test_ignored_folders_and_pages_read_the_same_on_every_checkout(self) -> None:
+        kept = {"site/static/private/", "site/content/devlog/private.md", "site/content/devlog/lanes.md"}
+        asked = lambda paths: kept & set(paths)
+        linking = page("devlog/notes/a.md", "---\ntitle: t\ndescription: d\n---\n[a](/private) [b](/devlog/private/) [c](/devlog/lanes/)\n")
+        private = page("devlog/private.md", "---\ntitle: t\ndescription: d\n---\n正文\n")
+        for pages in ((linking,), (linking, private)):
+            found = self.run_pages(*pages, ignored=asked)
+            self.assertEqual([(item.level, "2 处" in item.message) for item in checks(found, "local-only")], [("ERROR", True)])
+            self.assertEqual([item for item in checks(found, "link") if "不存在" in item.message], [])
+
+    def test_a_source_that_could_not_be_read_is_said(self) -> None:
+        stale = page("devlog/notes/a.md", "---\ntitle: t\ndescription: d\n---\n代码仓库 #1142 仍在途。\n")
+        gone = lint.gather_facts("/nonexistent")
+        self.assertIsNone(gone.merged_code)
+        found = checks(lint.run([stale], gone), "unchecked")
+        self.assertTrue(any("代码仓库" in item.message for item in found))
+        self.assertEqual({item.level for item in found}, {"WARN"})
+        with mock.patch.object(lint, "load_script", side_effect=ImportError("x")):
+            broken = lint.gather_facts("/nonexistent")
+        self.assertEqual(len(broken.gaps), 4)       # both repositories, the reading itself, and the mirrored pages
+        self.assertEqual(checks(self.run_pages(stale), "unchecked"), [])
 
     def test_only_the_opening_visible_follow_up_updates_a_snapshot(self) -> None:
         marker = "> [!NOTE] 后续进展（截至 2026-12-10）"

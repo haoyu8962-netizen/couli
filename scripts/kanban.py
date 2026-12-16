@@ -41,7 +41,6 @@ PLAN = ROOT / "规划"
 RULES = PLAN / "08_业务规则"
 CAPS = PLAN / "09_平台能力验证"
 TZ = timezone(timedelta(hours=8))
-YEAR = 2026
 W0_START = date(2026, 9, 29)
 FETCH_REF = "refs/kanban/main"
 REF_LABEL = {
@@ -53,6 +52,13 @@ TASK_ID = re.compile(r"(?<![A-Za-z0-9-])((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2})(
 LEDGER_ID = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}|DSX-\d{2,3})([a-z]*)\Z")   # DSX: 05 §3.11 fix keys split in the ledger
 STATUSES = ("done", "in_progress", "open", "blocked", "deferred", "void")
 STATUS_LABEL = {"done": "已完成", "in_progress": "进行中", "open": "待办", "blocked": "被阻塞", "deferred": "远期", "void": "作废"}
+
+
+def plan_date(month, day, year=None):
+    """A date the planning documents write as month-day. The plan starts at W0, so a month-day before
+    W0's belongs to the following year ("01-15" is in 2027). ValueError when there is no such day."""
+    month, day = int(month), int(day)
+    return date(int(year or W0_START.year + ((month, day) < (W0_START.month, W0_START.day))), month, day)
 
 
 # ---------------------------------------------------------------- markdown
@@ -113,6 +119,7 @@ class Table:
         self.line = line
         self.rows = []                # (line number, cells)
         self.short = []               # line numbers of rows that had fewer cells than the header
+        self.ruled = False            # a delimiter row follows the header; without one this is no table
 
     @property
     def section(self):
@@ -127,6 +134,8 @@ class Table:
 
 
 TABLE_CACHE = {}
+# What starts a block of its own and so ends the table above it, even with a pipe in its text.
+OTHER_BLOCK = re.compile(r"(?: {4}|\t)|\s*(?:>|<|[-*+]\s|\d+[.)]\s)")
 
 
 def tables(path):
@@ -140,12 +149,18 @@ def tables(path):
     return TABLE_CACHE[path][1]
 
 
+def delimiter_row(line):
+    """"| --- | :-: |", also without the outer pipes."""
+    return "|" in line and not OTHER_BLOCK.match(line) and is_separator(split_row(line))
+
+
 def scan_tables(path, text):
     found = []
+    lines = text.split("\n")
     stack = []
     current = None
     fenced = False
-    for number, line in enumerate(text.split("\n"), 1):
+    for number, line in enumerate(lines, 1):
         stripped = line.strip()
         if stripped.startswith("```"):
             fenced = not fenced
@@ -160,13 +175,23 @@ def scan_tables(path, text):
             current = None
             continue
         if not stripped.startswith("|"):
-            current = None
-            continue
+            # GFM does not need the leading pipe: "B1-05 | 搜索 |" is still a row of the table above, and
+            # a header or a delimiter row may be written that way too.
+            below = lines[number] if number < len(lines) else ""
+            if current:
+                belongs = current.ruled or not current.rows and delimiter_row(line)
+            else:
+                belongs = delimiter_row(below) and len(split_row(below)) == len(split_row(line))
+            if not (belongs and re.search(r"(?<!\\)\|", stripped)) or OTHER_BLOCK.match(line):
+                current = None
+                continue
         cells = split_row(line)
         if current is None:
             current = Table(path, [text for _, text in stack], cells, number)
             found.append(current)
-        elif not is_separator(cells):
+        elif is_separator(cells):
+            current.ruled = current.ruled or not current.rows
+        else:
             if len(cells) < len(current.header):
                 current.short.append(number)
                 cells += [""] * (len(current.header) - len(cells))
@@ -174,12 +199,28 @@ def scan_tables(path, text):
     return found
 
 
+def current_tables():
+    """Path and tables of the files read so far that still exist: a long-running server outlives a renamed file."""
+    for path, (_, found) in sorted(TABLE_CACHE.items()):
+        if rel(path) in DOCS.files if DOCS.commit else path.is_file():
+            yield path, found
+
+
 def short_rows():
     """Rows with missing cells in the tables read so far; they were padded with blanks."""
-    for path, (_, found) in sorted(TABLE_CACHE.items()):
+    for path, found in current_tables():
         lines = [number for table in found for number in table.short]
         if lines:
             yield f"{rel(path)} 第 {'、'.join(map(str, lines[:6]))} 行的格数比表头少，缺的格按空白处理"
+
+
+def headless_rows():
+    """Rows cut off from their header in the tables read so far: neither the page nor the board shows them as a table."""
+    for path, found in current_tables():
+        lines = [table.line for table in found if not table.ruled]
+        if lines:
+            yield (f"{rel(path)} 第 {'、'.join(map(str, lines[:6]))} 行起的表格行上方没有表头和分隔行"
+                   "（多半是表中间多了空行），这些行没有读到")
 
 
 def plain(text):
@@ -482,7 +523,6 @@ def expand_task_ids(text):
 
 
 def parse_weeks(warn):
-    year = YEAR
     weeks = []
     for table in tables(DOC_TASKS):
         if table.header[:2] != ["周", "日期"]:
@@ -494,7 +534,7 @@ def parse_weeks(warn):
                 continue
             m1, d1, m2, d2 = map(int, span.groups())
             try:
-                start, end = date(year, m1, d1), date(year, m2, d2)
+                start, end = plan_date(m1, d1), plan_date(m2, d2)
             except ValueError:
                 warn(f"05 周计划 {cells[0]}（第 {line} 行）的日期不存在：{cells[1]}")
                 continue
@@ -625,7 +665,7 @@ def parse_milestones(weeks, today, warn):
             week = re.search(r"W(\d+)", when)
             if explicit:
                 try:
-                    day = date(int(explicit.group(1) or YEAR), int(explicit.group(2)), int(explicit.group(3)))
+                    day = plan_date(explicit.group(2), explicit.group(3), explicit.group(1))
                 except ValueError:
                     warn(f"00 里程碑 {ident.group(0)}（第 {line} 行）的日期不存在：{when}")
             if day:
@@ -983,7 +1023,7 @@ def due_date(text, weeks):
     week = re.search(r"W(\d+)", text)
     if explicit and (not week or explicit.start() < week.start()):
         try:
-            return date(int(explicit.group(1) or YEAR), int(explicit.group(2)), int(explicit.group(3)))
+            return plan_date(explicit.group(2), explicit.group(3), explicit.group(1))
         except ValueError:
             pass
     if week:
@@ -1571,6 +1611,8 @@ def build(board, version, plan_ref):
     diagram_statuses = read("12 不一致清单", [], parse_diagram_gaps, items, warn)
     requirement_counts = read("01 需求", {}, parse_requirements, warn)
     approvals = read("11 批准栏", {}, parse_approvals, warn)
+    milestones = read("00 里程碑", [], parse_milestones, weeks, today, warn)
+    warnings.extend(headless_rows())
     # Notes are worth a look but do not mean a table went unread; --check stays at exit 0 for them.
     notes = [f"状态写法没能归类，暂按待办计：{text}" for text in items.unclassified] + list(short_rows())
     if not ledger["available"]:
@@ -1716,7 +1758,7 @@ def build(board, version, plan_ref):
         "calendar": {
             "weeks": [{key: week[key] for key in ("id", "number", "range", "start", "end")} for week in weeks],
             "current_week": current["id"] if current else None,
-            "milestones": read("00 里程碑", [], parse_milestones, weeks, today, warn),
+            "milestones": milestones,
             "note": "日期是当前计划，随外部资料、验证与开发进度调整（00 §5）。",
         },
         "planning": {
