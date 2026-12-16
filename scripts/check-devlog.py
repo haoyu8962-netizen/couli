@@ -26,6 +26,9 @@ Checks (ERROR fails the run, WARN does not):
   raw-html      text in angle brackets outside backticks that the browser reads as an HTML tag: a
                 placeholder such as <platform> does not show, an unclosed <code> changes the rest of the page
   redline       personal absolute paths or network addresses in a public repository
+  local-only    a link to a file .gitignore keeps on this machine: an ERROR on a finished page, a WARN on a
+                draft, whether or not this checkout happens to have the file
+  unchecked     a source the checks above need could not be read, so they did not run
 
 A 快照 page is a record frozen at its date: its body is not rewritten. What changed afterwards goes
 into a "后续进展" callout at the top; with that callout in place, pending-pr findings in the frozen
@@ -42,6 +45,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import importlib.util
+import ipaddress
 import json
 import os
 import posixpath
@@ -266,9 +270,16 @@ COMMIT = re.compile(r"`([0-9a-f]{7,12})`")
 BASELINE_WORD = re.compile(r"基线|主干|origin/main")
 NOT_BASELINE = re.compile(r"新头|PR 头|分支|branch|本机|本地", re.I)
 # A home directory with a real name in it; "<用户名>", "$USER" and the like are placeholders. The second
-# form is how a project path is spelled inside tool temp directories ("-Users-<name>-…").
-PERSONAL_PATH = re.compile(r"(?:/Users|/home)/(?![<{$…*]|\[)[^/\s`\"'）)]+/|-Users-[A-Za-z0-9._]+-|[A-Za-z]:\\\\Users\\\\")
-ADDRESS = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])")
+# form is how a project path is spelled inside tool temp directories ("-Users-<name>-…"). A home directory at
+# the end of a path has no slash after it ("在 /Users/someone。"); that form is read for /Users only, since
+# "/home/search" is a route of the app far more often. On Windows the backslash may be written once or escaped.
+PERSONAL_PATH = re.compile(r"(?:/Users|/home)/(?![<{$…*]|\[)[^/\s`\"'）)]+/|(?<![A-Za-z0-9_.~-])/Users/[A-Za-z0-9]"
+                           r"|-Users-[A-Za-z0-9._]+-|(?<![A-Za-z0-9])[A-Za-z]:[\\/]+Users[\\/]+(?![<{$%…*]|\[)[^\\/\s`\"']")
+# A period after the address may end the sentence; a further number or label makes it something else.
+ADDRESS = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?!\d|\.[A-Za-z0-9])")
+# IPv6 as used on networks: global (2000::/3), unique local (fc00::/7) and link-local (fe80::/10). "a::b" and
+# "std::move" start with none of these; ipaddress decides the rest.
+ADDRESS6 = re.compile(r"(?i)(?<![0-9a-z.:])(?:[23][0-9a-f]{3}|f[cde][0-9a-f]{2})(?::[0-9a-f]{0,4}){2,7}(?![0-9a-z:])")
 LOCAL_ADDRESSES = {"127.0.0.1", "0.0.0.0"}
 VERSION_LEAD = re.compile(r"(?:[vV]|版本|version)\s*$", re.I)
 PLAN_HINT = re.compile(r"规划|couli\b", re.I)
@@ -1100,6 +1111,8 @@ class Facts:
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
     today: date = field(default_factory=site_today)      # in the site's time zone, where Hugo reads a bare date
     now: Optional[datetime] = None               # the moment of the run, when publish times are judged to the second
+    ignored: Optional[Callable[[List[str]], Set[str]]] = None    # repository paths -> those .gitignore keeps out
+    gaps: List[str] = field(default_factory=list)                # what could not be read, and so was not checked
     mtimes: Optional[Dict[str, float]] = None    # rel -> modification time
 
 
@@ -1141,6 +1154,13 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
         facts.merged_plan = merged_numbers(kb, plan, MIGRATION_BASE["plan"])
         facts.merged_code = merged_numbers(kb, code, MIGRATION_BASE["code"])
         natives = [kb.Repo(kb.sibling(name)) for name in NATIVE_REPOS]
+
+        def ignored(paths: List[str]) -> Set[str]:
+            out = kb.git(kb.ROOT, "check-ignore", "-z", "--stdin",          # a tracked file is never reported
+                         data="".join(path + "\0" for path in paths).encode("utf-8"))      # None: nothing is ignored
+            return {path for path in (out or b"").decode("utf-8", "replace").split("\0") if path}
+
+        facts.ignored = ignored
         mains = [(repo, found[1]) for repo in (plan, code, *natives) for found in [repo.ref() if repo.available else None]
                  if found and found[0] != "HEAD"]
         heads = tuple(main for _, main in mains)
@@ -1159,8 +1179,11 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
             return COMMIT_CACHE[(sha, heads)]
 
         facts.commit_on_main = on_main if mains else None
-    except Exception:
-        pass
+    except Exception as error:
+        facts.gaps.append(f"读取仓库信息出错（{type(error).__name__}），PR 合并状态和基线提交可能没有核对")
+    for label, merged in (("规划仓库", facts.merged_plan), ("代码仓库", facts.merged_code)):
+        if merged is None:
+            facts.gaps.append(f"没有读到{label}远端主干的合并记录，页面里写成未合并的{label} PR 没有核对")
     try:
         sync = load_script("sync_oink_docs", "sync-oink-docs.py")
         opts = sync_options or sync.SyncOptions()
@@ -1181,8 +1204,9 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
         facts.changes_days = opts.changes_days
         facts.windowed = {} if opts.include_archive else {sync.target_to_url(spec.target_rel).lower(): spec.source_rel for spec in specs
                           if spec.source_rel.startswith("docs/changes/") and spec.source_rel not in sync.PINNED_ACTIVE_CHANGES}
-    except Exception:
+    except Exception as error:
         facts.known_urls = None
+        facts.gaps.append(f"没有列出镜像页面（{type(error).__name__}），指向规划、决策和设计分区的链接没有核对")
     return facts
 
 
@@ -1859,6 +1883,21 @@ class Site:
     generated: Dict[str, Tuple[str, str]] = field(default_factory=dict)
     overview: Optional[Callable[[], str]] = None
     assets: Set[str] = field(default_factory=set)
+    ignored: Optional[Callable[[List[str]], Set[str]]] = None
+
+    def local_only(self, paths: Iterable[str]) -> Set[str]:
+        """Those of the addresses that only a file kept out of the repository could answer. The synced pictures
+        are ignored too, but every sync makes them again from tracked files."""
+        wanted: Dict[str, str] = {}             # repository path -> the address it would answer
+        for path in paths:
+            if not path.startswith("/") or path.startswith("/synced-assets/") or site_key(path) in self.generated:
+                continue
+            wanted["site/static" + path] = path
+            if "." not in posixpath.basename(path):     # a page, or a folder: git needs the slash to see one that is not here
+                wanted["site/static" + path.rstrip("/") + "/"] = path
+                wanted["site/content" + path.rstrip("/") + ".md"] = path
+        return {wanted[found] for found in self.ignored(sorted(wanted)) if found in wanted} \
+            if wanted and self.ignored else set()
 
     @cached_property
     def source_keys(self) -> Dict[str, str]:
@@ -1951,6 +1990,7 @@ class Site:
 
 def check_links(page: Page, site: Site) -> List[Finding]:
     found = []
+    files: List[Tuple[int, str, str, bool]] = []        # (line, link as written, address, whether this checkout has it)
     here = site.addresses.get(page.rel) or own_url(page.rel, page.front)
     for number, masked in page.markdown:
         if "](" not in masked:
@@ -1982,14 +2022,24 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if key not in site.urls:
                 if not site.mirrored_known and site.mirrored(key):
                     continue
-                found.append(Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}"))
+                files.append((number, written, path, False))
                 continue
+            if not site.mirrored(key):
+                files.append((number, written, path, True))
             if anchor and (problem := site.check_anchor(key, anchor)):
                 found.append(Finding("WARN", "link", page.rel, number, f"{problem}：{written}"))
             if key in site.drafts and not page.draft and key != here:
                 found.append(Finding("WARN", "link", page.rel, number, draft_message(written)))
             if key in site.windowed and not page.dated:
                 found.append(Finding("WARN", "link", page.rel, number, windowed_message(written, site.changes_days)))
+    local = site.local_only({path for _, _, path, _ in files})
+    found += [Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}")
+              for number, written, path, here_too in files if not here_too and path not in local]
+    kept = [(number, written) for number, written, path, _ in files if path in local]
+    if kept:
+        found.append(Finding("WARN" if page.draft else "ERROR", "local-only", page.rel, kept[0][0],
+                             f"有 {len(kept)} 处链接指向只留本机、不进仓库的文件，别的检出和公开仓库里打不开"
+                             + ("，定稿前要换掉" if page.draft else "") + f"；第一处：{kept[0][1]}"))
     return found
 
 
@@ -2417,6 +2467,12 @@ def check_redline(page: Page) -> List[Finding]:
             if VERSION_LEAD.search(line[max(0, match.start() - 12): match.start()]):
                 continue                        # "v1.2.3.4", "版本 1.2.3.4": a four-part version number
             found.append(Finding("ERROR", "redline", page.rel, number, "写了网络地址；公开仓库里不放真实地址"))
+        for match in ADDRESS6.finditer(line):
+            try:
+                ipaddress.IPv6Address(match.group(0))
+            except ValueError:
+                continue
+            found.append(Finding("ERROR", "redline", page.rel, number, "写了网络地址；公开仓库里不放真实地址"))
     return found
 
 
@@ -2457,12 +2513,12 @@ def run(pages: Optional[List[Page]] = None, facts: Optional[Facts] = None) -> Li
         mirrored_known=facts.known_urls is not None,
         changes_days=facts.changes_days, windowed=facts.windowed,
         addresses={**address, **source_urls}, aliases=redirects, formats=formats,
-        generated=generated, overview=facts.overview,
+        generated=generated, overview=facts.overview, ignored=facts.ignored,
     )
     for url in site.sections | set(formats):
         if site.format_enabled(url, "print"):
             site.urls.add("/_print" + url)
-    found: List[Finding] = []
+    found: List[Finding] = [Finding("WARN", "unchecked", "（没有核对）", 0, text) for text in facts.gaps]
     for page in pages:
         if page.read_error:
             found.append(Finding("ERROR", "read", page.rel, 1,

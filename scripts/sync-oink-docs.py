@@ -292,38 +292,14 @@ def target_to_url(target_rel: str) -> str:
 
 
 def extract_git_lastmod() -> Dict[str, str]:
+    """Source path -> time of its last commit; empty when git cannot say."""
     lastmod: Dict[str, str] = {}
-    try:
-        proc = subprocess.run(
-            [
-                "git",
-                "-c",
-                "core.quotePath=false",
-                "log",
-                "--format=__COMMIT__%cI",
-                "--name-only",
-                "--",
-                "规划",
-                "docs",
-                "design",
-            ],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode != 0:
-            return lastmod
-        current_date: Optional[str] = None
-        for line in proc.stdout.splitlines():
-            if line.startswith("__COMMIT__"):
-                current_date = line[len("__COMMIT__") :].strip()
-            elif line.strip() and current_date:
-                path = line.strip()
-                if path not in lastmod:
-                    lastmod[path] = current_date
-    except OSError:
-        pass
+    current_date: Optional[str] = None
+    for line in (git_read("log", "--format=__COMMIT__%cI", "--name-only", "--", *MIRROR_DIRS) or "").splitlines():
+        if line.startswith("__COMMIT__"):
+            current_date = line[len("__COMMIT__") :].strip()
+        elif line.strip() and current_date:
+            lastmod.setdefault(line.strip(), current_date)
     return lastmod
 
 
@@ -1746,6 +1722,8 @@ def build_target_files(opts: SyncOptions) -> Tuple[Dict[str, str], Set[str], Lis
         raise SyncCollisionError("\n".join(collisions))
 
     git_lastmod = extract_git_lastmod()
+    if specs and not git_lastmod:
+        notes.append(f"{WARN_PREFIX}没有读到 Git 提交日期，各页的更新日期改用了文件修改时间")
     rendered: Dict[str, str] = {}
     referenced_assets: Set[str] = set()
     try:
@@ -1977,7 +1955,8 @@ def find_hugo() -> str:
 
 
 def build_env() -> Dict[str, str]:
-    env = os.environ.copy()
+    # Hugo runs git as well (enableGitInfo), so it must not inherit the repository a hook points at.
+    env = {key: value for key, value in os.environ.items() if key not in GIT_LOCATION_ENV}
     path = env.get("PATH", "")
     for extra in ("/opt/homebrew/bin", "/usr/local/bin"):
         if extra not in path.split(":"):
