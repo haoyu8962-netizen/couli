@@ -1961,6 +1961,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `union_receipt_method`（联盟回款登记方式；契约 fund.yaml 名） | ADMIN_ENTRY / R1_RECON | 后台录入 / 对账确认 | — | BR-FUND-20 细则「联盟回款凭证」；同一笔回款只登记一条（2026-11-02 D10-538 ⑭，同上） |
 | `union_receipt_cash_account`（回款账户；契约 fund.yaml 名） | CASH_ALIPAY / CASH_BANK | 企业支付宝 / 企业对公银行账户 | 支付宝 / 对公账户 | BR-FUND-20；银行卡通道未开通时不接受 CASH_BANK（同上） |
 | `admin_fund_water_level`（资金台账水位结论；契约 fund.yaml 名） | normal / low | 正常 / 水位低 | — | BR-WDR-18；字段为 null（W 或 P 缺、W 过期）时不下结论、显示「—」，未回款超告警线不在此枚举（同上） |
+| `agreements.type`（协议类型；契约 openapi `AgreementType`） | privacy / agreement / labor_agreement / sdk_list / collect_list | 隐私政策 / 用户协议 / 劳务协议 / SDK 清单 / 个人信息收集清单 | — | BR-ID-12、BR-WDR-31；规划/04 §3.2 `agreements`、§6.2；后台「协议版本」页用（2026-12-18 D10-4202 ⑦，代理补全的默认；叫法取 01 §4.2 `Agreement` 行与 BR-WDR-31） |
 
 - 例：差错单列表「类型」列显示「通道对账不一致」，详情页按 BR-TEXT-18 双列显示 `channel_mismatch`「通道对账不一致」；用户侧看不到差错单。
 - 例：契约线把 `claim_reject_reason` 定为 5 个编码 → 在本表补 5 行中文名，前端不改代码、画板按本表更新。
