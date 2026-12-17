@@ -1,6 +1,6 @@
 # 协议版本 agreements（管理后台）· 设计规格
 
-- 状态：规格先行（fe 起草，编排 D10-3511 / D10-3513 核过；2026-11-27）。画板未出，§1 只列状态与数据来源；画板出图后补文件名与 sha256，入账开发前以本规格与画板为准。
+- 状态：规格先行（fe 起草，编排 D10-3511 / D10-3513 核过；2026-11-27）。画板 2026-12-03 已出，等负责人定稿；定稿后补文件名与 sha256。2026-12-18 按编排 D10-4202 改：最低有效版本谁来填、发布确认框写影响、劳务协议发布后还差一步、法务确认日期不晚于今天、类型名字典键；这几处与画板不同的以本规格为准。
 - 核对版本：规划仓库 SPEC_REF f1d6a935d8d8（规划/01 F-ADM-14 行、04 §6.2 / §6.6 / §10.1 / §11.2 `content.agreement`、08 BR-ID-12、BR-WDR-31、BR-ID-34）；契约 rebate-platform origin/main c2cd08ff9 `contracts/openapi.yaml` 的 adminListAgreements（:19056）、adminPublishAgreementVersion（:19135）、adminGetAgreementVersion（:19249）与 schema AgreementType、AdminAgreementVersion、AdminAgreementVersionDetail、AdminAgreementPublishRequest；服务端同一提交 `apps/api/src/modules/content/application/agreement-admin.ts`（F1-02p）、`domain/agreements/index.ts` validateAgreementPublish、`domain/article-body/index.ts`（正文白名单）、`specs/permissions.yaml`。主干 apps/admin 没有页面调 `/admin/v1/agreements`（只在 `resources/index.ts:67` 有「内容」菜单组，权限 any(content.article, content.agreement)）。
 - 路由：后台资源 `agreements`（菜单「内容 / 协议版本」）；`agreements/{type}`（该类型的历史版本与正文，抽屉或子页由画板定）；发布表单为该类型页上的抽屉，不另设路由。从哪来：侧栏；去哪：无。
 - 需求：01 F-ADM-14（协议部分：Tiptap 富文本、版本化、劳务协议「需重签」、发布需权限点、每次发布记法务确认、不做二次验证）；规则只引编号：BR-ID-12、BR-WDR-31、BR-ID-34。
@@ -37,19 +37,19 @@
 | 新版本号 | 服务端定为当前最新版 + 1（首版为 1），不由表单提交 | 只读显示「将发布第 N 版」 |
 | 标题 `title` | 1–100 字 | 必填；预填当前版标题（可改），首版留空 |
 | 正文 `body` | Tiptap JSON 字符串，≤ 200000 字符、嵌套 ≤ 20 层，节点与标记只在白名单内：doc、paragraph、heading（1–3 级）、bulletList、orderedList、listItem、blockquote、horizontalRule、image（只许媒体 CDN 地址）、text、hardBreak；bold、italic、link（href） | Tiptap 编辑器只开白名单内的扩展，插图照服务端 article-body 白名单（只许媒体 CDN 地址，D10-3513 ③）；预填当前版正文（可改；从历史版本进入时为那一版正文，§1.2）、首版为空；超长前端先拦 |
-| 最低有效版本 `min_version` | 整数，≥ 1、≥ 当前版的 min_version（不下调）、≤ 新版本号；sdk_list、collect_list 必须等于新版本号 | 数字输入，范围提示「当前 M 至 N」；sdk_list / collect_list 固定为 N、只读；说明句按类型：privacy「低于此版本的已登录用户需重新同意」、agreement「只记录最低版本，不触发重新同意」、labor_agreement「低于此版本的签署需重签」（规则只引 BR-ID-12、BR-WDR-31，不在页面另写规则） |
+| 最低有效版本 `min_version` | 整数，≥ 1、≥ 当前版的 min_version（不下调）、≤ 新版本号；sdk_list、collect_list 必须等于新版本号 | 第 1 版（任一类型）固定为 1。第 2 版起：labor_agreement 由发布人填，范围「当前 M 至 N」，不预填；privacy、agreement 保持当前值 M、只读并写明原因——三端还没有协议改版后的重新同意页，等接上再开放调高（D10-4202 ③，偏保守的默认，可放开）；sdk_list、collect_list 固定为 N、只读。每类一句说明，规则只引 BR-ID-12、BR-WDR-31 |
 | 需重签 `requires_resign` | 不可自选：劳务协议当且仅当 min_version = 新版本号时为 true，其余类型一律 false；服务端只核不填 | 不给开关；按上式算出、只读显示「需重签：是 / 否」并随 min_version 变化，提交时照算出的值发送 |
-| 法务确认人 `legal_confirmed_by` | 1–64 字，去空白后非空 | 必填 |
+| 法务确认人 `legal_confirmed_by` | 1–64 字，去空白后非空 | 必填，不从上一版带入 |
 | 法务确认说明 `legal_confirm_note` | 1–500 字，去空白后非空 | 必填，多行 |
-| 法务确认日期 `legal_confirmed_on` | 合法日历日（YYYY-MM-DD） | 必填，日期选择器，**不预填**（D10-3513 ⑤） |
+| 法务确认日期 `legal_confirmed_on` | 合法日历日（YYYY-MM-DD） | 必填，日期选择器，**不预填**（D10-3513 ⑤）；不得晚于今天（北京时间，D10-4202 ⑥） |
 | `expected_version` | 控制台看到的该类型最新版本（无则 0），不符 → 20902 | 打开抽屉时记下，表单不显示 |
 
 | 状态 | 什么时候出现 | 处理 |
 | --- | --- | --- |
 | 填写 | 【发布新版本】/【发布第 1 版】 | 上表 |
-| 发布确认 | 点【发布】 | 确认框列出：类型、新版本号、最低有效版本（与当前版对比）、需重签、法务确认人与日期；提示「发布后不能修改或删除」；按钮【返回修改】【确认发布】 |
+| 发布确认 | 点【发布】 | 确认框列出：类型、新版本号、最低有效版本（与当前版对比）、需重签、法务确认人与日期；提示「发布后不能修改或删除」；另写一句对用户的影响（D10-4202 ⑤）——隐私政策、用户协议：会成为新版本，支持重新同意的 App 版本下次打开时请用户重新同意；劳务协议：在配置中心改完 4 项后生效、谁要重签；两份公示清单：用户不需要同意。按钮【返回修改】【确认发布】 |
 | 发布中 | 请求在途 | 表单只读、按钮转圈，连点只发一次 |
-| 成功 | 200 | 关抽屉、提示「已发布第 N 版」，以响应刷新该类型行（响应即新版本，含 `url`） |
+| 成功 | 200 | 关抽屉、提示「已发布第 N 版」，以响应刷新该类型行（响应即新版本，含 `url`）。labor_agreement 不关抽屉，换成「第 N 版已发布，还差一步才生效」：发布不改签约与提现所读的配置，列出 `legal.labor_agreement.version`、`text_url`、`text_sha256`、`resign_from_version` 四项应填的值（取自响应）、复制按钮与配置中心入口（D10-4202 ④） |
 | 字段被拒 20001 | `data.fields` 列出所有不过的字段（title / body / min_version / requires_resign / legal_confirmed_by / legal_confirm_note / legal_confirmed_on） | 各字段旁提示，不关抽屉、可改后再交；`requires_resign` 被拒说明前端算式与服务端不一致，给通用句并记日志（不让人手改） |
 | 版本已变 20902 | `data.resource=agreement`（别人刚发布了新版） | 提示「该协议已有新版本」，重读该类型当前版；表单内容保留，expected_version 更新为新值、新版本号随之 +1，min_version 下限按新当前版重核，用户确认后再交 |
 | 无权限 10403 | 权限被撤 | 提示，不能再交 |
@@ -71,7 +71,7 @@
 
 | 键（拟） | 中文 | 说明 |
 | --- | --- | --- |
-| `admin_dict.agreement_type.<type>` ×5 | 隐私政策 / 用户协议 / 劳务协议 / SDK 清单 / 个人信息收集清单 | 登记进后台字典 `contracts/texts.admin.default.json`（D10-3513 ①；主干现无此组，由契约线加，§7 第 2 项）；页面按字典取名，补齐前显示编码，不在页面 texts 里另写类型名 |
+| `admin_dict.agreements.type.<type>` ×5 | 隐私政策 / 用户协议 / 劳务协议 / SDK 清单 / 个人信息收集清单 | 08 BR-TEXT-25 `agreements.type` 行（「表.列」写法，D10-4202 ⑦；D10-3513 ① 的 `agreement_type` 写法作废）；登记进后台字典 `contracts/texts.admin.default.json`，随本页的开发任务一起加；页面按字典取名，缺键显示编码，不在页面 texts 里另写类型名 |
 | 页面与表单句 | 「将发布第 N 版」「发布后不能修改或删除」「需重签：是 / 否」、min_version 三类说明句、20902 / 30701 / 50001 提示 | 后台文案，不进用户侧字典 |
 
 ## 4. 接口
@@ -80,7 +80,7 @@
 | --- | --- | --- |
 | adminListAgreements | 进入（每类型 page_size=1）、【历史版本】（按类型分页）、20902 后重读、无响应后核对 | 10001、10403、20001（page_size 超限）、42901 |
 | adminGetAgreementVersion | 历史行【查看】 | 10001、10403、20001、30701 |
-| adminPublishAgreementVersion | 【确认发布】 | 10001、10403、20001（data.fields）、20902（data.resource=agreement）、42901、50001；**二次验证：契约无 `x-step-up`、08 BR-ID-34 为 none，前端不弹验证**（主干服务端现状见 §7 第 1 项「待上游」） |
+| adminPublishAgreementVersion | 【确认发布】 | 10001、10403、20001（data.fields）、20902（data.resource=agreement）、42901、50001；**二次验证：契约无 `x-step-up`、08 BR-ID-34 为 none，前端不弹验证** |
 
 发布没有 Idempotency-Key（契约 description：CAS 保证重试不会发布两次，04 §6.6）。
 
@@ -98,13 +98,13 @@
 
 ## 7. 待上游与已定默认
 
-**待上游**
-1. **二次验证**：契约三个操作都没有 `x-step-up`，08 BR-ID-34 明列「页面与协议发布」为 none（「发布新版用户协议 → 不做二次验证」，2026-11-23）；但主干 `specs/permissions.yaml:51` 的 `content.agreement` 仍是 `step_up_tier: totp`，服务端守卫据此会对发布回 10003。前端照契约与 08 不弹验证、不在前端绕；服务端改为 none 由后端三档改造（B1-18lb 一线）完成，本页落地依赖它。未改前若收到 10003，按确定拒绝提示「服务端暂要求身份验证，本次未发布」（与 F1-08ef 同口径，D10-3467）。
-2. **类型名字典**：`admin_dict.agreement_type.*` 五键由契约线登记进 `contracts/texts.admin.default.json`（D10-3513 ①），补齐前页面显示编码。
-3. **Tiptap 依赖**：apps/admin 现在没有 Tiptap（只有 apps/h5 依赖 @tiptap/* 3.31.4）；先入账一张 deps 任务给 apps/admin 引入同版本的 @tiptap/core、@tiptap/pm、@tiptap/starter-kit、@tiptap/extension-image（及只读渲染所需的包），本页的开发任务 deps 它（D10-3513 ⑥；锁文件只有 deps 任务能改）。
+**待上游**（2026-12-18 核对代码仓库主干 59087f83c：第 1、3 项已解决，第 2 项并入本页的开发任务）
+1. **二次验证**：契约三个操作都没有 `x-step-up`，08 BR-ID-34 明列「页面与协议发布」为 none（「发布新版用户协议 → 不做二次验证」，2026-11-23）；但主干 `specs/permissions.yaml:51` 的 `content.agreement` 仍是 `step_up_tier: totp`，服务端守卫据此会对发布回 10003。前端照契约与 08 不弹验证、不在前端绕；服务端改为 none 由后端三档改造（B1-18lb 一线）完成，本页落地依赖它。未改前若收到 10003，按确定拒绝提示「服务端暂要求身份验证，本次未发布」（与 F1-08ef 同口径，D10-3467）。→ 已解决：主干该权限点已不要求二次验证。
+2. **类型名字典**：五键的键名与归属见 §3，随本页的开发任务一起登记（D10-4202 ⑦），不另开契约任务。
+3. **Tiptap 依赖**：apps/admin 现在没有 Tiptap（只有 apps/h5 依赖 @tiptap/* 3.31.4）；先入账一张 deps 任务给 apps/admin 引入同版本的 @tiptap/core、@tiptap/pm、@tiptap/starter-kit、@tiptap/extension-image（及只读渲染所需的包），本页的开发任务 deps 它（D10-3513 ⑥；锁文件只有 deps 任务能改）。→ 已解决：主干 apps/admin 已装同版本 Tiptap。
 
 **已定默认（编排 D10-3513，2026-11-27）**
-- ① 类型中文名登记进后台字典（见上第 2 项，§3）。
+- ① 类型中文名登记进后台字典（见上第 2 项，§3；键名按 D10-4202 ⑦）。
 - ② 「发布人」先显示 `published_by` 账号 id，名字登 FU-ADMIN-AGREEMENT-PUBLISHER-NAME 待契约补（§1.1）。
 - ③ 正文插图与服务端 article-body 白名单一致：只许媒体 CDN 地址的 image（§1.3）。
 - ④ 历史版本可作底稿发布新版本，只带正文（§1.2）。
