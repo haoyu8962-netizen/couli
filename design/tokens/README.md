@@ -1,6 +1,6 @@
 # 凑狸设计令牌
 
-版本：2026-11-07 / project baseline v0.5.2。2026-10-04 按设计方向第三轮改 App 页面底并新增后台页面底、图片占位、返利强调（`color.rebate.*`）与来源描边令牌（[变更记录](../../docs/changes/20261004-设计方向第三轮.md) §1）；2026-10-18 按规划/00 D35 给全部颜色令牌与 `shadow.card` / `shadow.floating` 补深色取值（其余令牌两态复用 `value`），并新增组件令牌 T1–T12（[变更记录](../../docs/changes/20261018-深色令牌进唯一源.md)）；2026-11-05 v0.5.0 按商品详情 v3 新增标题前平台文字标签的四个实底色 `color.platform.tag.*` 与商品主图浮层控件底 `color.overlay.on-image`（[变更记录](../../docs/changes/20261105-商品详情v3定稿.md)）；同日 v0.5.1 补 `radius.tag`、`radius.avatar`；2026-11-07 v0.5.2 新增 **Web 动效令牌** `motion.*`（时长、缓动、轻提示停留、骨架微光与防闪、减弱动态替代；只供 H5 与管理后台，原生三端按平台默认动效、不读，规划/00 D37、[变更记录](../../docs/changes/20261107-Web动效令牌.md)、用法见规划/03 §10.6）；不代表原生或真机验收完成。根配置入口见 [brand.config.json](../../brand.config.json)，完整维护与接入流程见 [品牌接入](../../docs/brand-integration.md)。语义说明见 [品牌色](../colors/colors.md)；覆盖规划/03 §10.1 的颜色、六级字号、间距、圆角与阴影，并补充焦点、主按钮状态及触控命中区。
+版本：2026-12-18 / project baseline v0.5.4。2026-10-04 按设计方向第三轮改 App 页面底并新增后台页面底、图片占位、返利强调（`color.rebate.*`）与来源描边令牌（[变更记录](../../docs/changes/20261004-设计方向第三轮.md) §1）；2026-10-18 按规划/00 D35 给全部颜色令牌与 `shadow.card` / `shadow.floating` 补深色取值（其余令牌两态复用 `value`），并新增组件令牌 T1–T12（[变更记录](../../docs/changes/20261018-深色令牌进唯一源.md)）；2026-11-05 v0.5.0 按商品详情 v3 新增标题前平台文字标签的四个实底色 `color.platform.tag.*` 与商品主图浮层控件底 `color.overlay.on-image`（[变更记录](../../docs/changes/20261105-商品详情v3定稿.md)）；同日 v0.5.1 补 `radius.tag`、`radius.avatar`；2026-11-07 v0.5.2 新增 **Web 动效令牌** `motion.*`（时长、缓动、轻提示停留、骨架微光与防闪、减弱动态替代；只供 H5 与管理后台，原生三端按平台默认动效、不读，规划/00 D37、[变更记录](../../docs/changes/20261107-Web动效令牌.md)、用法见规划/03 §10.6）；2026-11-25 v0.5.3 把 App 页面底与同层级浅色改为近中性取值（只改取值、不加键，[变更记录](../../docs/changes/20261125-App页面底改近中性.md)）；2026-12-18 v0.5.4 新增首页叠卡插画底 `color.deck.*`（查返利、订单、新手指南三张卡的渐变起止色与光晕，另加弧线纹理，共 10 个；固定深色底、深浅色同值，只加键）；不代表原生或真机验收完成。根配置入口见 [brand.config.json](../../brand.config.json)，完整维护与接入流程见 [品牌接入](../../docs/brand-integration.md)。语义说明见 [品牌色](../colors/colors.md)；覆盖规划/03 §10.1 的颜色、六级字号、间距、圆角与阴影，并补充焦点、主按钮状态及触控命中区。
 
 ## 文件与主题
 
@@ -21,11 +21,11 @@ python3 scripts/sync-brand.py --check
 
 ## JSON 结构与转换约定
 
-本版共 131 个令牌叶节点（v0.3.0 的 87 个 + 2026-10-18 新增 22 个 + 2026-11-05 新增 5 个 + v0.5.1 新增 2 个 + 2026-11-07 v0.5.2 新增 15 个 `motion.*`），与 CSS 自定义属性一一对应；其中 51 个（49 个颜色 + 2 个阴影）带深色值。根节点含 `schemaVersion`、`metadata`、`tokens`；令牌叶节点统一为 `{ "type": "…", "value": …, "description": "…" }`，全部颜色叶节点与 `shadow.card` / `shadow.floating` 另有 `"dark": …`（结构与 `value` 相同；其余叶节点没有 `dark`，两态复用 `value`）。这是内部交换格式，不声明已经完整实现 DTCG 标准，也没有尚不存在的远程 `$schema` 依赖。所有值均已展开，不需要引用解析器。
+本版共 141 个令牌叶节点（v0.3.0 的 87 个 + 2026-10-18 新增 22 个 + 2026-11-05 新增 5 个 + v0.5.1 新增 2 个 + 2026-11-07 v0.5.2 新增 15 个 `motion.*` + 2026-12-18 v0.5.4 新增 10 个 `color.deck.*`），与 CSS 自定义属性一一对应；其中 61 个（59 个颜色 + 2 个阴影）带深色值。根节点含 `schemaVersion`、`metadata`、`tokens`；令牌叶节点统一为 `{ "type": "…", "value": …, "description": "…" }`，全部颜色叶节点与 `shadow.card` / `shadow.floating` 另有 `"dark": …`（结构与 `value` 相同；其余叶节点没有 `dark`，两态复用 `value`）。这是内部交换格式，不声明已经完整实现 DTCG 标准，也没有尚不存在的远程 `$schema` 依赖。所有值均已展开，不需要引用解析器。
 
 | `type` | `value` 结构 | 平台消费方式 |
 | --- | --- | --- |
-| `color` | 大写六位十六进制字符串 `#RRGGBB`；带透明度的遮罩类用八位 `#RRGGBBAA`（末两位为透明度，目前有 `color.overlay.scrim` 与 `color.overlay.on-image`） | 六位按 sRGB 不透明颜色解析；八位 CSS 输出为 `rgba()`，iOS 按 RGBA 读取；Android `colors.xml` 与鸿蒙 `color.json` 的八位格式都是 `#AARRGGBB`，生成时须换位（浅 `#28251F66` → `#6628251F`，深 `#0000008C` → `#8C000000`），直接照抄会变成接近全透明 |
+| `color` | 大写六位十六进制字符串 `#RRGGBB`；带透明度的遮罩类用八位 `#RRGGBBAA`（末两位为透明度，目前有 `color.overlay.scrim`、`color.overlay.on-image` 与 `color.deck.line`） | 六位按 sRGB 不透明颜色解析；八位 CSS 输出为 `rgba()`，iOS 按 RGBA 读取；Android `colors.xml` 与鸿蒙 `color.json` 的八位格式都是 `#AARRGGBB`，生成时须换位（浅 `#28251F66` → `#6628251F`，深 `#0000008C` → `#8C000000`），直接照抄会变成接近全透明 |
 | `number` | 无单位数字 | 倍数或比例，原样使用（目前只有 `component.checkbox.max-scale`） |
 | `dimension` | 数字，另有 `unit: "logical"` | H5 用 px；iOS 用 pt；Android 用 dp；鸿蒙用 vp；布局值不随字号缩放 |
 | `fontSize` | 数字，另有 `unit: "logical"` | H5 转 rem（以 16 为基数且保留用户根字号）；iOS 通过 Dynamic Type 缩放 pt 基础值；Android 用 sp；鸿蒙用 fp |
