@@ -47,6 +47,7 @@
 - 保留 `TabBar(...)` 签名，内部换成 `NavigationBar` / `NavigationBarItem`（审计时自绘在 `NavigationComponents.kt:255-315`）。
 - 配色只经 `NavigationBarItemDefaults.colors` 取主题色；选中只在 Router 放行后写入，被守卫拦下不变（与 iOS D10-826 同义）。
 - 去掉 TabShell 底部垫色条，底栏的系统边距铺到屏底（edge-to-edge 已开，`MainActivity.kt:104`）。
+- **外形用组件默认**：铺满屏宽，高度、系统导航区边距与选中指示条都交给 `NavigationBar`。不要在外面加 `shadow`、`border`、`CircleShape`、左右留边或固定高度，不要把 `windowInsets` 清零后自己补，不要手绘盖住图标和文字的选中底色。三键导航下，悬空的胶囊会和系统导航条上下叠成两条（2026-12-16 三星真机实测，rebate-android#12）。`TabBarPlatformShapeTest` 把组件本身与不加修饰的 M3 `NavigationBar` 逐像素比对；调用处外加的修饰和单独的投影它查不出，靠评审与真机看。
 - 读屏不播「第几个、共几个」、200% 字号下底栏文字被裁：**接受系统行为**（D10-827 ①②）。
 - Tab 切换内容用淡入过渡，不直接换内容（审计：`TabShell.kt:103-105`）。
 
@@ -102,7 +103,7 @@
 | 9 | 页面绕开组件库自画：搜索胶囊、订单仿 iOS 分段、「我的」行与开关、收款单选、登录方形勾选 | `SearchScreen.kt:350`、`:394`、`:473`；`OrderListHeader.kt:197-231`；`MeUi.kt:211`、`:355`；`PayoutAccountScreen.kt:594-610`；`LoginScreen.kt:520-535` | P1–P2 | 页面翻新 |
 | 10 | 骨架无微光；商品图从占位硬切 | `FeedbackComponents.kt:204-208`、`ProductCard.kt:392-403` | P2 | L2 冲刺 |
 | 11 | 主题：字体角色缺 7 个、色调层级压平、形状未传、页面不读主题 | 见 §6 | P2 | 主题收口 |
-| 12 | 组件目录把 Box 版按钮、自绘底栏标为「系统控件」，统计偏乐观 | `app/src/debugFeatures/.../catalog/CatalogRegistry.kt:52-56`、`:133-139` | P2 | 目录改正 |
+| 12 | 组件目录把 Box 版按钮标为「系统控件」，统计偏乐观；底栏 2026-11-10 起已是 M3（`bbde9ea5`），目录说明仍写自绘、以后再换，只需改说明文字 | `app/src/debugFeatures/.../catalog/CatalogRegistry.kt:52-56`、`:133-139` | P2 | 目录改正 |
 
 ## 8. 被锁住的东西与解锁方式
 
