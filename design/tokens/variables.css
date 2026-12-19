@@ -54,6 +54,16 @@
   --color-overlay-on-image: rgba(0, 0, 0, 0.55);
   --color-control-checked: #C44820;
   --color-badge-background: #C44820;
+  --color-deck-lookup-start: #073D39;
+  --color-deck-lookup-end: #086054;
+  --color-deck-lookup-glow: #3CAD94;
+  --color-deck-orders-start: #14344E;
+  --color-deck-orders-end: #11314B;
+  --color-deck-orders-glow: #39789E;
+  --color-deck-guide-start: #55220D;
+  --color-deck-guide-end: #94220E;
+  --color-deck-guide-glow: #DB531C;
+  --color-deck-line: rgba(255, 255, 255, 0.1);
   --font-family-system: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --font-size-caption: 0.75rem;
   --font-size-footnote: 0.875rem;
@@ -192,6 +202,16 @@
     --color-overlay-on-image: rgba(0, 0, 0, 0.55);
     --color-control-checked: #C44820;
     --color-badge-background: #C44820;
+    --color-deck-lookup-start: #073D39;
+    --color-deck-lookup-end: #086054;
+    --color-deck-lookup-glow: #3CAD94;
+    --color-deck-orders-start: #14344E;
+    --color-deck-orders-end: #11314B;
+    --color-deck-orders-glow: #39789E;
+    --color-deck-guide-start: #55220D;
+    --color-deck-guide-end: #94220E;
+    --color-deck-guide-glow: #DB531C;
+    --color-deck-line: rgba(255, 255, 255, 0.1);
     --shadow-card: 0px 2px 8px 0px rgba(0, 0, 0, 0.3);
     --shadow-floating: 0px 8px 24px 0px rgba(0, 0, 0, 0.45);
   }
@@ -248,6 +268,16 @@
   --color-overlay-on-image: rgba(0, 0, 0, 0.55);
   --color-control-checked: #C44820;
   --color-badge-background: #C44820;
+  --color-deck-lookup-start: #073D39;
+  --color-deck-lookup-end: #086054;
+  --color-deck-lookup-glow: #3CAD94;
+  --color-deck-orders-start: #14344E;
+  --color-deck-orders-end: #11314B;
+  --color-deck-orders-glow: #39789E;
+  --color-deck-guide-start: #55220D;
+  --color-deck-guide-end: #94220E;
+  --color-deck-guide-glow: #DB531C;
+  --color-deck-line: rgba(255, 255, 255, 0.1);
   --shadow-card: 0px 2px 8px 0px rgba(0, 0, 0, 0.3);
   --shadow-floating: 0px 8px 24px 0px rgba(0, 0, 0, 0.45);
 }
