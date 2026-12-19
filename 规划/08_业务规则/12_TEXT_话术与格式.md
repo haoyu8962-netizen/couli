@@ -1950,6 +1950,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `bad_debt_writeoff.status` | PENDING / APPROVED / CANCELLED | 待批准 / 已核销 / 已取消 | — | BR-FUND-12 |
 | `commission_rules.status` | draft / published / revoked | 草稿 / 已发布 / 已撤销 | — | BR-CALC-22 |
 | `union_pids.status` | pending / active / retired | 待确认 / 启用 / 停用 | — | BR-ATTR-02 |
+| `pid_scene`（推广位场景；契约 trade.yaml 名） | self_buy / agent / share / taolijin / fallback / query | 自购 / AI 助手 / 分享 / 淘礼金 / 兜底 / 查价 | — | BR-ATTR-08；联盟账号页「推广位」页签的场景列、筛选与登记下拉；列表里编码作次要文字同格保留（2026-12-20 补登，F1-08cx，体检 A2-11；share、taolijin 契约字典已有，其余四个随 F1-08cx 补进 `admin_dict.pid_scene`；「AI 助手」沿用认领审核页同名来源的叫法；00 §8 第 ① 类） |
 | `risk_rules.status` | enabled / disabled | 启用 / 停用 | — | BR-ID-36 细则「规则清单的启停」；规划/04 §3.2 `risk_rules`（2026-10-22，代理补全的默认） |
 | `order_sync_requests.mode` | window / order_nos | 按时间窗 / 按订单号 | — | 规划/04 §6.6 `order-syncs`（2026-10-22，代理补全的默认） |
 | `order_sync_requests.status` | queued / running / done / failed | 排队中 / 同步中 / 已完成 / 失败 | — | 同上 |
