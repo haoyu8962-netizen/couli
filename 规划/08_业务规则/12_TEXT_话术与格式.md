@@ -1951,6 +1951,9 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `commission_rules.status` | draft / published / revoked | 草稿 / 已发布 / 已撤销 | — | BR-CALC-22 |
 | `union_pids.status` | pending / active / retired | 待确认 / 启用 / 停用 | — | BR-ATTR-02 |
 | `pid_scene`（推广位场景；契约 trade.yaml 名） | self_buy / agent / share / taolijin / fallback / query | 自购 / AI 助手 / 分享 / 淘礼金 / 兜底 / 查价 | — | BR-ATTR-08；联盟账号页「推广位」页签的场景列、筛选与登记下拉；列表里编码作次要文字同格保留（2026-12-20 补登，F1-08cx，体检 A2-11；share、taolijin 契约字典已有，其余四个随 F1-08cx 补进 `admin_dict.pid_scene`；「AI 助手」沿用认领审核页同名来源的叫法；00 §8 第 ① 类） |
+| `scene`（转链来源；契约 trade.yaml 名） | search / detail / home_card / feed / clipboard / agent / share / h5 / push / taolijin / watch_alert / share_ext / wechat_bot / mcp | 搜索结果 / 商品详情 / 首页卡片 / 信息流 / 剪贴板识别 / AI 助手 / 分享 / H5 / 推送 / 淘礼金 / 关注提醒 / 分享扩展 / 微信入口 / MCP | — | BR-ATTR-08；订单详情「转链记录」的场景列，编码作次要文字同格保留；watch_alert 为预埋（开关关闭），share_ext、wechat_bot、mcp 为 P1，先登名字不代表已上线（2026-12-22 补登，体检收尾 (k)；「AI 助手」与 `pid_scene` 同名；00 §8 第 ① 类） |
+| `risk_rules.scene`（风控规则场景；契约为开放文本，没有固定清单） | register / withdraw / withdrawal / payout_account / blocked_request / invite_relation / order | 注册与登录 / 提现 / 提现 / 收款账户 / 其他请求 / 邀请关系 / 订单 | — | BR-ID-36；风控规则清单的「场景」列，编码作次要文字同格保留；表里没有的取值照本条缺键规则显示编码。取值按代码仓主干各写入方盘点（2026-12-22）：register 同时用于登录（登录请求按注册类型记）；withdraw 与 withdrawal 两种写法并存，名字相同，统一写法由风控线另议；00 §8 第 ① 类 |
+| `export_resource`（导出任务来源；契约 admin.yaml 名） | users / audit_logs / tax_withdrawals / ledger / orders | 用户列表 / 操作日志 / 涉税季度导出 / 余额流水 / 订单列表 | — | 规划/04 §6.6 `exports`；导出记录页的来源筛选与「资源」列；与后台现有文案逐字相同（F1-08cx），收尾 (n) 改读后台字典时按本行（2026-12-22 补登；00 §8 第 ① 类） |
 | `risk_rules.status` | enabled / disabled | 启用 / 停用 | — | BR-ID-36 细则「规则清单的启停」；规划/04 §3.2 `risk_rules`（2026-10-22，代理补全的默认） |
 | `order_sync_requests.mode` | window / order_nos | 按时间窗 / 按订单号 | — | 规划/04 §6.6 `order-syncs`（2026-10-22，代理补全的默认） |
 | `order_sync_requests.status` | queued / running / done / failed | 排队中 / 同步中 / 已完成 / 失败 | — | 同上 |
