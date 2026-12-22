@@ -27,7 +27,8 @@ Checks (ERROR fails the run, WARN does not):
                 placeholder such as <platform> does not show, an unclosed <code> changes the rest of the page
   redline       personal absolute paths or network addresses in a public repository
   local-only    a link to a file .gitignore keeps on this machine: an ERROR on a finished page, a WARN on a
-                draft, whether or not this checkout happens to have the file
+                draft, whether or not this checkout happens to have the file. A page .gitignore keeps here
+                as well may link to such files; one that is not there is then a plain dead link
   unchecked     a source the checks above need could not be read, so they did not run
 
 A 快照 page is a record frozen at its date: its body is not rewritten. What changed afterwards goes
@@ -1109,7 +1110,7 @@ class Facts:
     mirrored_files: Dict[str, Tuple[str, str]] = field(default_factory=dict)   # URL -> content path, original source
     overview: Optional[Callable[[], str]] = None     # the current overview, before its findings have been attached
     changes_days: int = 14
-    windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, kept only by the date window
+    windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, on the site without being pinned
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
     today: date = field(default_factory=site_today)      # in the site's time zone, where Hugo reads a bare date
     now: Optional[datetime] = None               # the moment of the run, when publish times are judged to the second
@@ -2055,11 +2056,14 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if key in site.windowed and not page.dated:
                 found.append(Finding("WARN", "link", page.rel, number, windowed_message(written, site.changes_days)))
     local = site.local_only({path for _, _, path, _ in files})
+    # A page that is itself kept out of the repository is only read on this machine: the files that stay here
+    # with it are fair targets, but one that is missing here is missing everywhere.
+    if local and site.ignored(["site/content/" + page.rel]):
+        local = set()
     found += [Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}")
               for number, written, path, here_too in files if not here_too and path not in local]
     kept = [(number, written) for number, written, path, _ in files if path in local]
-    # A page that is itself kept out of the repository can only be read where those files are.
-    if kept and not site.ignored(["site/content/" + page.rel]):
+    if kept:
         found.append(Finding("WARN" if page.draft else "ERROR", "local-only", page.rel, kept[0][0],
                              f"有 {len(kept)} 处链接指向只留本机、不进仓库的文件，别的检出和公开仓库里打不开"
                              + ("，定稿前要换掉" if page.draft else "") + f"；第一处：{kept[0][1]}"))
@@ -2071,8 +2075,8 @@ def draft_message(written: str) -> str:
 
 
 def windowed_message(written: str, days: int) -> str:
-    return (f"常驻页面链到变更记录 {written}：这份记录过了 {days} 天窗口就不在站里了，改链现行规则所在的页面，"
-            "或把它加进 sync-oink-docs.py 的置顶名单")
+    return (f"常驻页面链到变更记录 {written}：这份记录过了 {days} 天窗口、又没有带日期的页面链着时就不在站里了，"
+            "改链现行规则所在的页面，或把它加进 sync-oink-docs.py 的置顶名单")
 
 
 def check_fields(page: Page) -> List[Finding]:

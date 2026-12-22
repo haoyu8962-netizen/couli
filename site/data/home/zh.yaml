@@ -36,7 +36,7 @@ cards:
     - title: 架构与近期变更
       meta: 本机同步 · docs/
       icon: fa-solid fa-code-branch
-      desc: 已锁定的技术栈 ADR、置顶决议、所选窗口内的变更、模板与品牌接入指南。默认窗口为 14 天。
+      desc: 已锁定的技术栈 ADR、置顶决议、所选窗口内的变更、带日期页面还链着的旧变更、模板与品牌接入指南。默认窗口为 14 天。
       url: decisions/
     - title: 品牌设计与页面规范
       meta: 本机同步 · design/

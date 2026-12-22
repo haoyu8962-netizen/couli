@@ -970,16 +970,20 @@ class OwnerPageTests(unittest.TestCase):
                          ["代码已完成，还没实测", "代码已完成，等你", "等你", "没开始", "✅ 完成（2026-12-20，订单截图）"])
 
     def test_work_that_stopped_says_for_how_long(self) -> None:
-        for name, days in (("B1-01a", 4), ("B1-01b", 0)):
+        # B1-01e is written to after the page's own time was taken
+        for name, ago in (("B1-01a", timedelta(days=4, minutes=5)), ("B1-01b", timedelta(minutes=5)),
+                          ("B1-01e", timedelta(seconds=-3))):
             (self.root / name).mkdir()
             (self.root / name / "x.log").write_text("x", encoding="utf-8")
-            stamp = (self.NOW - timedelta(days=days, minutes=5)).timestamp()
+            stamp = (self.NOW - ago).timestamp()
             os.utime(self.root / name / "x.log", (stamp, stamp))
-        steps = [{"id": name, "name": name, "tasks": [name]} for name in ("B1-01a", "B1-01b", "B1-01c", "B1-01d")]
-        states = {"B1-01a": "in_progress", "B1-01b": "in_progress", "B1-01c": "in_progress"}
-        self.assertEqual(self.rows(steps, states=states), ["⚠️ 停了 4 天", "在做", "在做，近况未知", "状态没读到"])
-        waits = [{"title": "t", "how": "h", "steps": ["B1-01a", "B1-01b"]}]
-        self.assertEqual(self.rows(steps, waits, states)[:2], ["⚠️ 停了 4 天，等你", "在做"])
+        names = ("B1-01a", "B1-01b", "B1-01e", "B1-01c", "B1-01d")
+        steps = [{"id": name, "name": name, "tasks": [name]} for name in names]
+        states = {name: "in_progress" for name in names[:4]}
+        self.assertEqual(self.rows(steps, states=states),
+                         ["⚠️ 停了 4 天", "在做", "在做", "在做，近况未知", "状态没读到"])
+        waits = [{"title": "t", "how": "h", "steps": list(names[:3])}]
+        self.assertEqual(self.rows(steps, waits, states)[:3], ["⚠️ 停了 4 天，等你", "在做", "在做"])
         self.assertEqual(set(self.rows(steps, states=states, known=False)), {"状态没读到"})
 
     def test_a_broken_list_says_so_and_done_needs_evidence(self) -> None:

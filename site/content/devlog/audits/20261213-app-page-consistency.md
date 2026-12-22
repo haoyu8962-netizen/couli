@@ -10,8 +10,8 @@ search_keywords: [凑狸, 组件中心, 通用组件, 逐页检查, 设计稿, �
 ---
 
 > [!NOTE] 后续进展（截至 2026-12-22）
-> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），安卓（12-19）和 iOS（12-21）已有页面合入主干。
-> 正文里的「提案」「待看稿」是写稿时的说法。做到哪里看[开发线总览](/devlog/lanes/)。
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 本机交互稿
 > **第 4 批的 17 个目录页和 40 个子页都能从画板打开对应组件样例。** 修订前有 14 个页面从「组件中心」跳到了「颜色与排版」，包括月度账单、授权管理和收款账号。其他页面也有错跳到相邻业务、选择行样式不同、返回丢失操作位置等问题。

@@ -10,8 +10,8 @@ search_keywords: [第4批, 交互复核, 线稿对照, 查返利, 返利排序, 
 ---
 
 > [!NOTE] 后续进展（截至 2026-12-22）
-> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），安卓（12-19）和 iOS（12-21）已有页面合入主干。
-> 正文里的「提案」「待看稿」是写稿时的说法。做到哪里看[开发线总览](/devlog/lanes/)。
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 正文里的「设计审查草稿」是写稿时的说法。之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 设计审查草稿
 > **第一、第二优先级共 12 项均已在第 4 批本机交互稿中修订。** 首页继续以查返利、平台入口和订单跟进为主。商品购买、分享、注册、授权、客服及提现使用本机样例，正式交易和结算规则未变。

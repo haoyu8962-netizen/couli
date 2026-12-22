@@ -10,8 +10,8 @@ search_keywords: [组件中心, 通用组件, 返利金额, 商品卡, 平台入
 ---
 
 > [!NOTE] 后续进展（截至 2026-12-22）
-> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），安卓（12-19）和 iOS（12-21）已有页面合入主干。
-> 正文里的「提案」「待看稿」是写稿时的说法。做到哪里看[开发线总览](/devlog/lanes/)。
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 正文里的「提案」是写稿时的说法。之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 交互稿评审
 > **同一组件在组件中心与页面里使用同一套样例和操作。** 按业务任务核对展示、点击和返回路径。原生端遵循[三端 UI 规范](/design/ui-rules/)，金额、账户和归属继续按既有规则处理。

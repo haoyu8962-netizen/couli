@@ -6,6 +6,7 @@ Default mode (High-Signal Active Mode / 档位 1):
       * 规划/00–12, 08_业务规则/, 09_平台能力验证/ (07 down-ranked in search)
       * docs/adr/, docs/templates/ (down-ranked), docs/brand-integration.md,
         recent docs/changes/ (default 14 days from latest change) + pinned active changes
+        + older records that dated hand-written pages still link to
       * design/ active brand specs (incl. design/brand/name.md), ui-rules/, page specs (down-ranked)
   - Excludes stale snapshots, proposals, frozen DSX plan, historical brand delivery/reviews,
     wireframes, and older already-merged changes (pass `--include-archive` for full archive).
@@ -90,9 +91,9 @@ MIRROR_DATA = SITE_DIR / "data" / "mirror.json"     # generated: which hand-writ
 # them reversed since, and pinning every cited record would bring superseded decisions back into
 # the "current" view. Other cited records are linked to GitHub instead. A name here that no
 # longer exists is reported on every sync; scripts/check-devlog.py warns when a standing page
-# links to a record that is on the site only because of the window. A record that a dated
-# hand-written page links to stays as well (cited_by_dated_pages): those pages are not rewritten
-# later, so their links would break as soon as newer records moved the window on.
+# links to a record that is not pinned. A record that a dated hand-written page links to stays
+# as well (cited_by_dated_pages): a snapshot is not rewritten later, so its links would break as
+# soon as newer records moved the window on.
 PINNED_ACTIVE_CHANGES: Set[str] = {
     "docs/changes/20261114-提现免二次验证.md",
     "docs/changes/20261202-首单闭环聚焦与冻结.md",
@@ -100,7 +101,8 @@ PINNED_ACTIVE_CHANGES: Set[str] = {
     "docs/changes/20261205-生产内测起单机.md",         # production beta on one machine (acceptance items A6, A7)
 }
 
-CHANGE_LINK = re.compile(r"\]\((/decisions/changes/[^/\s)#]+/[^/\s)#]+/)")
+# A link to one change record, in every spelling scripts/check-devlog.py accepts for a page of this site.
+CHANGE_LINK = re.compile(r"\]\(\s*<?(?:/|(?:\.\./)+)(decisions/changes/[^/\s()<>#?]+/[^/\s()<>#?]+)", re.IGNORECASE)
 
 IMAGE_EXTS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
 
@@ -522,9 +524,10 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
         )
         decisions_intro = (
             "> [!NOTE] 自动同步自 `docs/`（高信噪比现行模式）\n"
-            f"> 收录全部 ADR、最新一份变更记录往前 {opts.changes_days} 天内的变更与首单关键置顶决议、已登记生效的协作模板（搜索降权）与品牌接入指南；10 月旧调研快照、历史提案、已冻结 DSX 计划与更早历史变更默认不入站（加 `--include-archive` 可查看全量）。\n"
+            f"> 收录全部 ADR、最新一份变更记录往前 {opts.changes_days} 天内的变更与首单关键置顶决议、已登记生效的协作模板（搜索降权）与品牌接入指南；10 月旧调研快照、历史提案、已冻结 DSX 计划与更早历史变更默认不入站（加 `--include-archive` 可查看全量）。带日期的页面还链着的旧变更记录也会留下，它们只说明当时的依据，现行规则以 `规划/` 为准。\n"
         )
-        changes_desc = f"最新一份变更记录往前 {opts.changes_days} 天内、以及首单关键置顶的变更决议（按月份分组，URL 与归档模式一致）。"
+        changes_desc = (f"最新一份变更记录往前 {opts.changes_days} 天内的变更、首单关键置顶的决议，以及带日期的页面还链着的旧记录"
+                        "（按月份分组，URL 与归档模式一致）。旧记录只说明当时的依据，现行规则以 规划/ 为准。")
 
     sections: Dict[str, Dict[str, object]] = {
         "plan/_index.md": {
@@ -1818,7 +1821,7 @@ def cited_by_dated_pages() -> Set[str]:
     for path in native_paths():
         if parse_date_prefix(path.stem):
             with contextlib.suppress(OSError, UnicodeError):
-                cited.update(CHANGE_LINK.findall(path.read_text(encoding="utf-8")))
+                cited.update(f"/{found.lower().removesuffix('.md')}/" for found in CHANGE_LINK.findall(path.read_text(encoding="utf-8")))
     return cited
 
 
@@ -2205,7 +2208,8 @@ def main() -> int:
         "--changes-days",
         type=int,
         default=14,
-        help="Keep docs/changes/ within N days of the latest change in default mode (default: 14).",
+        help="Keep docs/changes/ within N days of the latest change in default mode (default: 14); "
+             "pinned records and those dated pages link to stay whatever their age.",
     )
     parser.add_argument(
         "--max-revisions",

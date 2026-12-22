@@ -36,7 +36,7 @@ OINK 在构建和本地预览时会自动把整套站点发布成机器友好的
 | **规划清单与包入口** | `/llms.txt` | `site/public/llms.txt` | 展开 `/plan/` 全部规划与业务规则页 + 顶层分区与轻量全文包清单 |
 | Agent 精简入口 | `/agents/index.md` | `site/public/agents/index.md` | 一页纸的读取顺序要点、权威边界与指针 |
 | 单页纯 Markdown | `/<页面路径>/index.md` | `site/public/<页面路径>/index.md` | 精准读取单个规则/契约/规格页（纯 Markdown 无 HTML 外壳，含反链） |
-| **ADR 与近期变更包** | `/decisions/llms-full.txt` | `site/public/decisions/llms-full.txt` | 本机工作树的决议镜像（ADR + 窗口内与置顶的变更 + 模板 + 品牌接入），与 `origin/main` 同步时才等于已合并基线 |
+| **ADR 与近期变更包** | `/decisions/llms-full.txt` | `site/public/decisions/llms-full.txt` | 本机工作树的决议镜像（ADR + 窗口内、置顶以及带日期页面还链着的变更 + 模板 + 品牌接入），与 `origin/main` 同步时才等于已合并基线 |
 | 开发与报告全文包 | `/devlog/llms-full.txt` | `site/public/devlog/llms-full.txt` | 阶段盘点、深核报告与开发笔记（须看各页 `doc_status`、`draft`，并核对报告内标注的提交基线与 PR 合并状态） |
 | AI 上下文全文包 | `/context/llms-full.txt` | `site/public/context/llms-full.txt` | 项目权威地图、Agent 接入指南与 OINK 写作速查 |
 {.wide}

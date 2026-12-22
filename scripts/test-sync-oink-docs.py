@@ -203,8 +203,10 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertTrue(any(k.startswith("decisions/templates/") for k in rendered))
         self.assertTrue(any("20261114-" in k for k in rendered), "pinned 20261114 change missing")
         self.assertTrue(any("20261202-" in k for k in rendered), "pinned 20261202 change missing")
-        # the records the standing acceptance pages point at stay when the window has moved past them
-        narrow, _, _, _ = mod.build_target_files(mod.SyncOptions(include_archive=False, changes_days=1))
+        # the records the standing acceptance pages point at stay when the window has moved past them,
+        # whether or not a dated page happens to link to them as well
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "CONTENT_DIR", Path(tmp)):
+            narrow, _, _, _ = mod.build_target_files(mod.SyncOptions(include_archive=False, changes_days=1))
         kept = sorted(Path(name).name[:8] for name in narrow if name.startswith("decisions/changes/") and not name.endswith("_index.md"))
         for day in ("20261114", "20261202", "20261203", "20261205"):
             self.assertIn(day, kept, f"pinned {day} change missing")
@@ -227,6 +229,15 @@ class SyncOinkDocsTests(unittest.TestCase):
                     self.assertEqual(record in {spec.source_rel for spec in mod.collect_doc_specs(opts)[0]}, kept, name)
                     self.assertEqual(url in mod.snapshot_source_mtimes(), kept, name)
                     self.assertNotIn(url, watched)
+                # every spelling the page lint takes for a link to that record keeps it
+                bare = url.strip("/")
+                for link in (f"/{bare}", f"</{bare}/>", f"../../../{bare}/", f"/{bare}/index.md", f"/{bare}.md", f"/{bare.upper()}/",
+                             f'/{bare}/ "标题"', f"/{bare}/?from=x#scope"):
+                    (notes / "20261205-dated.md").write_text(f"见[记录]({link})。\n", encoding="utf-8")
+                    self.assertEqual(mod.cited_by_dated_pages(), {url}, link)
+                for link in ("/decisions/changes/", "/decisions/changes/2026-12/", "/decisions/adr/adr-0001/", "https://example.com/decisions/changes/a/b/"):
+                    (notes / "20261205-dated.md").write_text(f"见[别处]({link})。\n", encoding="utf-8")
+                    self.assertEqual(mod.cited_by_dated_pages(), set(), link)
 
     def test_p1_04_link_rewriter_safety_and_assets(self) -> None:
         s2u = {
