@@ -188,6 +188,8 @@
 
 2026-12-22 后台字典补行与只取字典（编排 D10-4322，后台体检剩余项 FU-ADMIN-DICT-MISSING-GROUPS、FU-ADMIN-DICT-DUP-TABLES、FU-RISK-RULE-SCENE-CONSISTENCY、FU-TOTP-REPLAY-AS-WRONG；00 §8 第 ① 类：只补后台中文名与实现口径、补漏登的取值行，不新增、不改写任何枚举值，不涉及金额、归属与授权）：BR-TEXT-25 细则规则加一条「后台前端只经字典取枚举中文名」，页面文案文件不再另设同一枚举的中文名表（回退或测试对照都不行）；取值表新增 `pay_anomaly_status`、`pay_query_attempt_result`、`pay_biz_type`、`app_store`、`platform` 五行（`pay_biz_type` 尚无已登记的业务类型、只写补行时机，`app_store` 的商店键待契约线补），补登 `pay_channel`、`beneficiary_role`、`withdraw_reject_reason` 三行（中文名取契约与后台字典现有写法，此前漏登）；`risk_rules.scene` 行改为提现入口统一写 `withdraw`（BR-ID-36 细则「规则的场景编码」）；`risk_state`、`scene` 两行注明后台各页同用本行（代码仓库后台用户页曾写「已冻结」「已封禁」、找回审核页曾另写五个来源简称，按本表统一）。BR-TEXT-14 表 B 增 `20003.totp_used`（BR-ID-34 细则「同码重放」）。各条状态不变，没有新增条目与错误码。
 
+2026-12-22 后台字典补 `settle_batch.kind`（编排 D10-4326，后台体检剩余项，F1-08czd 走查时月结页开发态缺键告警；00 §8 第 ① 类，只补中文名）：BR-TEXT-25 取值表在 `settle_batch.status` 后补一行，叫法取 BR-FUND-04 细则的「首批」「补充批次」。状态不变。
+
 ### 12.1 规则一览
 
 | 编号 | 规则 | 状态 | 影响面 |
@@ -1935,6 +1937,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | --- | --- | --- | --- | --- |
 | `admin_adjustments.status` | PENDING / APPROVED / REJECTED / CANCELLED | 待批准 / 已生效 / 已驳回 / 已撤回 | — | 红冲是关联原单的另一张调账单，不是状态（BR-FUND-24）；详情页对已被红冲的原单加「已红冲」标记 |
 | `settle_batch.status` | DRAFT / CONFIRMED / EXECUTING / PARTIAL / DONE / CANCELLED | 待确认 / 已确认 / 执行中 / 部分完成 / 已完成 / 已取消 | — | BR-FUND-04 细则「结算批次迁移表」 |
+| `settle_batch.kind`（结算批次类型；规划/04 §3.2 `settle_batches.kind`） | main / supplement | 首批 / 补充批次 | — | BR-FUND-04 细则「确认人权限」「补充批次」：首批由系统在月结账单日随账单生成，补充批次由 finance 对同一账单手动发起；月结账单页批次列用（2026-12-22 补登，编排 D10-4326，后台体检剩余项；00 §8 第 ① 类） |
 | `settle_mode` | IMMEDIATE / SCHEDULED | 立即执行 / 定时执行 | 立即 / 定时 | BR-FUND-04 |
 | `recon_diff_type` | union_mismatch / channel_mismatch / ledger_mismatch / platform_restore / month_end_unbalanced / settle_amount_mismatch / settle_missing / appeal_restore / estimate_changed_after_credit / pay_mismatch / pay_anomaly / blacklist_after_credit | 联盟对账不一致 / 通道对账不一致 / 账实不符 / 平台恢复 / 月末三项不平 / 月结金额不一致 / 应结未结 / 申诉恢复 / 入账后预估变化 / 收款对账不一致 / 收款异常 / 已入账订单命中黑名单待复核 | — | 04 §2.5 全集；BR-FUND-22、23、BR-WDR-23、BR-PAY-07、BR-ATTR-26（`blacklist_after_credit` 2026-11-20 补登，中文名取契约 `contracts/enums/fund.yaml` 现有说明） |
 | `recon_diffs.source` | R1 / R2 / R3 / R4 | 联盟对账 / 通道对账 / 内部日终 / 收款对账 | — | — |
