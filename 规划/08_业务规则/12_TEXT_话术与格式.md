@@ -186,6 +186,8 @@
 
 2026-12-18 AI 助手第 4 批对话页文案补登（00 §8 第 ① 类文案键登记，不改已有规则；负责人 2026-12-16 放行第 4 批 App 界面开发（含必要文案），2026-12-18 在对话里要求把这批补登进规划）：BR-TEXT-14 表 C 新增一行「AI 助手·第 4 批对话页」，登记 `agent.hero_title`、`agent.chip.help`、`agent.chip.balance`、`agent.chip.balance_send` 四个键，前三个的措辞取第 4 批 App 界面设计基线 B4-20261213-01 的 AI 助手画板，发送正文取 BR-AI-01 细则「判定顺序」已有的例句，键名是代理补全的默认；BR-TEXT-12 细则「资金术语键」把后两个按「拿不准的按资金术语键处理」归资金术语，前两个归普通。两个新胶囊点了做什么在 BR-AI-15 细则，页面骨架在 规划/03 §7.5。各条状态不变，没有新增条目与错误码。
 
+2026-12-22 后台字典补行与只取字典（编排 D10-4322，后台体检剩余项 FU-ADMIN-DICT-MISSING-GROUPS、FU-ADMIN-DICT-DUP-TABLES、FU-RISK-RULE-SCENE-CONSISTENCY、FU-TOTP-REPLAY-AS-WRONG；00 §8 第 ① 类：只补后台中文名与实现口径、补漏登的取值行，不新增、不改写任何枚举值，不涉及金额、归属与授权）：BR-TEXT-25 细则规则加一条「后台前端只经字典取枚举中文名」，页面文案文件不再另设同一枚举的中文名表（回退或测试对照都不行）；取值表新增 `pay_anomaly_status`、`pay_query_attempt_result`、`pay_biz_type`、`app_store`、`platform` 五行（`pay_biz_type` 尚无已登记的业务类型、只写补行时机，`app_store` 的商店键待契约线补），补登 `pay_channel`、`beneficiary_role`、`withdraw_reject_reason` 三行（中文名取契约与后台字典现有写法，此前漏登）；`risk_rules.scene` 行改为提现入口统一写 `withdraw`（BR-ID-36 细则「规则的场景编码」）；`risk_state`、`scene` 两行注明后台各页同用本行（代码仓库后台用户页曾写「已冻结」「已封禁」、找回审核页曾另写五个来源简称，按本表统一）。BR-TEXT-14 表 B 增 `20003.totp_used`（BR-ID-34 细则「同码重放」）。各条状态不变，没有新增条目与错误码。
+
 ### 12.1 规则一览
 
 | 编号 | 规则 | 状态 | 影响面 |
@@ -918,7 +920,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | 10405（新增，2026-10-03 功能对照 G-24；13 §13.11 登记） | 当前版本过低，请更新后继续使用 | 同左 | 进入 ForceUpdate 全屏拦截页（规划/03 §4.1）：标题与说明优先用版本检查接口返回的 update_title、update_notes，本文案作兜底；按钮（app_update.go_store）跳应用商店，另有「隐私政策」与「注销账号」（冷静期内为「撤销注销」）两个次要入口（表 C）；本机版本不低于 data.min_supported_version（或它为 null）而会话是受限作用域时，不进入强更页、不显示本文案（版本并不低），先刷新令牌，由用户重新操作（BR-ID-01 细则「受限会话」，第 2 轮评审后补；null 只出现在最低版本配置删除之前签发的受限令牌上，这一分支为第 3 轮评审后补）；不重放原请求；结果未知的那几类提交升级后仍是待确认，由用户确认或放弃上一笔（BR-ID-01 细则「最低支持版本的接口层拦截」、BR-ID-10 细则） |
 | 20001 | 填写内容有误，请检查 | 同左 | data.fields 所列字段旁标红 |
 | 20002 | 验证码错误，请重新输入 | 同左 | 后台登录第二步与首次绑定按 data.reason 取表 B 子键（2026-10-06） |
-| 20003 | 验证码已失效，请重新获取 | 同左 | — |
+| 20003 | 验证码已失效，请重新获取 | 同左 | 后台动态码同码重放按 data.reason 取表 B 子键（2026-12-22） |
 | 20004（新增，2026-10-03 功能对照 G-04；13 §13.11 登记） | 授权未完成，请重新授权 | 同左 | 第三方登录或第三方重新授权的凭证或授权尝试无效、已过期或已使用（BR-ID-04、BR-ID-08），对外不区分具体原因；回到登录页或二次验证面板，由用户重新发起第三方授权，不自动重放；data.reason=identity_mismatch 取表 B 子键 |
 | 20005（新增，2026-10-22 CT-26c；13 §13.11 登记） | 没有核实通过，还可以再试 {fail_remaining} 次 | 没有核实通过，请检查后再试 | 留在 Reverify；{fail_remaining} 取 data.fail_remaining，取不到用无变量版；次数用完后按 10010 method=manual 显示 reverify.id.fail_limit（代理补全的默认） |
 | 20901 | 请求内容有变化，请重新提交 | 同左 | 生成新幂等键，由用户重新提交 |
@@ -1042,6 +1044,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | 20001.resolve_amount_mismatch（2026-11-06，编排 D10-703；后台文案，代理补全的默认） | 账单里这笔的金额与实发金额不一致，不能判为已到账，请转技术处理。 | 同左 | 后台未知结果处置判成功：凭证交叉核对 ③（BR-WDR-15）。不进 App 包内默认 |
 | 20002.totp_invalid（2026-10-06） | 动态码不正确，请输入验证器上最新的 6 位动态码 | 同左 | 后台登录第二步，清空输入框（代理补全的默认，待负责人确认） |
 | 20002.totp_bind_invalid（2026-10-06） | 动态码不正确，绑定没有完成。请确认手机时间准确，再输入验证器上最新的 6 位动态码。 | 同左 | 后台首次绑定，未绑定、未登录；照设计稿 AdmLoginTotpBindInvalid |
+| 20003.totp_used（2026-12-22，编排 D10-4322，后台体检剩余项；后台文案，代理补全的默认） | 这个动态码刚刚已经用过，请等验证器换出下一个码后再输入 | 同左 | 后台登录第二步、首次绑定与二次验证：动态码所在步长已用过（BR-ID-34 细则「第二因子」的「同码重放」）；清空输入框，不计入锁定。不进 App 包内默认 |
 | 20004.identity_mismatch | 请使用本账号已绑定的{provider_name}验证 | 请使用本账号已绑定的登录方式验证 | 二次验证时重新授权得到的第三方账号不是本账号绑定的那一个（BR-ID-08）；provider_name 取 微信 / Apple / 华为账号 |
 | 30101.auth_unavailable | 淘宝暂时无法下单，请稍后再试 | 同左 | 站长授权过期或失效期间、淘宝绑定非 active 的用户（BR-ID-24，拍板第二批 §8 ADD-02、ADD-08）；不拉起 AuthSheet、不外跳，只给【知道了】，不提供【仍去购买（无返利）】；分享页生成时得到同一码与 reason 也用本句，同样只给【知道了】（2026-12-06，App 界面二次改进稿分享编辑画板） |
 | 30102.auth_unavailable | 淘宝暂时无法下单，请稍后再试 | 同左 | 同上 |
@@ -1916,7 +1919,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 - 默认值：下表；表里没有的枚举先显示编码
 - 决策人：代理可自定（措辞属实现选择；用户可见文案不在本条）
 - 依赖平台能力：无
-- 来源：规划/04 §2.3、§2.4、§2.5 各枚举（本条只给中文名，不新增、不改写任何枚举值）；BR-FUND-04、12、22、24；BR-WDR-10、29、30；BR-ATTR-02、18、30；BR-ID-24、31、36；BR-CALC-22；01 F-ADM-03、06、07、08、16、18
+- 来源：规划/04 §2.3、§2.4、§2.5 各枚举（本条只给中文名，不新增、不改写任何枚举值）；BR-FUND-04、12、22、24；BR-WDR-10、29、30；BR-ATTR-02、18、30；BR-ID-24、31、36；BR-CALC-22；BR-CALC-04、05；BR-PAY-01、05、06、07；BR-ID-01；BR-PROD-10；规划/04 §2.1；规划/03 §4.1；01 F-ADM-03、06、07、08、16、18（2026-12-22 补 BR-CALC、BR-PAY、BR-ID-01、BR-PROD-10、04 §2.1 与 03 §4.1，编排 D10-4322，后台体检剩余项）
 
 规则：
 
@@ -1924,6 +1927,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 - 修改走内容「字典」页（该页按 规划/01 F-ADM-14 排在上线后一月内，此前经字典写接口 `dict-items` 修改，2026-12-22 同步）；权限按 BR-TEXT-12 细则「资金术语键」的键级归类执行：本表里命中资金术语认定的键（提现、打款、调账、核销、差错单、月结等状态名）归 `content.fund_terms`、存前后值（2026-11-23 起不做二次验证，BR-ID-34），其余归 `config.general`；每个 `admin_dict.*` 键同样要落在 `specs/fund-term-keys.yaml` 的某一段，未归类的按资金术语保守处理（BR-TEXT-12 细则）。本条不给后台中文名任何整组豁免。
 - 画板与前端只能引用本表；新增枚举值时先在 04 加值、本表加行（可标「契约线补」），再出画板。
 - 同一编码在不同页面用同一个中文名；需要缩写时用本表「短名」列，不另起名。
+- 后台前端只经字典取枚举中文名（2026-12-22 补，编排 D10-4322，后台体检剩余项）：字典已有键的枚举，页面一律按 `admin_dict.<enum>.<code>` 取名，缺键照上文显示编码；代码仓库后台的页面文案文件不得为这些枚举另设中文名表，作回退、作单元测试对照都不行（测试直接读后台字典的默认文件）。枚举名嵌进句子、开关名或对话框选项时嵌入字典名；本表该行没有「短名」的用全称，不另起简称。字典与本表不一致时以本表为准，改字典。
 
 取值表（已知项；「契约线补」= 编码尚未在契约落定，补齐前显示编码）：
 
@@ -1944,15 +1948,15 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `export_status` | pending / running / done / failed / expired / cancelled | 排队中 / 生成中 / 已完成 / 失败 / 已过期 / 已取消 | — | 规划/04 §6.6 `exports`；取值 BR-ID-42 |
 | `union_accounts.auth_status` | active / expiring / expired | 有效 / 即将到期 / 已过期 | — | BR-ID-24；规划/04 §3.2 `union_accounts` |
 | `union_accounts.last_probe_ok`（探测结果） | true / false | 探测正常 / 探测失效 | — | 失效时并列显示 `last_probe_error` 原文与 `last_probe_at`；ADD-08 |
-| `risk_state` | normal / frozen / appealing / banned | 正常 / 冻结 / 申诉中 / 封禁 | — | BR-ID-31、36 |
+| `risk_state` | normal / frozen / appealing / banned | 正常 / 冻结 / 申诉中 / 封禁 | — | BR-ID-31、36；后台用户列表、详情与风控筛选同用本行（2026-12-22 统一，编排 D10-4322，后台体检剩余项） |
 | `appeal_status` | processing / upheld / revoked | 处理中 / 维持 / 已撤销 | — | BR-ID-36 |
 | `risk_action` | pass / manual_review / block / void_commission | 通过 / 转人工 / 拦截 / 作废佣金 | — | BR-ID-36；规则清单页的「处置」列 |
 | `bad_debt_writeoff.status` | PENDING / APPROVED / CANCELLED | 待批准 / 已核销 / 已取消 | — | BR-FUND-12 |
 | `commission_rules.status` | draft / published / revoked | 草稿 / 已发布 / 已撤销 | — | BR-CALC-22 |
 | `union_pids.status` | pending / active / retired | 待确认 / 启用 / 停用 | — | BR-ATTR-02 |
 | `pid_scene`（推广位场景；契约 trade.yaml 名） | self_buy / agent / share / taolijin / fallback / query | 自购 / AI 助手 / 分享 / 淘礼金 / 兜底 / 查价 | — | BR-ATTR-08；联盟账号页「推广位」页签的场景列、筛选与登记下拉；列表里编码作次要文字同格保留（2026-12-20 补登，F1-08cx，体检 A2-11；share、taolijin 契约字典已有，其余四个随 F1-08cx 补进 `admin_dict.pid_scene`；「AI 助手」沿用认领审核页同名来源的叫法；00 §8 第 ① 类） |
-| `scene`（转链来源；契约 trade.yaml 名） | search / detail / home_card / feed / clipboard / agent / share / h5 / push / taolijin / watch_alert / share_ext / wechat_bot / mcp | 搜索结果 / 商品详情 / 首页卡片 / 信息流 / 剪贴板识别 / AI 助手 / 分享 / H5 / 推送 / 淘礼金 / 关注提醒 / 分享扩展 / 微信入口 / MCP | — | BR-ATTR-08；订单详情「转链记录」的场景列，编码作次要文字同格保留；watch_alert 为预埋（开关关闭），share_ext、wechat_bot、mcp 为 P1，先登名字不代表已上线（2026-12-22 补登，体检收尾 (k)；「AI 助手」与 `pid_scene` 同名；00 §8 第 ① 类） |
-| `risk_rules.scene`（风控规则场景；契约为开放文本，没有固定清单） | register / withdraw / withdrawal / payout_account / blocked_request / invite_relation / order | 注册与登录 / 提现 / 提现 / 收款账户 / 其他请求 / 邀请关系 / 订单 | — | BR-ID-36；风控规则清单的「场景」列，编码作次要文字同格保留；表里没有的取值照本条缺键规则显示编码。取值按代码仓主干各写入方盘点（2026-12-22）：register 同时用于登录（登录请求按注册类型记）；withdraw 与 withdrawal 两种写法并存，名字相同，统一写法由风控线另议；00 §8 第 ① 类 |
+| `scene`（转链来源；契约 trade.yaml 名） | search / detail / home_card / feed / clipboard / agent / share / h5 / push / taolijin / watch_alert / share_ext / wechat_bot / mcp | 搜索结果 / 商品详情 / 首页卡片 / 信息流 / 剪贴板识别 / AI 助手 / 分享 / H5 / 推送 / 淘礼金 / 关注提醒 / 分享扩展 / 微信入口 / MCP | — | BR-ATTR-08；订单详情「转链记录」的场景列，编码作次要文字同格保留；watch_alert 为预埋（开关关闭），share_ext、wechat_bot、mcp 为 P1，先登名字不代表已上线（2026-12-22 补登，体检收尾 (k)；「AI 助手」与 `pid_scene` 同名；找回审核页的来源列同用本行，2026-12-22 统一；00 §8 第 ① 类） |
+| `risk_rules.scene`（风控规则场景；契约为开放文本，没有固定清单） | register / withdraw / withdrawal / payout_account / blocked_request / invite_relation / order | 注册与登录 / 提现 / 提现 / 收款账户 / 其他请求 / 邀请关系 / 订单 | — | BR-ID-36；风控规则清单的「场景」列，编码作次要文字同格保留；表里没有的取值照本条缺键规则显示编码。取值按代码仓主干各写入方盘点（2026-12-22）：register 同时用于登录（登录请求按注册类型记）；提现入口统一写 withdraw（BR-ID-36 细则「规则的场景编码」，2026-12-22，编排 D10-4322，后台体检剩余项），withdrawal 是旧写法，迁移后不再写入，字典键保留作兜底；00 §8 第 ① 类 |
 | `export_resource`（导出任务来源；契约 admin.yaml 名） | users / audit_logs / tax_withdrawals / ledger / orders | 用户列表 / 操作日志 / 涉税季度导出 / 余额流水 / 订单列表 | — | 规划/04 §6.6 `exports`；导出记录页的来源筛选与「资源」列；与后台现有文案逐字相同（F1-08cx），收尾 (n) 改读后台字典时按本行（2026-12-22 补登；00 §8 第 ① 类） |
 | `risk_rules.status` | enabled / disabled | 启用 / 停用 | — | BR-ID-36 细则「规则清单的启停」；规划/04 §3.2 `risk_rules`（2026-10-22，代理补全的默认） |
 | `order_sync_requests.mode` | window / order_nos | 按时间窗 / 按订单号 | — | 规划/04 §6.6 `order-syncs`（2026-10-22，代理补全的默认） |
@@ -1969,6 +1973,14 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `union_receipt_cash_account`（回款账户；契约 fund.yaml 名） | CASH_ALIPAY / CASH_BANK | 企业支付宝 / 企业对公银行账户 | 支付宝 / 对公账户 | BR-FUND-20；银行卡通道未开通时不接受 CASH_BANK（同上） |
 | `admin_fund_water_level`（资金台账水位结论；契约 fund.yaml 名） | normal / low | 正常 / 水位低 | — | BR-WDR-18；字段为 null（W 或 P 缺、W 过期）时不下结论、显示「—」，未回款超告警线不在此枚举（同上） |
 | `agreements.type`（协议类型；契约 openapi `AgreementType`） | privacy / agreement / labor_agreement / sdk_list / collect_list | 隐私政策 / 用户协议 / 劳务协议 / SDK 清单 / 个人信息收集清单 | — | BR-ID-12、BR-WDR-31；规划/04 §3.2 `agreements`、§6.2；后台「协议版本」页用（2026-12-18 D10-4202 ⑦，代理补全的默认；叫法取 01 §4.2 `Agreement` 行与 BR-WDR-31） |
+| `pay_anomaly_status`（异常收款状态，即 `pay_anomalies.status`；后台代码用名，契约线补进 pay 枚举） | open / refunded / closed | 待退款 / 已退款 / 已关闭 | — | BR-PAY-05、06、07；open 含部分已退（未退完前一直是 open，已退多少看「已退」列，不另设状态），refunded 为已全额退回；closed 何时进入由 BR-PAY 定（目前没有写入方），本行只给中文名；「已退款」与支付单页按已退金额推导的叫法同字（2026-12-22，编排 D10-4322，后台体检剩余项；00 §8 第 ① 类，代理补全的默认） |
+| `pay_query_attempt_result`（渠道请求记录的结果，即 `pay_query_attempts.result`；04 §2.4 为自由字符串、不作枚举，本行只给服务端已知写入值的中文名） | prepay / paid / not_paid / closed / not_exist / accepted / success / processing / failed / unknown | 已下单 / 已支付 / 未支付 / 已关闭 / 渠道无此单 / 已受理 / 成功 / 处理中 / 失败 / 结果未知 | — | 与同一记录的 `pay_query_attempt_kind` 一起看：prepay 只见于下单（下单记在 kind=query 的记录上，请求摘要里区分），accepted 只见于退款提交，success、processing、failed 只见于退款查询，unknown 为渠道无应答或调用异常；已支付、已关闭与 `pay_order_status` 同名，成功、处理中、失败与 `pay_refund_status` 同名；表外的值照常显示编码，不当错误（同上） |
+| `pay_biz_type`（支付单业务类型，即 `pay_orders.biz_type`；后台代码用名） | 生产无；非生产只有 test_item（BR-PAY-01 细则，只用于联调与验收） | test_item 照缺键规则显示编码 | — | 每新增一个生产业务类型（BR-PAY-01 细则「业务类型登记的内容」），与它自己的规则条目同批在本表补一行中文名；补齐前显示编码（同上） |
+| `app_store`（商店键，即 `app_versions.default_store` 与 `store_listings[].store` 的取值；键表在代码仓库商店对照表） | 契约线补（iOS、华为、鸿蒙三家的键都未定） | App Store / 华为应用市场 / 鸿蒙系统应用市场 | — | BR-ID-01 细则「【去更新】打开哪家商店与保存前的核对」；规划/03 §4.1；键按各商店官方文档定下后由契约线补 `admin_dict.app_store.<key>`；Android 通用包上架哪些商店未定，定了再逐家加行（同上） |
+| `platform`（平台编码；契约 platform 枚举名） | taobao / jd / pdd / meituan / vip / douyin / eleme / kuaishou / suning | 淘宝 / 京东 / 拼多多 / 美团 / 唯品会 / 抖音 / 饿了么 / 快手 / 苏宁 | — | 叫法取 04 §2.1「平台」列；天猫商品同属 taobao、按 shop_type 区分（BR-PROD-10），平台名只写「淘宝」，与后台各页现有平台名逐字相同；平台标识键（含 tmall）另见 BR-TEXT-24（同上） |
+| `pay_channel`（收款渠道；契约 pay 枚举名） | wechat_pay / alipay | 微信支付（APP 支付） / 支付宝（App 支付） | — | BR-PAY-01；规划/04 §2.4；支付单页渠道列与紧急开关页 `pay.channel_enabled.<pay_channel>` 的开关名（嵌入时用全称）；与提现打款通道无关（2026-12-22 补登，中文名取契约与后台字典现有写法；同上） |
+| `beneficiary_role`（受益角色；契约 fund 枚举名） | self / share / direct / indirect | 本人自购 / 分享者 / 直推上级 / 间推上级 | — | BR-CALC-04、05；规划/04 §2.5；订单详情「分佣明细」与月结账单的受益角色列（2026-12-22 补登，同上） |
+| `withdraw_reject_reason`（提现驳回原因；契约 fund 枚举名） | RISK_SUSPECT / ORDER_ABNORMAL / PAYEE_INFO_INVALID / USER_REQUEST / OTHER / NEGATIVE_BALANCE | 风险嫌疑 / 订单异常 / 收款信息无效 / 用户申请撤销 / 其他 / 余额为负（系统专用） | — | BR-WDR-10；规划/04 §2.4；前 5 个审核人可选，NEGATIVE_BALANCE 系统专用；用户侧文案另见 BR-TEXT-08；提现详情与驳回对话框的原因名（2026-12-22 补登，同上） |
 
 - 例：差错单列表「类型」列显示「通道对账不一致」，详情页按 BR-TEXT-18 双列显示 `channel_mismatch`「通道对账不一致」；用户侧看不到差错单。
 - 例：契约线把 `claim_reject_reason` 定为 5 个编码 → 在本表补 5 行中文名，前端不改代码、画板按本表更新。
