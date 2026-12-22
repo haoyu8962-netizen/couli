@@ -232,7 +232,7 @@
 | 去购买 | ProductRequoteCached.dc.html | `ba308dc924b76453cd4073d1a978a48cb0b9b5b87910c8664130925eaaccf4ae` |
 | 去购买 | ProductPriceUnconfirmed.dc.html | `e27ba95f178e782e6eab6931168597ac23732fa74d8f112fc7ec8ec07be538f5` |
 | 去购买 | ProductConvertPaused-v2.dc.html | `4145480f4e269af5e5e77e6475c5ab1ce8f8d382c8a8bb87636ad1a4e7873712` |
-| 去购买 | ProductOffShelf-v3.dc.html | `c752573c3a8bd8623ed4fdd8c846d43e69b00e555742316e51963e8d52431af1` |
+| 去购买（2026-12-09 起作废，留作历史：点购买时下架不画灰卡，负责人 2026-12-08 批注） | ProductOffShelf-v3.dc.html | `c752573c3a8bd8623ed4fdd8c846d43e69b00e555742316e51963e8d52431af1` |
 | 去购买 | ProductJumpNotInstalled-v2.dc.html | `b7eea1508e00ef683b20fb01931ba83fae70e2106f593c28684c877af9528890` |
 | 去购买 | ProductJumpBrowser-v2.dc.html | `b91e4b0fde5af727cfbdf60ce71253504e170e2461d933811286f086bb4b8502` |
 | 去购买 | ProductJumpHarmonyH5-v2.dc.html | `1ce1b25d4030962d23af47ecc167dc8045d88340f9ba966f6ad29dcb6c0827d2` |
@@ -243,16 +243,16 @@
 | 去购买 | ProductPendingTrackClaim.dc.html | `69b3b4be5b0ebe077095fad8c3c74baa7915f693636a002950314ee9e55279e1` |
 | 去购买 | ProductPriceChanged-v2.dc.html | `f36a5de1ea82abcab79a47772df77b82e106018c67203405e92100f977a69a07` |
 | 去购买 | ProductPriceChangedCancelled-v2.dc.html | `958ad0570495f01b5c400c17a58c33c22bbb06fd5aa0b4ab6e8005c16734a71a` |
-| 去购买 | ProductPriceChangedRebateGone-v2.dc.html | `6a8d9d38addf0ac0bce19f5cc4c1865e62369f5a4c40a0648cf68a8a68c82e32` |
+| 去购买（2026-12-09 起作废，留作历史：返利为 0 照常外跳，D-30） | ProductPriceChangedRebateGone-v2.dc.html | `6a8d9d38addf0ac0bce19f5cc4c1865e62369f5a4c40a0648cf68a8a68c82e32` |
 | 去购买 | ProductCouponGone.dc.html | `0c456b6783a1327b592867c2c178133c59c363951a2723dd4ce438d88aaa2f1a` |
-| 去购买 | ProductPriceChangedRebateGoneCancelled-v2.dc.html | `b1b1c4a58c6085fbfb19de1f79ed572496841ccebd8bd45fa5280eb86f5870a7` |
-| 去购买 | ProductRebateGone-v2.dc.html | `1a2a60879ac00ff6fd86b75f75e980074d6375865ebb5c1e97f8aa1292bceb0c` |
-| 去购买 | ProductRebateGoneCancelled-v2.dc.html | `c96b46dae32248e14038984e12f56f728ae4fae1042b96b322d28ba26e82a458` |
-| 去购买 | ProductPriceCompareNoRebate-v2.dc.html | `090e62dae4d4ed24523eb5ead606839bb1da774e42ebf48c3a05449cc20dfa57` |
-| 去购买 | ProductPriceCompareCancelled-v2.dc.html | `244f1535a767eaa870b44d9a1aeba52ae6c321ab059a38ef13d8df505c9175c9` |
-| 去购买 | ProductCardDegrade-v2.dc.html | `1552e77d3e4f16a1dcc701081bccdb17b0a35fcdfacc5f660bfe4d4e12466743` |
+| 去购买（2026-12-09 起作废，留作历史：返利为 0 照常外跳，D-30） | ProductPriceChangedRebateGoneCancelled-v2.dc.html | `b1b1c4a58c6085fbfb19de1f79ed572496841ccebd8bd45fa5280eb86f5870a7` |
+| 去购买（2026-12-09 起作废，留作历史：返利为 0 照常外跳，D-30） | ProductRebateGone-v2.dc.html | `1a2a60879ac00ff6fd86b75f75e980074d6375865ebb5c1e97f8aa1292bceb0c` |
+| 去购买（2026-12-09 起作废，留作历史：返利为 0 照常外跳，D-30） | ProductRebateGoneCancelled-v2.dc.html | `c96b46dae32248e14038984e12f56f728ae4fae1042b96b322d28ba26e82a458` |
+| 去购买（2026-12-09 起作废，留作历史：拼多多比价整支去掉，D-33） | ProductPriceCompareNoRebate-v2.dc.html | `090e62dae4d4ed24523eb5ead606839bb1da774e42ebf48c3a05449cc20dfa57` |
+| 去购买（2026-12-09 起作废，留作历史：拼多多比价整支去掉，D-33） | ProductPriceCompareCancelled-v2.dc.html | `244f1535a767eaa870b44d9a1aeba52ae6c321ab059a38ef13d8df505c9175c9` |
+| 去购买（其中「拼多多暂不支持返利」一张 2026-12-09 起不用，D-35 d） | ProductCardDegrade-v2.dc.html | `1552e77d3e4f16a1dcc701081bccdb17b0a35fcdfacc5f660bfe4d4e12466743` |
 | 去购买 | ProductPriceChangedDark.dc.html | `3bc9d9a530cb6c22d6fac23501ecdd91b42a8bbe75527b2b64a4c22669299095` |
-| 去购买 | ProductOffShelfDark.dc.html | `8ceedbd9049edb66b900f914d5928c74e61cfb2f10ddb92e500074fb98e1a588` |
+| 去购买（2026-12-09 起作废，留作历史：点购买时下架不画灰卡，负责人 2026-12-08 批注） | ProductOffShelfDark.dc.html | `8ceedbd9049edb66b900f914d5928c74e61cfb2f10ddb92e500074fb98e1a588` |
 | 分享商品 | ProductShareConverting-v2.dc.html | `f34ca80b9f44c357acc251bbfdbccbda17a52cff44b3ef9943a6076a51edbce3` |
 | 分享商品 | ProductShareUnavailable-v2.dc.html | `fb7b172fce11ad27a3d38f04d69887973475dfaa929353aab9830f2c4f325b7c` |
 | 分享商品 | ProductShare-v2.dc.html | `4616db86f7ac3db1c77d19d525d26e57a407fee8e88970642b4f792525551664` |
@@ -456,7 +456,7 @@
 | 填写邀请码 | InviteBackfillError-v2.dc.html | `a658d5bf8632a829fd9f1562f3fa33a076a690edae12e80d0344f8cded80b697` |
 | 填写邀请码 | InviteBackfillErrorStates.dc.html | `8ea25bc0873458b9082eea6c90c1355eb5157be4c8c685aca505735e23db17a5` |
 | 填写邀请码 | InviteBackfillDark.dc.html | `7d1d104977579e63d4615c531a30682beef41fdc7684bb61abcb3f8cb9344a61` |
-| 收藏夹 | Favorites-v2.dc.html | `1c380c7ab949774ef346d2ba6d6d744d9ee10088ff27854cae23398faf9d9e00` |
+| 收藏夹（稿上的「已失效」卡 2026-12-09 起作废，D-32） | Favorites-v2.dc.html | `1c380c7ab949774ef346d2ba6d6d744d9ee10088ff27854cae23398faf9d9e00` |
 | 收藏夹 | FavoritesEmpty-v2.dc.html | `9efc99b793fb94cd627d81524c7bf1bf7d9a7a5e7f2115b3de351bda4c709c42` |
 | 收藏夹 | FavoritesManage-v2.dc.html | `abf4f36d34f747ed2378b50f2fc7a924701cc753340adf78a32077c3cc090ad2` |
 | 收藏夹 | FavoritesPickShare.dc.html | `54bf7378ee6972338418b71a399739b6a545ea4ed32b8e4f56408b3486d7e046` |

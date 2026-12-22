@@ -3,7 +3,7 @@
 - 核对版本：规划提交 32a9765；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次，对不上的写进第 7 节）
 - 定稿：负责人 2026-10-21「全部定稿吧 先开发 后面在微调」（[变更记录](../../docs/changes/20261021-App内高保真第3批定稿.md)）；画板在 `couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-me/v1/png/`），不入公开仓库，完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 3 批定稿」；逐张改动与依据见 `review-me/v1/README.md` §3
 - 路由：`Help`（h5 `/help`，auth none，游客与基本模式可达，可选参数 `article_id`）；从哪来：「我的」、设置、原生页的 `help_links` 入口（比价说明、找回指引、登录求助、提现规则）、邀请页；去哪：`Rules`、`RiskNotice` / `Appeal`（申诉文章按钮）、联系客服（[app-contact-cs.md](app-contact-cs.md)）
-- 需求：01 §4.2 `Help` 行；F-H5-01；规则只引编号：BR-TEXT-18（客服话术与常见问题）、BR-TEXT-13、BR-TEXT-03「比价说明入口」、BR-PRICE-07、BR-ATTR-17 细则「找回页的填写指引」、BR-ID-36、BR-INV-18 细则、BR-INV-24、BR-WDR-04 细则、BR-TEXT-11；验收：AC-H5-01（同号规则）、AC-S1-74、AC-S1-72-PDD、AC-S1-157、AC-S1-185；任务：F1-03
+- 需求：01 §4.2 `Help` 行；F-H5-01；规则只引编号：BR-TEXT-18（客服话术与常见问题）、BR-TEXT-13、BR-TEXT-03「比价说明入口」、BR-PRICE-07、BR-ATTR-17 细则「找回页的填写指引」、BR-ID-36、BR-INV-18 细则、BR-INV-24、BR-WDR-04 细则、BR-TEXT-11；验收：AC-H5-01（同号规则）、AC-S1-74、AC-S1-157、AC-S1-185（原列的拼多多比价预判那一条用例 2026-12-09 随比价整组去掉作废，D-33，[2026-12-09 变更记录](../../docs/changes/20261209-商品卡去掉无返利下架失效状态.md)；比价订单说明这篇文章照旧）；任务：F1-03
 - 可参考的已合并页面：`apps/h5/src/entries/app/pages/help/**`
 - 是否资金或归属页面：否
 

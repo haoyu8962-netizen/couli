@@ -13,7 +13,7 @@
 | 底栏 | `NavigationBar` + `NavigationBarItem` | 见 §2（D10-827，FU-AND-NAV-BAR-android） |
 | 页面骨架 | `Scaffold`（`topBar`、`bottomBar`、`snackbarHost`、`contentWindowInsets`） | 系统边距由 Scaffold 统一处理，不在各页零散补 |
 | 顶栏 | `TopAppBar` / `CenterAlignedTopAppBar` / `LargeTopAppBar` + `scrollBehavior`（`TopAppBarDefaults` 的滚动行为） | 不在页面里用 Row 自写顶栏 |
-| 返回 | 系统返回 + 预测性返回 | 不常开 `BackHandler`；只在需要拦截时启用（如未保存确认）；预测性返回的清单开关与导航库版本要求以官方文档为准 |
+| 返回 | 系统返回 + 预测性返回 | 不常开 `BackHandler`；只在需要拦截时启用（如未保存确认；收藏夹删除请求在途时只在删除中启用，页头返回键走同一个返回处理，改进稿第 3 批「收藏夹」画板，转开发验收 V-13）；预测性返回的清单开关与导航库版本要求以官方文档为准 |
 | 页面转场 | navigation-compose 的 enter / exit / popEnter / popExit 转场 | 用 Material 运动规范的默认值，不设 0 |
 | 半屏 | `ModalBottomSheet` | 已在用（11 处），统一参数放薄封装 |
 | 弹窗 / 确认 | `AlertDialog` | 替换自绘内容的 CouliDialog；三个出路（如带「先不买了」的确认框，D-09）同样用 `AlertDialog`（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
@@ -25,7 +25,7 @@
 | 单选 | `RadioButton` + `Modifier.selectable` 行 | — |
 | 分段 | `SegmentedButton`（单选行）或 `PrimaryTabRow` | 具体组件名与版本以官方文档为准；不仿 iOS 分段；搜索结果的平台切换用 `PrimaryTabRow`（系统下划线标签）（改进稿共用组件画板「筛选与排序」三端控件对照，2026-12-06 回写） |
 | 筛选胶囊 | `FilterChip` | 「只看有券」；价格筛选用带下拉箭头的 `FilterChip`，选了条件后显示取值；分享页文案包含项也用 `FilterChip`；一行放不下用 `FlowRow` 换行（改进稿共用组件画板「筛选与排序」「分享选图与动作栏」三端控件对照，2026-12-06 回写） |
-| 搜索 | `SearchBar` / `DockedSearchBar` | 以官方文档为准；系统样子配主题色，稿上的外框与描边不重画；【粘贴】放在 `SearchBar` 的 `trailingIcon` 位置，有字时换成清除键，读剪贴板按系统提示处理（改进稿共用组件画板「搜索框」三端控件对照，2026-12-06 回写） |
+| 搜索 | `SearchBar` / `DockedSearchBar` | 以官方文档为准；系统样子配主题色，稿上的外框与描边不重画；【粘贴】放在 `SearchBar` 的 `trailingIcon` 位置，有字时换成清除键，读剪贴板按系统提示处理（改进稿共用组件画板「搜索框」三端控件对照，2026-12-06 回写）。首页的搜索框只当进搜索页的入口（`SearchBar` 收起态）；首页常驻的「粘贴查返利」一行去掉（D-12 选 B 时压成一行，B 之后又去掉，D-29：负责人 2026-12-08 批注，改进稿第 3 批「首页」画板；降级时也不放是负责人 2026-12-17 确认的，按 BR-ID-16），手动查返利从首页搜索框进搜索页用框内【粘贴】，或在 AgentChat 点粘贴胶囊 |
 | 菜单 | `DropdownMenu` | 排序菜单，按钮显示当前排序名 |
 | 下拉刷新 | `PullToRefreshBox`（M3） | 已在用（5 屏）；数据回来再收起 |
 | 侧滑操作 | `SwipeToDismissBox` | — |
