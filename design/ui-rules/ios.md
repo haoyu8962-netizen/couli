@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 底栏 | `TabView` 系统标签栏（`.tabItem`；iOS 18 起可用 `Tab`） | 见 §2（D10-826） |
 | 顶栏 / 导航 | `NavigationStack` + `.navigationTitle` + `.toolbar`（`ToolbarItem`） | 顶级页可用大标题；不另画 NavBar |
-| 返回 | 系统返回键与边缘右滑 | 不用 `navigationBarBackButtonHidden(true)`（会连侧滑一起关）；需要「未保存先确认」时按官方文档的拦截写法，不藏返回键 |
+| 返回 | 系统返回键与边缘右滑 | 不用 `navigationBarBackButtonHidden(true)`（会连侧滑一起关）；需要「未保存先确认」时按官方文档的拦截写法，不藏返回键；收藏夹删除请求在途时页头返回和边缘右滑一起按这种写法拦下，返回键样子不变（改进稿第 3 批「收藏夹」画板，转开发验收 V-13） |
 | 半屏 | `.sheet` + `.presentationDetents([.medium, .large])` + `.presentationDragIndicator(.visible)`（iOS 16+） | 统一档位写进薄封装，只传参数；可下滑关闭 |
 | 弹窗 / 确认 | `.alert` | 标题、正文、按钮角色（`.destructive`、`.cancel`）用系统；三个出路（如带「先不买了」的确认框，D-09）也用 `.alert`，系统自动竖排（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
 | 操作菜单 | `.confirmationDialog` | 「去淘宝 / 复制口令」这类选项 |

@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 底栏 | `Tabs`（`barPosition: BarPosition.End`）+ `TabContent().tabBar(…)` | 已是系统 Tabs，保持（D10-824）；用 `BottomTabBarStyle(icon, text)` + 系统符号 `TabBarSymbol`（API 12 起支持，本项目下限 API 20 可直接用；目录里「只接图片资源」不成立，2026-11-07 鸿蒙线核实本机 SDK `tab_content.d.ts:1015`），删自绘 tabBar 构建，背景用系统模糊材质（D10-909）；切换动画用系统默认——`BottomTabBarStyle` 的默认切换本就没有过渡，这是系统默认、不算「设 0」；禁止的是把系统有动画的切换手动改成 0，内容区淡入放到组件冲刺第 2 步。角标：三端底栏目前都不显示角标，`badgeIndex` 删除；以后产品要加未读角标须三端一起加（D10-909 ②） |
 | 页面与顶栏 | `Navigation` + `NavDestination` 的**系统标题栏**（`.title()`、`.menus()`） | 不再 `hideTitleBar(true)` 后嵌一个空 `Navigation` 充当标题栏 |
-| 返回 | 系统返回手势与标题栏返回 | 只在需要拦截时用 NavDestination 的返回回调 |
+| 返回 | 系统返回手势与标题栏返回 | 只在需要拦截时用 NavDestination 的返回回调（同时管标题栏返回和系统返回手势；如收藏夹删除请求在途时，改进稿第 3 批「收藏夹」画板，转开发验收 V-13） |
 | 半屏 | `bindSheet`（高度档位 `detents`） | 已有 13 处；统一参数放薄封装（审计：CouliSheet 统一参数在业务里 0 处使用） |
 | 弹窗 / 确认 | 系统 `AlertDialog` / UIContext 的弹窗接口 | 替换 22 处自画面板；具体接口以官方文档为准；三个出路（如带「先不买了」的确认框，D-09）同样用系统弹窗（改进稿共用组件画板「半屏、确认与轻提示」三端控件对照，2026-12-06 回写） |
 | 操作菜单 | `ActionSheet` 或 `bindMenu` | — |

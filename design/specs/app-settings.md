@@ -28,14 +28,14 @@
 | 区域 | 组件（03 §10.2） | 数据 | 交互 |
 | --- | --- | --- | --- |
 | 分组列表 | 账号与安全 / 隐私 / 通用三组，行高随副标题；「重新显示下单须知」是动作行（无 ›） | — | 游客与已登录同一分组顺序；动作行调 resetTip 后轻提示、不跳页（BR-ATTR-21）；「注销账号」行只在公开版（BR-ID-27 细则） |
-| 剪贴板开关 | 开关行（2026-10-30 起默认开启，品牌色轨道） | 本机设置 | 三端都显示；不再出用途说明弹层；用户关闭后保持关闭；基本模式不显示（BR-ID-16） |
+| 剪贴板开关 | 开关行（2026-10-30 起默认开启，品牌色轨道） | 本机设置；鸿蒙另看剪贴板读取权限状态 | 三端都显示；不再出用途说明弹层；用户关闭后保持关闭；基本模式不显示（BR-ID-16）。2026-12-08 补（App 界面改进稿第 3 批「剪贴板识别」画板 `hm-perm` 说明，改进稿 `gaps.md` X-53；设置页这一轮没有画板，按说明写）：仅鸿蒙、本应用具备剪贴板读取权限申请资格时（09 CAP-X-02、06 Q-G11 未验证），权限已被拒绝、系统不再询问的，在这一行出表 D `perm.clipboard.denied_forever` 加【去设置】（`perm.go_settings`，跳到系统里本 App 的设置页），出现条件以 08 表 D 该键为准；这条引导只放在设置页这一行，首页回到前台不出、识别半屏不出；手动粘贴入口照常（2026-12-08 起首页不放粘贴入口（D-29），手动查返利走 AgentChat 粘贴胶囊（[app-agent-chat.md](app-agent-chat.md)）或首页搜索框进搜索输入页框内【粘贴】（[app-search.md](app-search.md)）；原指 [app-home.md](app-home.md)） |
 | 基本模式 | 提示条 + 通栏【开启完整功能】 | — | 重新展示首启隐私弹窗（[app-launch.md](app-launch.md)） |
 
 ## 3. 文案键
 
 | 位置 | 字典键 |
 | --- | --- |
-| 剪贴板开关 | BR-TEXT-14 表 C `settings.clipboard_auto` / `.desc`；用途弹层表 D `clipboard.consent.title` / `.body` / `.enable` / `.not_now` |
+| 剪贴板开关 | BR-TEXT-14 表 C `settings.clipboard_auto` / `.desc`；用途弹层表 D `clipboard.consent.title` / `.body` / `.enable` / `.not_now`（2026-10-30 起停用）；鸿蒙永久拒绝引导表 D `perm.clipboard.denied_forever` + `perm.go_settings`（2026-12-08，X-53）。`settings.clipboard_auto` 另作首页鸿蒙剪贴板权限说明屏的标题（2026-12-08，08 补这一用处，X-52；见 app-home） |
 | 清除缓存、退出登录 | 表 C `settings.clear_cache` / `.size` / `.confirm` / `.confirm_ok` / `.confirm_cancel` / `.done`；`settings.logout` / `.confirm` / `.confirm_ok` / `.confirm_cancel` |
 | 基本模式 | 表 D `privacy.basic_mode.notice` / `.enable` |
 | 昵称错误 | 表 A `error.30415`；表 B `error.20001.nickname_sensitive` |
@@ -58,3 +58,4 @@
 
 - 撤回注销后的轻提示借用站内信 DELETION_PROGRESS cancelled 原句，08 无轻提示键，待上游（BR-TEXT-14 补键）。
 - 契约 `texts.default.json` 尚无 `settings.clipboard_auto*`、`clipboard.consent.*`、`settings.logout.*`，待契约线同步。
+- 2026-12-08 App 界面改进稿第 3 批回写（[变更记录](../../docs/changes/20261208-App界面第3批回写.md)）：剪贴板开关一行补鸿蒙永久拒绝后的引导（§2、§3，X-53）。设置页这一轮没有画板，引导在这一行里的具体落位与样式没有画，开发时按鸿蒙设置页的系统写法定、验收时补看；契约 `texts.default.json` 是否已有 `perm.clipboard.denied_forever`、`perm.go_settings`，派发前到契约仓核对。

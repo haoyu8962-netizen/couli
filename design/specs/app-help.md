@@ -4,7 +4,7 @@
 - 定稿：负责人 2026-10-21「全部定稿吧 先开发 后面在微调」（[变更记录](../../docs/changes/20261021-App内高保真第3批定稿.md)）；画板在 `couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-me/v1/png/`），不入公开仓库，完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 3 批定稿」；逐张改动与依据见 `review-me/v1/README.md` §3
 - 2026-12-22 第 4 批补写（[合并放行](../../docs/changes/20261222-第4批App内H5合并放行.md)）：依据第 4 批界面稿 UI-r3 的样例 `lessons.help`、`lessons.answer`、`lessons.guide`、`lessons.article`、`stores.tb`、`stores.lesson`（京东）、`stores.pdd`、`orders.help`，和已过评审与自动检查（假数据）、尚未合入的第 4 批实现：分类改成首页的一组筛选标签，不再有分类宫格和分类文章列表页；补新手课程、分平台练习、订单问题自查和文章页的返回按钮（第 1～6 节标「第 4 批」的部分）。路由和参数不变，课程在帮助页内靠页面历史切换，不加路由参数。实现与 08、契约或本页规格不一致的地方记在第 7 节，由实现改；代码合入后补提交号。
 - 路由：`Help`（h5 `/help`，auth none，游客与基本模式可达，可选参数 `article_id`）；从哪来：「我的」、设置、原生页的 `help_links` 入口（比价说明、找回指引、登录求助、提现规则）、邀请页；去哪：`Rules`（见第 7 节）、`RiskNotice` / `Appeal`（申诉文章按钮）、联系客服（[app-contact-cs.md](app-contact-cs.md)）；第 4 批的练习按钮去 `OrderList`、`Ledger`、`Search`
-- 需求：01 §4.2 `Help` 行；F-H5-01；规则只引编号：BR-TEXT-18（客服话术与常见问题）、BR-TEXT-13、BR-TEXT-03「比价说明入口」、BR-PRICE-07、BR-ATTR-17 细则「找回页的填写指引」、BR-ID-36、BR-INV-18 细则、BR-INV-24、BR-WDR-04 细则、BR-TEXT-11、BR-TEXT-14（通用状态键）、BR-ID-18 与 BR-PRICE-04（第 4 批课程正文）；验收：AC-H5-01（同号规则）、AC-S1-74、AC-S1-72-PDD、AC-S1-157、AC-S1-185；任务：F1-03
+- 需求：01 §4.2 `Help` 行；F-H5-01；规则只引编号：BR-TEXT-18（客服话术与常见问题）、BR-TEXT-13、BR-TEXT-03「比价说明入口」、BR-PRICE-07、BR-ATTR-17 细则「找回页的填写指引」、BR-ID-36、BR-INV-18 细则、BR-INV-24、BR-WDR-04 细则、BR-TEXT-11、BR-TEXT-14（通用状态键）、BR-ID-18 与 BR-PRICE-04（第 4 批课程正文）；验收：AC-H5-01（同号规则）、AC-S1-74、AC-S1-157、AC-S1-185（原列的拼多多比价预判那一条用例 2026-12-09 随比价整组去掉作废，D-33，[2026-12-09 变更记录](../../docs/changes/20261209-商品卡去掉无返利下架失效状态.md)；比价订单说明这篇文章照旧）；任务：F1-03
 - 可参考的已合并页面：`apps/h5/src/entries/app/pages/help/**`
 - 是否资金或归属页面：否
 
