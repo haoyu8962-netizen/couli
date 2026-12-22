@@ -1,5 +1,7 @@
 # 订单找回 FindOrder（App 内 H5）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：本页停用，旧入口一律改进 `Help`。以下留作记录，不再照它开发。
+
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」
 - 路由：`FindOrder`（h5，`h5_path` /find-order，auth login，入口 in_app / push）；从哪来：订单页「未跟单？去找回」、订单详情原因码【去找回】、待跟单卡（第 1 批）；去哪：`Help`（「订单号在哪里找？」按平台的指引文章）

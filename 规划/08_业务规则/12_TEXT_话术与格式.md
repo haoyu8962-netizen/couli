@@ -398,7 +398,7 @@
 - 按单号：只匹配本人自购单，输入与父单号或子单号完全相同才算命中。分享单不参与任何按单号的匹配：完整单号、脱敏号、单号片段都不命中。
 - 按标题：自购单按商品标题做不区分大小写的包含匹配；分享单只按分享者看得到的标题匹配，实购商品与分享商品不一致的子订单（is_other_product=true）不参与标题匹配。
 - 返回的投影：分享单在任何出口（列表、详情、AI 助手的 order_status 卡片与工具返回给模型的内容）都只给分享者可见的字段。订单号只有 masked_order_no（格式见上文「订单号的显示」），不出现完整单号；is_other_product=true 的子订单不下发标题、商品图、SKU 与 product_key（title、image_url 为 null，客户端显示「好友购买的其他商品」，键 `order_list.other_product`）；不下发购买者的任何信息。这些字段在服务端裁掉，不靠客户端隐藏。
-- 查不到与不存在不区分：按上面的规则匹配不到的单号或关键词（包括它其实属于本人的分享单），与不存在的单号得到完全相同的结果：订单列表返回空结果；`explain_order` 返回 NOT_TRACKED 与找回入口（BR-AI-07 细则判定规则第 3 条）；`list_my_orders` 不返回该笔。
+- 查不到与不存在不区分：按上面的规则匹配不到的单号或关键词（包括它其实属于本人的分享单），与不存在的单号得到完全相同的结果：订单列表返回空结果；`explain_order` 返回 NOT_TRACKED 与找回入口（2026-12-18 起改为指向「订单帮助」，00 D14，下面的例子同样；BR-AI-07 细则判定规则第 3 条）；`list_my_orders` 不返回该笔。
 - 找回（`POST /v1/orders/claims`）是用户自己提交单号与付款日期的申请，不是检索，校验顺序与结论只按 BR-ATTR-17；其中分享单不论申请人是不是分享者，都按不存在处理（与不存在的单号得到同一个错误码与文案、同样计入失败次数，排在付款日期、状态、归属等判断之前，父单号与多子单相同），规则只在 BR-ATTR-17 细则「分享单按不存在处理」（2026-10-03 第 4 批第 2 轮评审后改，原写「不在本段范围」；2026-10-04 第 3 轮评审后由本人的分享单扩到所有分享单）。
 - 例：U1 分享商品 X，好友经分享链接买了 X（分享单 O1，单号 3712345678901234567）和另一件商品 Y（分享单 O2，is_other_product=true，Y 的标题含「牙刷」）。U1 在分享子 Tab 搜 `3712345678901234567` → 空结果；搜「牙刷」→ 空结果；搜 X 的标题词 → 命中 O1，单号显示 `3712****67`。U1 问 AI「帮我查订单 3712345678901234567」→ `explain_order` 返回 NOT_TRACKED 与找回入口，和随便编一个格式正确的单号得到的响应相同；问「上周有没有买牙刷」→ `list_my_orders(keyword=牙刷)` 不返回 O2；问「上周的订单」→ 返回 O1、O2 两张卡，O2 的 title 为 null（卡片显示「好友购买的其他商品」），两张卡与工具返回的内容里都没有完整单号。
 
@@ -528,9 +528,9 @@
 | PRICE_COMPARE | diff | 比价订单 | 联盟按比价订单规则计算，返利相应降低 | 否 | [] |
 | PRICE_PROTECT | diff | 商家价保退差 | 返利按价保后实付金额重新计算 | 否 | [] |
 | SETTLE_DIFF | diff | 结算金额调整 | 联盟结算金额与预估不同，已按结算金额调整 | 否 | [] |
-| NOT_TRACKED | claim | 未找到这笔订单的返利记录 | 可能不是通过本 App 链接下单，或下单前点过其他返利链接 | 是 | [CLAIM] |
+| NOT_TRACKED | claim | 未找到这笔订单的返利记录 | 可能不是通过本 App 链接下单，或下单前点过其他返利链接 | 是 | [CLAIM]（2026-12-18 起不出，00 D14） |
 | EXPIRED_CLICK | void | 下单时链接已过期 | 点击链接超过 {click_valid_days} 天才下单 | 否 | [] |
-| RELATION_INVALID | claim | 淘宝授权未完成或已失效 | 重新授权后可提交找回 | 是 | [REAUTH]（授权成功后找回页再显示「去找回」） |
+| RELATION_INVALID | claim | 淘宝授权未完成或已失效 | 重新授权后可提交找回 | 是 | [REAUTH]（授权成功后找回页再显示「去找回」；2026-12-18 起停用，见 BR-TEXT-14 细则「找回停用后的文案」） |
 | OTHER_TLJ | void | 订单归其他推广者 | 下单时使用了其他推广者的淘礼金 | 否 | [] |
 | BLACKLIST | void | 订单未通过安全校验 | 如有疑问可提交申诉 | 否 | [APPEAL] |
 | PRESALE_UNPAID | void | 预售尾款未付 | 尾款未付，订单未成交 | 否 | [] |
@@ -710,7 +710,7 @@
 | WD_REJECTED | 推送 + 站内 | 提现未通过：{reason}，{amount} 已退回余额 |
 | WD_REJECTED（驳回原因为 NEGATIVE_BALANCE） | 推送 + 站内 | 提现未通过：{reason}；抵扣后的余额以钱包显示为准（不带金额：冻结金额已用于抵扣，退回多少要看抵扣结果；编排裁定 D10-235，2026-10-23，代理补全的默认，措辞可由负责人调整；其余驳回原因仍用上一行） |
 | WD_FAILED | 推送 + 站内 + 短信 | 提现打款未成功：{reason}，{amount} 已退回余额；账号类失败码追加「，可修改收款账号后重试」（{reason} 未命中映射时用 BR-TEXT-08 细则里不带金额的兜底句，编排裁定 D10-228，2026-10-23） |
-| CLAIM_RESULT | 站内 | 订单找回成功，预估返 {rebate} / 订单找回未通过：{reason}（claim_reject_reason.&lt;CODE>.title，BR-ATTR 维护） |
+| CLAIM_RESULT | 站内 | 订单找回成功，预估返 {rebate} / 订单找回未通过：{reason}（claim_reject_reason.&lt;CODE>.title，BR-ATTR 维护；2026-12-18 起停用，见 BR-TEXT-14 细则「找回停用后的文案」） |
 
 - 渠道（2026-10-24）：上表渠道列是各编码的默认渠道；后台可按 BR-TEXT-20 细则「短信渠道登记与后台渠道开关」开关推送与短信，站内信不能由后台增删；08 规定只发站内信的编码（BR-TEXT-23 正文的三个编码，BR-TEXT-19 细则与 BR-FUND-24 ⑦ 的 BALANCE_ADJUSTED，BR-TEXT-19 细则与 BR-FUND-19 细则的 BALANCE_CORRECTED（2026-11-18，D10-2092））不能开推送或短信。
 - 改措辞的权限（2026-10-03，功能对照 G-76 第 1 轮评审后补）：本表全部模板都是资金术语，改措辞须有后台权限点 `content.fund_terms`（BR-TEXT-12 细则「资金术语键」；2026-11-23 起不做二次验证，BR-ID-34），只有消息模板权限 `content.article` 的账号改不了；变量与含义照旧不能改。
@@ -921,6 +921,23 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 - 来源：规划/03 §4.2、§7.2；规划/04 §7；规划/02 §14；PRD v2.1 §10.5、§10.9；PRD修订_后端功能规划 2.12、7；PRD修订_双品牌与Agent找货 3.5、3.9；docs/changes/20261001-拍板第二批.md §8 ADD-01、ADD-02、ADD-07；拍板第二批 §8 ADD-08（30101 / 30102 auth_unavailable 文案与按钮）
 - 需同步修改的规划文档：2 处（计数仅作记录，落点见 README §0.6）；2026-12-18 AI 助手第 4 批对话页四个键：规划/03 §7.5、本目录 BR-AI-15 细则与 13 的 AI 助手界面文案键一行（已同步 2026-12-18）；`contracts/texts.default.json` 与 `specs/fund-term-keys.yaml` 待契约线入字典时补
 
+**找回停用后的文案**（2026-12-18 起不做订单找回，00 D14，`docs/changes/20261218-不做订单找回改为订单帮助.md`；键名保留、不复用）
+
+- 不再用到新页面上，只留给旧版客户端：表 A 30201～30206，表 B 30202.\*、30203.\*；表 C 的 `claim.guide.*`、`claim.records.*`、`claim_reject_reason.<CODE>.title`、`agent.card.claim_draft.*`、`help.claim_guide.*`、`me.grid.find_order`、`find_order.title`；BR-TEXT-09 的 CLAIM_RESULT。
+- 下面几句还在告诉用户可以找回，要换掉。建议写法是代理起草，实现时补登。
+
+| 用在哪里 | 现在的文字 | 建议 |
+| --- | --- | --- |
+| 订单页入口、置顶行、「订单同步中」卡（`order_list.claim_entry`） | 未跟单？去找回 | 订单帮助。iOS 已用这个字，键名 `order_list.help_entry` 还没登记进契约字典 |
+| AI 查不到订单（BR-TEXT-22 `order_list.empty`） | 没有找到符合条件的订单，可到订单页查看，或提交找回。 | 去掉「，或提交找回」 |
+| 鸿蒙版淘宝走网页 | 鸿蒙版可能影响返利跟踪，如未显示订单可申请找回 | 去掉后半句 |
+| 淘宝授权失效的说明（BR-TEXT-05 RELATION_INVALID） | 重新授权后可提交找回 | 待补 |
+| 识别不了用户的平台（`claim_required`） | {platform_name}返利需下单后提交订单号认领 | 等兜底办法定了再写（BR-ATTR-06） |
+| 首页「订单没显示怎么办」卡（文字写在首页配置里，没有文案键） | 订单没显示怎么办｜填订单号找回 | 标题改「订单帮助」，去掉副标题，点开进 `Help`。iOS 已这样显示 |
+| 帮助中心的分类名（`help.section.orders_claims.name`） | 订单与找回 | 订单 |
+| 订单列表没有订单时的说明（安卓、鸿蒙自带的文字，契约字典没有键） | 通过凑狸领券下单后，订单会显示在这里；下单后没看到，可以点「去找回」提交 | iOS 已改成「通过凑狸下单后，订单会显示在这里。看不到订单？点「订单帮助」查看原因。」 |
+| 不能补填邀请人（`error.30409`） | 已有订单、找回申请或邀请记录，不能补填或修改邀请人 | 去掉「、找回申请」 |
+
 **表 A · 错误码文案**（键 error.&lt;code>；码值、含义、可重试以 13 §13.11 为准，本表只维护文案与按钮；「—」表示静默处理、不弹提示；变量缺失按 BR-TEXT-12 回落，带变量的行另给「包内默认」，保证变量缺失时仍有提示）
 
 | 码 | 文案（字典默认） | 包内默认（变量缺失时） | 动作 |
@@ -1118,14 +1135,14 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | Agent 单平台搜索失败 | {platform_name}暂时查不到 | 其他平台结果照常展示；与 BR-TEXT-22 `agent.tool_status.search_products.failed.<platform>` 是同一句，改措辞两处一起改（2026-10-22 couli #172 r2） |
 | 淘宝未安装（H5 未验证归因时） | 安装淘宝后下单才有返利｜复制淘口令｜已复制淘口令 | 第一句是常驻说明，显示在【复制淘口令】旁（2026-10-05 采纳设计审查 P3 建议）；第二句是按钮，点击才写入剪贴板，成功后提示第三句；拿不到口令时只显示第一句、不显示按钮（BR-ATTR-27 淘宝行说明）。叫法与分享中间页 share_page.copy_tpwd 统一为「复制淘口令」（复制的是同一种我方推广链接生成的口令，docs/changes/20261005-比价说明与界面默认项.md §3.2；原写按钮「复制口令」、提示「口令已复制」）；键名在建 `contracts/texts.default.json` 时取，归资金术语（BR-TEXT-12 细则） |
 | 京东/拼多多未安装或鸿蒙降级到网页 | 将通过浏览器打开{platform_name} | — |
-| 鸿蒙淘宝降级 H5 | 鸿蒙版可能影响返利跟踪，如未显示订单可申请找回 | — |
+| 鸿蒙淘宝降级 H5 | 鸿蒙版可能影响返利跟踪，如未显示订单可申请找回 | —（后半句 2026-12-18 起要去掉，见本条「找回停用后的文案」） |
 | 某端全部路径丢归因 | 本设备暂不支持{platform_name}返利 | 隐藏购买按钮 |
 | 淘宝客户端 SDK 不可用 jump.taobao_sdk_unavailable | 暂时无法打开淘宝，请稍后再试 | 百川初始化重试后仍失败，或已初始化而拉起失败（SDK 返回失败码），且本次没有可执行的后续步骤时显示；不外跳，不给无返利购买，不另出找回入口（BR-ATTR-27 淘宝行说明，2026-10-03 功能对照 G-50；拉起失败一项与不新增找回资格为负责人 2026-10-06 确认，规划/12 §9 L-05） |
 | 淘宝本次打开方式领不到券·确认弹窗（键名待补，编码由契约线按 08 §13.11 分配；2026-10-06，BR-ATTR-27 淘宝行说明「当前购买路径领不到券」） | 要点：这次打开方式领不到券，¥{old} → ¥{new}（无券价），是否继续购买（措辞随键名补） | 不写「券已失效」「券已领完」，Agent 场景也不说「这个券已领完」；确认后才外跳；无券价下返利为 0 时照常出这个框、只比价格、不提返利，确认后照常外跳（BR-PRICE-13 正文 ②；照常外跳是负责人 2026-12-09 定的 D-30，框照常出、不提返利是代理按 D-30 推出的默认，请负责人过目；原要点见本条「取代」）；CAP-TB-11 有结论前不启用 |
 | 待跟单卡（pending_track_card） | 订单同步中｜在{platform_name}下单后，订单通常会在一段时间内同步到这里，同步可能有延迟（CAP-\*-07 实测后改为「最长约 {n} 分钟」，n 取 order_sync.delay_hint_min.&lt;platform>） | 找回入口「未跟单？去找回」（文案键 order_list.claim_entry，2026-10-21 登记，见本表下文）的出现条件按 BR-ATTR-17、BR-ATTR-21 |
 | platform_coming_soon（= error.50301.not_launched，表 B） | {platform_name}返利即将开放 | 卡片按钮；只在 50301 data.reason=not_launched 时出现 |
 | platform_no_rebate | {platform_name}暂不支持返利 | 2026-12-09 起拼多多不用：改进稿共用组件「商品卡」上的「拼多多暂不支持返利」+【去购买（无返利）】降级卡去掉，拼多多商品处在这种状态时不出卡（负责人 2026-12-09 定 D-35 d，`docs/changes/20261209-商品卡去掉无返利下架失效状态.md`）；其他平台的用法照旧（规划/09 CAP-TB-05 等降级列，G-06，本表下方「平台能力降级文案」）；键名保留。同日补（负责人 2026-12-09 补充逻辑推出的代理默认，请负责人过目）：用户手动粘贴或剪贴板自动识别到处在这种状态的平台的链接或口令时（拼多多也算），不出卡，只出本句、不带按钮（这时该平台搜索也没有结果）；一次复制几条时这一件各出一行（BR-PRICE-08 细则「无返利不出卡」）；与后台按平台关掉识别（表 A 30131，BR-ID-16 细则「服务端开关」①）是两回事，规则在 BR-ID-16 细则「平台处在「暂不支持返利」降级时」 |
-| claim_required（用户键不可用平台，订单页与商品卡） | {platform_name}返利需下单后提交订单号认领 | 走找回 |
+| claim_required（用户键不可用平台，订单页与商品卡） | {platform_name}返利需下单后提交订单号认领 | 走找回（2026-12-18 起停用，见本条「找回停用后的文案」） |
 | no_rebate_hint | 当前不计返利 | — |
 | pdd.parse_failed（拼多多链接本身解不出商品，CAP-PDD-01；2026-12-09 收窄，原写「拼多多链接识别不到商品」） | 暂时无法识别这个拼多多链接 | 按钮「用商品名搜索」（预填规则同 30132），不自动列候选卡（拍板第二批 TRADE-07）。只用于链接本身解不出拼多多商品（抽不出 goods_id、短链跳不到商品页），以及 BR-PRICE-08 细则「残缺卡不出」那一种（直链开关打开时标题和主图同时缺失）；抽得出 goods_id、直链开关关着（默认）时联盟按 goods_id 查不到推广信息的，用 `no_rebate.notice`（BR-PROD-05 细则「结果分类」④）；goods.search 报 20031、20005、70036 等权限或配置错误的属我方权限或口径不够，按 30132 或平台级降级（BR-PROD-05 细则「各平台报错的归类」）（2026-12-09） |
 | rebate_amount_unknown（rebate_basis=amount_unknown，取值与判定见 04 §8.3、BR-PRICE-08） | 可返利，金额以订单为准 | 替代 RebateTag；不显示「预估返」「预估返后」任何金额；购买经 links/open 转链并带用户归因参数（拍板第二批 TRADE-08）；购买按钮为 `btn.buy.rebate_unknown`「购买可返利」（2026-11-05）；这种卡没有 product_key、进不了商品详情（04 §8.3），帮助中心「价格与返利说明」另写「金额以订单为准」（BR-PRICE-03 细则） |
@@ -1291,7 +1308,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | 核实身份·人工核实 reverify.manual.title / .desc / .action（同上，画板 WithdrawReverifyManual） | 这次需要人工核实身份｜请联系客服，客服核实是你本人后会帮你处理；核实前不能在这台设备上继续这项操作｜联系客服 | data.method=manual；按钮打开客服（cs.open，未安装微信时按 cs.wechat_unavailable） |
 | 找回记录·状态与说明 claim.records.status.pending / .auto_tracked / .approved / .rejected、claim.records.desc.pending / .auto_tracked、claim.records.footer（第 2 批，画板 FindOrderRecords-v2） | 审核中｜已自动跟单｜已找回｜未通过；客服正在核对，结果会通过消息通知你｜这笔订单已同步到你的订单列表，无需再找回；只显示你本人提交的找回申请 | 状态与找回子项的对应按 BR-ATTR-30、BR-ATTR-16（「已自动跟单」= 子项被同步自动归属给本人而结束）；「已找回」「未通过」两种的说明句用 CLAIM_RESULT 原文（BR-TEXT-09），未通过的 {reason} 取下一行；底注固定显示在列表末尾；空态仍为 claim.records.empty |
 | 找回驳回原因·用户侧 claim_reject_reason.&lt;CODE>.title（第 2 批，画板 FindOrderRecords-v2；第 3 批 MessagesCatalog ⑥） | NO_EVIDENCE：没有找到这笔订单经凑狸下单的记录；NOT_IN_POOL：该订单已由平台记录归属，找回已关闭；EXPIRED_CLICK、NOT_TRACKED、OTHER_TLJ、FRAUD、OTHER、ORDER_INVALID：画板未起草，待补 | 渲染进 CLAIM_RESULT 的 {reason} 与找回记录「未通过」一行；编码表见 BR-TEXT-25 取值表（那里是后台显示名，与本行用户侧文字分开维护）；不透露认领方；两句是设计起草的占位措辞，运营可改 |
-| 订单页·找回入口 order_list.claim_entry（第 2 批，画板 OrdersClaimPinned） | 未跟单？去找回 | 订单页常驻入口（平时在右上角），置顶显示的条件只按 BR-ATTR-17（服务端判定后下发）；找回关闭时置灰（error.30206，BR-ATTR-17 ⓪）；本表「待跟单卡」行的找回入口用同一键 |
+| 订单页·找回入口 order_list.claim_entry（第 2 批，画板 OrdersClaimPinned） | 未跟单？去找回 | 订单页常驻入口（平时在右上角），置顶显示的条件只按 BR-ATTR-17（服务端判定后下发）；2026-12-18 起文字改为「订单帮助」，点开进 `Help`，`claims.enabled` 关掉时也不置灰（00 D14，见本条「找回停用后的文案」；原写「找回关闭时置灰（error.30206，BR-ATTR-17 ⓪）」）；本表「待跟单卡」行的入口用同一键 |
 | 余额流水·第二行与空态 ledger.line.order_tail / .payout_failed / .withdraw_rejected / .referral、ledger.empty / ledger.empty.hint（第 2 批，画板 Ledger、LedgerEmpty；`.referral` 2026-12-06 补） | 订单尾号 {tail}｜打款未成功｜提现未通过｜邀请好友订单；还没有余额变动｜返利结算入账、提现等变动会显示在这里 | 第二行写作「{说明} · {日期}」，日期按 BR-TEXT-11 列表写法；{tail} 为订单号末 4 位（画板写法；接口字段待契约线补，见 app-ledger 规格第 7 节）；WITHDRAW_RETURN 按退回原因用 .payout_failed 或 .withdraw_rejected；邀请类第二行与可否点击只按 BR-TEXT-19（「邀请好友订单」，2026-12-06 起取键 `ledger.line.referral`，App 界面二次改进稿，键名是代理补全的默认），分享单用脱敏单号（BR-TEXT-02）；`ledger.empty.hint` 下面给【去首页逛逛】（`favorites.go_home`，2026-12-06 起） |
 | 余额流水·负余额核销说明 ledger_type.BAD_DEBT_WRITEOFF.hint（第 2 批，画板 LedgerStates ④） | 余额为负的部分已由平台核销 | BR-TEXT-19 表 BAD_DEBT_WRITEOFF 行「显示 hint」用这一句；设计起草的占位措辞，运营可改，含义不得改 |
 | AI 助手·需登录 / 需绑手机卡片标题 agent.card.auth_required.title_login / .title_bind_phone（第 2 批，画板 AgentOrderNeedLogin、AgentOrderNeedPhone） | 登录后查订单｜绑定手机号后查订单 | auth_required 卡的标题（04 §8.3 只有 reason）；卡上的文本仍按 BR-TEXT-22 agent.need_login / agent.need_phone，按钮文字同登录、绑定手机号入口；问收益时的卡片标题画板未单独起草 |
@@ -1325,7 +1342,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | 账号状态页·冻结 risk_notice.frozen.title / .frozen.desc / .frozen.until_label / .frozen.hint / .frozen.hint_no_until / .frozen.appealing（第 3 批，画板 RiskNoticeFrozen、RiskNoticeFrozenAppealing、RiskNoticeStates ①） | 提现已暂停｜暂停只影响提现，浏览、购物等其他功能照常使用。｜预计恢复｜到期后会自动恢复，恢复时会发站内信通知你。如有疑问，可以提交申诉。｜恢复时会发站内信通知你。如有疑问，可以提交申诉。｜申诉处理中，处理期间提现仍暂停，不能重复提交。结果会通过站内信通知你，也可以在申诉进度页查看。 | 冻结有到期时间时显示「预计恢复」一行与 .frozen.hint，没有到期时间时不显示该行、改用 .frozen.hint_no_until；{frozen_until} 按 BR-TEXT-11；不向用户显示内部告警时限（BR-TEXT-23 细则） |
 | 我的·游客卡 me.guest.title / .desc / .login（第 3 批，画板 MeGuest） | 还没有登录｜登录后可以查看返利、提现和邀请好友｜登录 / 注册 | 未登录时代替身份卡；按钮进 `Login`（BR-ID-02 细则） |
 | 我的·身份卡 me.invite_code.label / me.inviter.label / me.inviter.bound / me.inviter.unbound（第 3 批，画板 Me、MeInviteBackfill-v2） | 我的邀请码｜邀请人：｜已绑定｜未绑定 | 不显示邀请人的昵称、邀请码与等级（BR-INV-18）；未满 18 周岁不显示本人邀请码（BR-INV-19）；复制成功仍用 invite.copy_code.done |
-| 我的·宫格分组与格名 me.group.orders_wallet / .promo / .more、me.grid.orders / .withdraw_records / .ledger / .find_order / .invite / .favorites / .help / .cs / .settings、me.balance.wallet_entry（第 3 批，画板 Me、MeEarningsEntry；2026-12-06 App 界面二次改进稿 D-21 改，负责人 2026-12-04 确认，`.withdraw_records` 与 `me.balance.wallet_entry` 的键名是代理补全的默认） | 订单与钱包｜推广与邀请｜更多服务；我的订单｜提现记录｜余额流水｜找回订单｜邀请好友｜收藏夹｜帮助中心｜联系客服｜设置；钱包 | 「订单与钱包」四格依次为我的订单、提现记录、余额流水、找回订单（2026-12-06 前第 2 格是 `me.grid.wallet`「钱包」）；「钱包」改作余额卡右上角的入口字 `me.balance.wallet_entry`，右边的箭头是图标、不进文案；`me.grid.wallet` 保留不用，键名不复用；`.withdraw_records` 进提现记录，`me.balance.wallet_entry` 进钱包，两键归资金术语（BR-TEXT-12 细则）；「分享赚」「收益看板」「授权管理」三格用 share_hub.title、earnings.title、auth_manage.title；各格显隐（公开版、未成年、游客）只按 01 §4.2 `Me` 行与 BR-INV-19、BR-ID-02 细则 |
+| 我的·宫格分组与格名 me.group.orders_wallet / .promo / .more、me.grid.orders / .withdraw_records / .ledger / .find_order / .invite / .favorites / .help / .cs / .settings、me.balance.wallet_entry（第 3 批，画板 Me、MeEarningsEntry；2026-12-06 App 界面二次改进稿 D-21 改，负责人 2026-12-04 确认，`.withdraw_records` 与 `me.balance.wallet_entry` 的键名是代理补全的默认） | 订单与钱包｜推广与邀请｜更多服务；我的订单｜提现记录｜余额流水｜找回订单｜邀请好友｜收藏夹｜帮助中心｜联系客服｜设置；钱包 | 「订单与钱包」三格依次为我的订单、提现记录、余额流水（2026-12-18 起去掉第四格「找回订单」，00 D14；2026-12-06 前第 2 格是 `me.grid.wallet`「钱包」）；「钱包」改作余额卡右上角的入口字 `me.balance.wallet_entry`，右边的箭头是图标、不进文案；`me.grid.wallet` 保留不用，键名不复用；`.withdraw_records` 进提现记录，`me.balance.wallet_entry` 进钱包，两键归资金术语（BR-TEXT-12 细则）；「分享赚」「收益看板」「授权管理」三格用 share_hub.title、earnings.title、auth_manage.title；各格显隐（公开版、未成年、游客）只按 01 §4.2 `Me` 行与 BR-INV-19、BR-ID-02 细则 |
 | H5 页面标题 find_order.title / ledger.title / messages.title / invite.title / rules.title / help.title / notice.title / agreement.title（2026-11-06，编排 D10-745，CT-26w；代理补全的默认：取 contracts/routes.json 的页面名，help 去掉括号注释、agreement 取已登记的 settings.agreements） | 订单找回｜余额流水｜消息中心｜邀请好友｜返利规则｜帮助中心｜公告｜用户协议与隐私政策 | H5 外壳按路由设原生标题用（F1-01x，与 earnings.title 同为页面标题）；`ledger.title` 2026-12-06 前为「收益明细与余额流水」，负责人 2026-12-04 定页头就是「余额流水」、和入口名统一（App 界面二次改进稿 X-18）；和「我的」宫格格名是两个键：me.grid.find_order「找回订单」、me.grid.ledger「余额流水」是入口文字，本组是进页后的页面标题，两者并存（`ledger.title` 与 `me.grid.ledger` 现在同字，仍分开设键）；ledger.title 属资金术语前缀 ledger.（BR-TEXT-12），rules.title 含「返利」按 BR-TEXT-13 例外 |
 | 我的·补填提示条 me.backfill.hint / .go（第 3 批，画板 MeInviteBackfill-v2） | 有邀请码？可以补填｜去填写 | 只在 `GET /v1/me` 表示仍可补填时显示（BR-INV-07），不显示截止时刻；【去填写】进填写邀请码页 |
 | 邀请页·按钮与标签 invite.share.copy_code / .copy_link / .save_poster / .invited_count / .invited_unit / .promo_label / .promo_where / .rules_title / .rules_full / .reward_title / .reward_rules（第 3 批，画板 InviteShare-v2、InviteShareReward） | 复制邀请码｜复制邀请链接｜保存海报｜已邀请好友｜{n} 人｜好友带来的推广收益｜在余额流水里查看｜邀请规则｜完整规则｜邀请奖励活动｜活动规则 | `InviteShare`；人数取 direct_count（BR-INV-16），不可点；【完整规则】【活动规则】打开对应帮助文章；奖励活动卡只在活动有效时显示（BR-INV-18 细则、BR-INV-24 ⑨），奖励句仍是 invite.reward.tip_inviter；复制成功提示用 invite.copy_code.done / invite.copy_link.done |
@@ -1595,7 +1612,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 - 来源：PRD v2.1 §10.6.1 第五步；规划/01 §5 J7 第 5 条、F-AGENT-06、F-AGENT-07；规划/06 Q-F4；README §1.2；docs/changes/20260930-拍板第一批.md §3（C-02、D11 行）
 - 需同步修改的规划文档：1 处（计数仅作记录，落点见 README §0.6）
 
-- 话术库条目结构：{场景, 引用 dict key 列表, 标准回复模板, 可执行动作（找回 / 重新授权 / 申诉 / 转财务）}。
+- 话术库条目结构：{场景, 引用 dict key 列表, 标准回复模板, 可执行动作（重新授权 / 申诉 / 转财务；原列的「找回」2026-12-18 起停用，00 D14）}。
 - 例：用户问「我的返利怎么还没到」，订单 (RECEIVED, WAITING)、display_status=WAITING、expected_credit_period=2026-11 → 标准回复「这笔订单已收货，预估返 ¥4.5，预计 11 月结算，结算后可在钱包提现」（2026-09-30 随 C-02、D11 改写，原「预计 10-17 入账」；同日按负责人补充改为预计结算月份，原「预计随淘宝 10 月联盟结算后入账」，变更记录 §10）。订单 display_status=INVALID、reason=OTHER_TLJ → 「下单时使用了其他推广者的淘礼金，订单归对方，这笔没有返利」。
 - 例：邀请人问「我邀请的好友买了什么」→ 「为保护好友隐私，只能看到推广收益金额，看不到好友的订单」。
 - 面向有返利经验用户的常见问题（2026-10-03，功能对照 G-65；D25：同时面向返利新用户与已有返利经验的用户）：帮助中心与客服话术库各放一组，措辞按本条引用字典键，不写死流水名称，不用「团队」「下线」「粉丝」等词（BR-INV-20），也不提其他 App：
@@ -1807,7 +1824,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | agent.earnings.need_login | 游客问收益（同上；BR-AI-01 主体过滤） | 登录后才能查你的收益，点下方按钮登录。 |
 | agent.earnings.need_phone | 未绑手机问收益（同上） | 绑定手机号后才能查你的收益，点下方按钮去绑定。 |
 | order_list.summary | 多笔订单（BR-AI-07） | 找到 {n} 笔订单，详情见卡片。 |
-| order_list.empty | 0 笔订单（BR-AI-07） | 没有找到符合条件的订单，可到订单页查看，或提交找回。 |
+| order_list.empty | 0 笔订单（BR-AI-07） | 没有找到符合条件的订单，可到订单页查看，或提交找回。（「，或提交找回」2026-12-18 起要去掉，见 BR-TEXT-14 细则「找回停用后的文案」） |
 | agent.notice.link_limit | 链接超过 3 个（BR-AI-01） | 一次最多识别 3 个链接。 |
 | agent.notice.ordinal_default | 指代追问后仍无法解析（BR-AI-01） | 已按第 1 个商品处理。 |
 | agent.notice.price_unrecognized | 价格条件追问后仍无法解析（BR-AI-08） | 未识别价格条件，已按其他条件查找。 |

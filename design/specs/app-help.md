@@ -1,5 +1,7 @@
 # 帮助中心 Help（App 内 H5）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：三平台找回指引与【去找回订单】停用。
+
 - 核对版本：规划提交 32a9765；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次，对不上的写进第 7 节）
 - 定稿：负责人 2026-10-21「全部定稿吧 先开发 后面在微调」（[变更记录](../../docs/changes/20261021-App内高保真第3批定稿.md)）；画板在 `couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-me/v1/png/`），不入公开仓库，完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 3 批定稿」；逐张改动与依据见 `review-me/v1/README.md` §3
 - 2026-12-22 第 4 批补写（[合并放行](../../docs/changes/20261222-第4批App内H5合并放行.md)）：依据第 4 批界面稿 UI-r3 的样例 `lessons.help`、`lessons.answer`、`lessons.guide`、`lessons.article`、`stores.tb`、`stores.lesson`（京东）、`stores.pdd`、`orders.help`，和已过评审与自动检查（假数据）、尚未合入的第 4 批实现：分类改成首页的一组筛选标签，不再有分类宫格和分类文章列表页；补新手课程、分平台练习、订单问题自查和文章页的返回按钮（第 1～6 节标「第 4 批」的部分）。路由和参数不变，课程在帮助页内靠页面历史切换，不加路由参数。实现与 08、契约或本页规格不一致的地方记在第 7 节，由实现改；代码合入后补提交号。

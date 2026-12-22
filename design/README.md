@@ -44,7 +44,7 @@
 
 ## 管理后台第 1 批定稿（2026-10-18）
 
-负责人 2026-10-18 21:3x 定稿：「第 1 批定稿，全部按推荐」。第 1 批 = 管理后台每天用的 7 页：工作台 / 待办中心、顶栏一框搜、用户查询、用户详情、订单查询、订单详情、找回审核。三条按推荐的决定（工作台「未关闭告警」卡本期不做、位置保留；一框搜无命中不区分「没有」与「没权限」；找回通过后归属锁定、误判只能驳回让用户重提）的落点见 [变更记录](../docs/changes/20261018-后台第1批定稿.md)。
+负责人 2026-10-18 21:3x 定稿：「第 1 批定稿，全部按推荐」。第 1 批 = 管理后台每天用的 7 页：工作台 / 待办中心、顶栏一框搜、用户查询、用户详情、订单查询、订单详情、找回审核。三条按推荐的决定（工作台「未关闭告警」卡本期不做、位置保留；一框搜无命中不区分「没有」与「没权限」；找回通过后归属锁定、误判只能驳回让用户重提）的落点见 [变更记录](../docs/changes/20261018-后台第1批定稿.md)。2026-12-18 起不做订单找回（00 D14，[变更记录](../docs/changes/20261218-不做订单找回改为订单帮助.md)）：下表「找回审核」3 张与用户详情的 AdmUserDetailClaims 不再照它开发，留作历史。
 
 - 规格：[admin-dashboard.md](specs/admin-dashboard.md)、[admin-search.md](specs/admin-search.md)、[admin-users.md](specs/admin-users.md)、[admin-user-detail.md](specs/admin-user-detail.md)、[admin-orders.md](specs/admin-orders.md)、[admin-order-detail.md](specs/admin-order-detail.md)、[admin-claims.md](specs/admin-claims.md)。
 - 画板存放：本机运行目录 `couli-runs/design-hifi/project/<文件名>.dc.html`，1 倍 PNG 在 `couli-runs/design-hifi/review-admin/png/`；Codex 对抗审查 3 轮的记录在 `couli-runs/design-hifi/review-admin/review-log.md`。画板与 PNG **不入本公开仓库**，版本以下表 sha256 为准。
@@ -283,7 +283,7 @@
 
 ## App 内高保真第 2 批定稿（2026-10-21）
 
-负责人 2026-10-21 在对话中定稿：「全部定稿吧 先开发 后面在微调」（应用内高保真三批全部定稿，本节登记第 2 批）。第 2 批 = 钱：钱包与余额流水、收益看板、订单列表与详情、订单申诉、订单找回、提现申请与核实身份、提现记录、实名认证、收款账号、劳务协议签署、AI 助手的查订单与查收益，共 132 张画板（117 张浅色 + 15 张深色；93 张本批新写或另存 -v2，39 张原稿沿用）。登记与待回写清单见 [变更记录](../docs/changes/20261021-App内高保真第2批定稿.md)。
+负责人 2026-10-21 在对话中定稿：「全部定稿吧 先开发 后面在微调」（应用内高保真三批全部定稿，本节登记第 2 批）。第 2 批 = 钱：钱包与余额流水、收益看板、订单列表与详情、订单申诉、订单找回、提现申请与核实身份、提现记录、实名认证、收款账号、劳务协议签署、AI 助手的查订单与查收益，共 132 张画板（117 张浅色 + 15 张深色；93 张本批新写或另存 -v2，39 张原稿沿用）。登记与待回写清单见 [变更记录](../docs/changes/20261021-App内高保真第2批定稿.md)。2026-12-18 起不做订单找回（00 D14，[变更记录](../docs/changes/20261218-不做订单找回改为订单帮助.md)）：下表「订单找回」7 张不再照它开发，留作历史；其余画板上的「去找回」「未跟单？去找回」改为「订单帮助」，没返利原因下面的【去找回】去掉。
 
 - 规格：[app-wallet.md](specs/app-wallet.md)、[app-ledger.md](specs/app-ledger.md)、[app-earnings.md](specs/app-earnings.md)、[app-order-list.md](specs/app-order-list.md)、[app-order-detail.md](specs/app-order-detail.md)、[app-appeal-order.md](specs/app-appeal-order.md)、[app-find-order.md](specs/app-find-order.md)、[app-withdraw.md](specs/app-withdraw.md)、[app-withdraw-reverify.md](specs/app-withdraw-reverify.md)、[app-withdraw-records.md](specs/app-withdraw-records.md)、[app-real-name.md](specs/app-real-name.md)、[app-payout-account.md](specs/app-payout-account.md)、[app-labor-agreement.md](specs/app-labor-agreement.md)、[app-agent-chat-orders.md](specs/app-agent-chat-orders.md)。深色稿列在对应规格第 1 节。
 - 画板存放：本机运行目录 `couli-runs/design-hifi/project/<文件名>.dc.html`，1 倍 PNG 在 `couli-runs/design-hifi/review-money/v1/png/`，浏览页 `review-money/v1/money-boards.html`；Codex 对抗审查 3 轮（第 3 轮 PASS）记录在 `review-money/v1/codex-review-r*.md`。画板与 PNG **不入本公开仓库**，版本以下表 sha256 为准。

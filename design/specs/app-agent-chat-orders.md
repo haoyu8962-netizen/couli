@@ -1,5 +1,7 @@
 # AI 助手 AgentChat · 查订单与查收益（App 原生）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：查不到订单时不再出找回草稿卡，改为指向「订单帮助」；第 1～7 节里找回草稿卡、提交找回、找回记录的部分留作记录。
+
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」
 - 路由：`AgentChat`（native，auth none，参数可选 `context`，入口 in_app / push）；本规格只管查订单（`order_status`、`claim_draft`、`handoff`、`auth_required`）与查收益（`earnings_summary`）两类回答，页面外壳、找货与页面引导卡见第 1 批与第 3 批规格；去哪：`OrderDetail`（查看订单）、`Login` / `BindPhone`、`Wallet` / `WithdrawRecords`（收益卡按钮）、`FindOrder`（找回记录）、企业微信客服
