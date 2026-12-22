@@ -18,14 +18,14 @@ hero:
   note: 默认同步现行资料。变更窗口可调，归档模式另含历史记录。本次范围以各分区首页为准。
   note_icon: fa-solid fa-circle-check
   actions:
-    - { label: 规划与业务规则, url: plan/, icon: fa-solid fa-compass, style: primary }
+    - { label: 现在要你做的事, url: devlog/now/, icon: fa-solid fa-list-check, style: primary }
+    - { label: 规划与业务规则, url: plan/, icon: fa-solid fa-compass, style: ghost }
     - { label: ADR 与近期变更, url: decisions/, icon: fa-solid fa-code-branch, style: ghost }
-    - { label: 开发文档与报告, url: devlog/, icon: fa-solid fa-book-open, style: ghost }
 
 cards:
   eyebrow: 文档入口
   title: 五大知识分区与常用入口
-  desc: 前三项对应本机仓库的规划、文档和设计目录。还可查阅伴生工作台、开发线总览和 AI 上下文，或用本地搜索查找页面。
+  desc: 前三项对应本机仓库的规划、文档和设计目录。还可查阅开发文档、开发线总览和 AI 上下文，或用本地搜索查找页面。
   columns: 3
   items:
     - title: 规划与业务规则
@@ -36,17 +36,17 @@ cards:
     - title: 架构与近期变更
       meta: 本机同步 · docs/
       icon: fa-solid fa-code-branch
-      desc: 已锁定的技术栈 ADR、置顶决议、所选窗口内的变更、模板与品牌接入指南。默认窗口为 14 天。
+      desc: 已锁定的技术栈 ADR、置顶决议、所选窗口内的变更、带日期页面还链着的旧变更、模板与品牌接入指南。默认窗口为 14 天。
       url: decisions/
     - title: 品牌设计与页面规范
       meta: 本机同步 · design/
       icon: fa-solid fa-palette
       desc: 品牌包名登记、设计令牌、三端 UI 规范与 App / 后台页面规格。归档模式还包含历史评审稿。
       url: design/
-    - title: 开发文档与伴生工作台
-      meta: Agent ↔ 负责人界面 · site/content/devlog/
+    - title: 开发文档
+      meta: site/content/devlog/
       icon: fa-solid fa-book-open
-      desc: 按目录树集中沉淀架构方案、安全与审美评审、A1–A19 验收台账、阶段报告与版本演进，浏览器扫一眼即审阅或打回。
+      desc: 负责人只看「现在要你做的事」一页；其余给代理查资料用。
       url: devlog/
     - title: 开发线总览
       meta: 脚本生成 · devlog/lanes.md
@@ -109,8 +109,8 @@ steps:
       desc: 按现行高信噪比模式同步 规划/、docs/、design/ 并监听改动，内存渲染不污染 Git。
       cmd:
         code: python3 scripts/sync-oink-docs.py --serve
-    - title: 完成后由 Gemini 4 Neon 撰稿落盘
-      desc: '架构方案、审计评审、验收台账与阶段报告按目录树写入 site/content/devlog/（未定稿标 draft: true）；保存后站点自动重建，浏览器要手动刷新（启动时加 `--live-reload` 才自动刷新）。'
+    - title: 只在要负责人拍板时写一页
+      desc: 放 site/content/devlog/architecture/，一屏以内；写法见 /devlog/workflow/。
     - title: 先核对基线再按需喂给 AI
       desc: 先看 /devlog/lanes/ 确认镜像没有落后远端主干，再用 /navigation.json 定位、读 /decisions/llms-full.txt 与具体规则页的 index.md；完整读取顺序见 /context/agent-workflow/。
 

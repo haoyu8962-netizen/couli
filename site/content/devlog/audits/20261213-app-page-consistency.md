@@ -3,12 +3,15 @@ title: "凑狸 App 第 4 批设计稿 · 57 页组件一致性复核"
 linkTitle: "12-13 App 逐页复核"
 description: "逐页对照第 4 批交互稿与组件中心，记录按钮、菜单、弹层、状态和跨页返回的修订及浏览器实测结果。"
 date: 2026-12-13
-lastmod: 2026-12-13
-doc_status: 现行
-draft: true
+lastmod: 2026-12-22
+doc_status: 快照
 weight: 4
 search_keywords: [凑狸, 组件中心, 通用组件, 逐页检查, 设计稿, 页面一致性, 返回交互, 运营配置]
 ---
+
+> [!NOTE] 后续进展（截至 2026-12-22）
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 本机交互稿
 > **第 4 批的 17 个目录页和 40 个子页都能从画板打开对应组件样例。** 修订前有 14 个页面从「组件中心」跳到了「颜色与排版」，包括月度账单、授权管理和收款账号。其他页面也有错跳到相邻业务、选择行样式不同、返回丢失操作位置等问题。

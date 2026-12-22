@@ -27,7 +27,8 @@ Checks (ERROR fails the run, WARN does not):
                 placeholder such as <platform> does not show, an unclosed <code> changes the rest of the page
   redline       personal absolute paths or network addresses in a public repository
   local-only    a link to a file .gitignore keeps on this machine: an ERROR on a finished page, a WARN on a
-                draft, whether or not this checkout happens to have the file
+                draft, whether or not this checkout happens to have the file. A page .gitignore keeps here
+                as well may link to such files; one that is not there is then a plain dead link
   unchecked     a source the checks above need could not be read, so they did not run
 
 A 快照 page is a record frozen at its date: its body is not rewritten. What changed afterwards goes
@@ -63,11 +64,13 @@ SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS.parent
 CONTENT = REPO_ROOT / "site" / "content"
 STATIC = REPO_ROOT / "site" / "static"
-GENERATED_PAGES = {"devlog/lanes.md"}                      # written by sync-dev-lanes.py
+GENERATED_PAGES = {"devlog/lanes.md", "devlog/now.md"}                      # written by sync-dev-lanes.py
 HANDWRITTEN_DIRS = ("devlog", "context")
 MIRRORED = ("plan", "decisions", "design")
 REQUIRED_DIRS = ("devlog/architecture/", "devlog/audits/", "devlog/reports/")
 REQUIRED_EXEMPT = {"report-template.md"}
+SHORT_SINCE = "2026-12-17"      # pages dated from this day on: one screen, and only for a decision the owner has to make
+SHORT_MAX = 1500                # letters and digits a reader sees, about one screen
 TEMPLATE = CONTENT / "devlog" / "reports" / "report-template.md"      # a report copied from it must not keep its prompts
 STATUSES = ("现行", "快照", "已被取代")
 DRAFT_DAYS = 7
@@ -1107,7 +1110,7 @@ class Facts:
     mirrored_files: Dict[str, Tuple[str, str]] = field(default_factory=dict)   # URL -> content path, original source
     overview: Optional[Callable[[], str]] = None     # the current overview, before its findings have been attached
     changes_days: int = 14
-    windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, kept only by the date window
+    windowed: Dict[str, str] = field(default_factory=dict)     # change-record URL -> source, on the site without being pinned
     commit_on_main: Optional[object] = None      # callable(hash) -> True | False (exists, not on a main) | None (unknown)
     today: date = field(default_factory=site_today)      # in the site's time zone, where Hugo reads a bare date
     now: Optional[datetime] = None               # the moment of the run, when publish times are judged to the second
@@ -1375,9 +1378,29 @@ def headings(lines: List[str]) -> Dict[int, Tuple[int, str]]:
     return found
 
 
+def check_short(page: Page) -> List[Finding]:
+    """Since 2026-12-17 a page is written only when the owner has to decide something (workflow.md §四)."""
+    if not page.rel.startswith("devlog/architecture/"):
+        return [Finding("ERROR", "required", page.rel, 1,
+                        "评审过程和阶段报告不再写成页面（2026-12-16 起）：结论写进 PR，要负责人拍板的写到 architecture/")]
+    body = list(page.body())
+    heads = headings([line for _, line in body])
+    found = []
+    if not any(re.match(r">\s*\[!IMPORTANT\]", line) for _, line in body[:min(heads, default=len(body))]):
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, "开头没有 > [!IMPORTANT]：先写要负责人定什么、建议选哪个"))
+    if not any(re.search(r"没验证|未验证", title) for _, title in heads.values()):
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, "缺「还没验证的」一节"))
+    size = sum(len(bare_text(content_text(line))) for _, line in body)
+    if size > SHORT_MAX:
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, f"正文 {size} 字，超过一屏（{SHORT_MAX} 字）：只留要拍板的内容"))
+    return found
+
+
 def check_required(page: Page) -> List[Finding]:
     if not page.rel.startswith(REQUIRED_DIRS) or page.name == "_index.md" or page.name in REQUIRED_EXEMPT:
         return []
+    if page.dated and page.dated >= SHORT_SINCE:
+        return check_short(page)
     body = list(page.body())
     written = [line for _, line in body]
     # What a section says is read without its HTML comments, which the page does not show: one over several lines
@@ -2033,6 +2056,10 @@ def check_links(page: Page, site: Site) -> List[Finding]:
             if key in site.windowed and not page.dated:
                 found.append(Finding("WARN", "link", page.rel, number, windowed_message(written, site.changes_days)))
     local = site.local_only({path for _, _, path, _ in files})
+    # A page that is itself kept out of the repository is only read on this machine: the files that stay here
+    # with it are fair targets, but one that is missing here is missing everywhere.
+    if local and site.ignored(["site/content/" + page.rel]):
+        local = set()
     found += [Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}")
               for number, written, path, here_too in files if not here_too and path not in local]
     kept = [(number, written) for number, written, path, _ in files if path in local]
@@ -2048,8 +2075,8 @@ def draft_message(written: str) -> str:
 
 
 def windowed_message(written: str, days: int) -> str:
-    return (f"常驻页面链到变更记录 {written}：这份记录过了 {days} 天窗口就不在站里了，改链现行规则所在的页面，"
-            "或把它加进 sync-oink-docs.py 的置顶名单")
+    return (f"常驻页面链到变更记录 {written}：这份记录过了 {days} 天窗口、又没有带日期的页面链着时就不在站里了，"
+            "改链现行规则所在的页面，或把它加进 sync-oink-docs.py 的置顶名单")
 
 
 def check_fields(page: Page) -> List[Finding]:

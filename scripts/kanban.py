@@ -9,14 +9,17 @@ Run from any directory:
   python3 /path/to/couli/scripts/kanban.py --export ~/Desktop/couli-board.html   single-file snapshot
 
 Both repositories are read through git at their remote main, so the board follows what
-has been merged even when the local checkouts lag behind. Unless --fetch 0 is given, each
-remote main is fetched into the private ref refs/kanban/main; no branch, remote-tracking
+has been merged even when the local checkouts lag behind. The three client repositories
+(rebate-ios, rebate-android, rebate-harmony, next to the code repository) are read the same
+way: they have no ledger, so a task's progress there is the commits on main that name it.
+Unless --fetch 0 is given, each remote main is fetched into the private ref refs/kanban/main; no branch, remote-tracking
 ref or working file is touched. --local reads the planning files next to this script
 instead, to preview edits that are not merged yet. The page reloads its data whenever a
 source changes.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from datetime import date, datetime, timedelta, timezone
 from fnmatch import fnmatchcase
@@ -688,6 +691,77 @@ def parse_milestones(weeks, today, warn):
 
 # ---------------------------------------------------------------- 任务 × 台账
 
+# The client repositories keep no ledger. What shows there is which tasks the commits on main name.
+CLIENTS = (("iOS", "rebate-ios"), ("Android", "rebate-android"), ("鸿蒙", "rebate-harmony"))
+CLIENT_CODE = re.compile(r"(feat|fix|refactor|perf)(?:\([^)]*\))?!?[:：]\s*(.*)")      # tests, docs and guards alone are no feature
+CLIENT_TASK = r"((?:APP|HM)-\d{2})(?![0-9])"
+SAME_AS = re.compile(r"同\s*(APP-\d{2}(?:\s*[、,，~～…]\s*(?:APP-)?\d{2}(?!\d))*)")          # an HM row of 05: "同 APP-05～07"
+
+
+def client_commits(repo, ref):
+    """{task: {"commits", "last"}} from the titles on main; None when the history cannot be read.
+
+    A title counts for the task it opens with ("feat: APP-06x-a …") or names right after an opening
+    bracket ("feat(trade): … (HM-17 (c), …)"). A task mentioned in passing does not count.
+    """
+    log = git_text(repo.path, "log", "--format=%ct%x09%s", ref, "--")
+    if log is None:
+        return None
+    found = {}
+    for row in log.splitlines():
+        when, _, title = row.partition("\t")
+        code = CLIENT_CODE.match(title)
+        if not code:
+            continue
+        for ident in set(re.findall(r"(?:\A|[(（])" + CLIENT_TASK, code.group(2))):
+            entry = found.setdefault(ident, {"commits": 0, "last": 0})
+            entry["commits"] += 1
+            entry["last"] = max(entry["last"], int(when))
+    return found
+
+
+def join_clients(tasks, commits):
+    """Give APP and HM tasks the state the client repositories show.
+
+    "landed" says that code for the task is on main at every platform it belongs to. It does not say
+    the task is complete: nothing in those repositories records that, only acceptance does.
+    """
+    for task in tasks:
+        if task["line"] not in ("APP", "HM"):
+            continue
+        ids = [task["id"]]
+        if task["line"] == "HM":
+            platforms = ["鸿蒙"]
+            # HarmonyOS work on a shared feature is committed under the APP number its 05 row points to.
+            for names in SAME_AS.findall(" ".join(str(task.get(key) or "") for key in ("content", "refs", "extra"))):
+                ids += [ident for ident in expand_task_ids(names) if ident not in ids]
+        else:
+            only = re.match(r"(Android|iOS)\b", task["title"])
+            platforms = [only.group(1)] if only else ["iOS", "Android"]
+        task["client"] = []
+        for platform in platforms:
+            known = commits.get(platform)
+            hits = [known[ident] for ident in ids if ident in known] if known is not None else []
+            last = max((hit["last"] for hit in hits), default=None)
+            task["client"].append({
+                "platform": platform, "known": known is not None, "commits": sum(hit["commits"] for hit in hits),
+                "last": datetime.fromtimestamp(last, TZ).strftime("%m-%d") if last else None})
+        if task["plan_state"] != "active" or task["ledger"]:
+            continue
+        rows = task["client"]
+        have, unknown = [row for row in rows if row["commits"]], [row for row in rows if not row["known"]]
+        if len(have) == len(rows):
+            task["state"] = "landed"
+        elif have:
+            task["state"] = "in_progress"
+        elif unknown:
+            task["state"] = "unknown"
+        task["note"] = "；".join(
+            f"{row['platform']} 端主干有 {row['commits']} 个带编号的代码提交，最近 {row['last']}" if row["commits"]
+            else f"{row['platform']} 端主干没有查到带编号的代码提交（也可能记在别的编号下）" if row["known"]
+            else f"没有读到 {row['platform']} 端的仓库，情况未知" for row in rows) + "。有没有做完要看验收记录"
+
+
 LEDGER_STATE_LABEL = {"done": "已合并", "in_progress": "在途", "todo": "待开工", "void": "已作废"}
 
 
@@ -743,6 +817,10 @@ def join_ledger(tasks, entries, inflight, merged, warn):
     return orphans
 
 
+def has_client_code(task):
+    return any(row["commits"] for row in task.get("client", ()))
+
+
 def tally(items, key):
     counts = {}
     for item in items:
@@ -760,6 +838,11 @@ STEP_LABEL = {
 
 
 LEASE = timedelta(minutes=20)       # tools/ops/lock.ts in the code repository
+# A chain of scripts does not renew its claim while a step runs, and one step may take up to an hour
+# (the container checks stop at 3600 s) without writing anything. Hence the margin.
+ACTIVE_WINDOW = timedelta(minutes=90)
+TAKEOVER = "（认领已过期，其他会话可接手）"
+STILL_WRITING = "（认领已过期，但近 90 分钟有运行记录，接手前先核实）"
 
 
 def read_json(path, *, required=False):
@@ -855,8 +938,35 @@ def read_inflight(runs):
         entry.update(session=session or entry["session"], acquired_at=holder.get("acquired_at"), heartbeat_at=beat)
     for entry in running.values():
         if entry["expired"]:
-            entry["step"] += "（认领已过期，其他会话可接手）"
+            entry["step"] += TAKEOVER
     return running
+
+
+def last_activity(runs, ident):
+    """When a file in the task's run directory was last written; None when there is none."""
+    newest = None
+    try:
+        with os.scandir(runs / ident) as found:
+            for item in found:
+                if not item.name.startswith(".") and item.is_file(follow_symlinks=False):
+                    newest = max(newest or 0, item.stat(follow_symlinks=False).st_mtime)
+    except (OSError, ValueError):
+        return None if newest is None else datetime.fromtimestamp(newest, timezone.utc)
+    return None if newest is None else datetime.fromtimestamp(newest, timezone.utc)
+
+
+def still_active(runs, ident):
+    seen = last_activity(runs, ident)
+    return seen is not None and seen >= datetime.now(timezone.utc) - ACTIVE_WINDOW
+
+
+def note_activity(running, runs, idents):
+    """An expired claim is no proof that the work stopped: say so when the run directory is still written to."""
+    for ident in idents:
+        entry = running.get(ident)
+        if entry and entry["expired"] and still_active(runs, ident):
+            entry["active"] = True
+            entry["step"] = entry["step"].replace(TAKEOVER, STILL_WRITING)
 
 
 TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
@@ -1574,7 +1684,18 @@ def build(board, version, plan_ref):
     # Run files are fingerprinted. Cache a malformed file as unknown until it changes.
     # Git reads need an explicit retry because recovery need not move the commit.
     board.inflight = inflight or {}
+    board.unfinished = [entry["id"] for entry in ledger["entries"]
+                        if entry["status"] not in ("done", "void") and entry["id"] in board.inflight]
+    note_activity(board.inflight, board.runs, board.unfinished)
     orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], board.inflight, merged, warn)
+    clients, commits = [], {}
+    for name, repo in board.clients:
+        ref = board.client_refs.get(name)
+        commits[name] = client_commits(repo, ref[1]) if ref else None
+        clients.append({"name": name, "repo": repo.path.name, "available": commits[name] is not None,
+                        "sha": ref[1][:7] if ref else None, "committed_at": moment(ref[2]) if ref else None,
+                        "note": repo.fetch_error or repo.ref_warning})
+    read("客户端提交", None, join_clients, tasks, commits)
     for task in tasks:
         task["stages"] = stage_of.get(task["id"], [])
         active = [row for row in task["ledger"] if row["state"] != "void"]
@@ -1617,6 +1738,11 @@ def build(board, version, plan_ref):
     notes = [f"状态写法没能归类，暂按待办计：{text}" for text in items.unclassified] + list(short_rows())
     if not ledger["available"]:
         notes.append(f"没有读到工程台账（{ledger['repo']}），开发状态未知")
+    for client in clients:
+        if not client["available"]:
+            notes.append(f"没有读到 {client['name']} 端的仓库（{client['repo']}），这一端的开发进展未知")
+        elif client["note"]:
+            notes.append(f"{client['name']} 端的仓库：{client['note']}")
     kind_label = dict(KINDS)
     listed = {item["id"] for item in items.items if item["group"].startswith("08 §14.1")}
     for item in items.items:
@@ -1717,6 +1843,7 @@ def build(board, version, plan_ref):
          "hint": f"进行中 {cap_counts.get('in_progress', 0)} 条；另有 {cap_counts.get('deferred', 0)} 条首版不要求"},
         {"label": "开发进度（不属于规划）", "value": f"{len(split)}", "unit": f"/ {len(parents)} 个任务已拆入台账（设计整改另计）",
          "hint": f"台账拆分 {sum(entry['state'] == 'done' for entry in subs)} / {len(subs)} 已合并"
+                 + f"；客户端不走台账，主干已有代码的任务 {sum(has_client_code(task) for task in parents)} 个"
                  + (f"；接口 {operations['total'] - operations['planned']} / {operations['total']} 已实现" if operations else "")
                  + f"；验收记录 {metrics.get('acceptance', {}).get('rows', 0)} 条"}
         if ledger["available"] else
@@ -1728,11 +1855,11 @@ def build(board, version, plan_ref):
         return tally(group, "state")
 
     def progress(group):
-        """How many of a group's tasks have any ledger entry; the ledger cannot say how many are finished."""
-        covered = [task for task in group if task["split_count"]]
+        """How many of a group's tasks have a ledger entry or client code; neither says how many are finished."""
+        covered = [task for task in group if task["split_count"] or has_client_code(task)]
         return {"total": len(group), "states": states(group),
                 "covered": len(covered) if ledger["available"] else None,
-                "started": (sum(task["state"] in ("in_progress", "merged") for task in covered)
+                "started": (sum(task["state"] in ("in_progress", "merged", "landed") for task in covered)
                             if ledger["available"] and ledger["history_available"] and inflight is not None else None)}
 
     lines = [{"id": line, "name": LINE_NAMES[line], **progress([task for task in tasks if task["line"] == line])}
@@ -1753,6 +1880,7 @@ def build(board, version, plan_ref):
             "planning": planning,
             "ledger": {key: value for key, value in ledger.items() if key != "entries"},
             "runs": {"available": inflight is not None, "dir": str(board.runs)},
+            "clients": clients,
             "spec_ref": spec,
         },
         "calendar": {
@@ -1815,6 +1943,10 @@ class Board:
         self.plan = Repo(ROOT)
         self.code = Repo(code_repo)
         self.runs = Path(runs_dir)
+        self.clients = [(name, Repo(self.code.path.parent / folder)) for name, folder in CLIENTS]
+        self.client_refs = {}
+        self.client_refs_at = None
+        self.unfinished = []
         self.local = local
         self.lock = threading.Lock()
         self.cached = None
@@ -1849,6 +1981,13 @@ class Board:
                 digest.update(f"{path}:{stat.st_mtime_ns}:{stat.st_size}\n".encode("utf-8"))
             except OSError:
                 digest.update(f"{path}:missing\n".encode("utf-8"))
+        for ident in self.unfinished:
+            digest.update(f"{ident}:{still_active(self.runs, ident)}\n".encode("utf-8"))
+        # Three more repositories would triple the git calls of every poll; they move a few times a day.
+        if self.client_refs_at is None or now - self.client_refs_at >= 15:
+            self.client_refs = {name: repo.ref() if repo.available else None for name, repo in self.clients}
+            self.client_refs_at = now
+        digest.update(repr((self.client_refs, [repo.fetch_error for _, repo in self.clients])).encode("utf-8"))
         ref = self.code.ref() if self.code.available else None
         local = (git_text(ROOT, "rev-parse", "HEAD"), git_text(ROOT, "status", "--porcelain", "--", "规划", "design/README.md")) if self.local else None
         digest.update(repr((ref, self.planning_ref(), self.plan.fetch_error, self.code.fetch_error, local,
@@ -1879,10 +2018,13 @@ class Board:
             return self.cached
 
     def fetch(self):
+        repos = [repo for repo in (self.code, *(repo for _, repo in self.clients)) if repo.available]
         if not self.local:
-            self.plan.fetch()
-        if self.code.available:
-            self.code.fetch()
+            repos.append(self.plan)
+        if repos:
+            with ThreadPoolExecutor(max_workers=len(repos)) as pool:
+                list(pool.map(Repo.fetch, repos))
+        self.client_refs_at = None
 
 
 def fetch_loop(board, seconds):
@@ -1991,7 +2133,7 @@ def main():
     parser.add_argument("--runs-dir", default=os.environ.get("COULI_RUNS_DIR"), metavar="目录",
                         help="运行目录 couli-runs 的路径（默认取规划仓库的同级目录）")
     parser.add_argument("--fetch", type=int, default=300, metavar="秒",
-                        help=f"每隔多少秒把两个仓库的远端 main 拉到各自的 {FETCH_REF}（默认 300；0 表示不拉取）")
+                        help=f"每隔多少秒把规划、代码和三个客户端仓库的远端 main 拉到各自的 {FETCH_REF}（默认 300；0 表示不拉取）")
     parser.add_argument("--local", action="store_true",
                         help="规划文档读脚本旁边的本机文件，用来看还没合并的改动（默认读规划仓库的远端 main）")
     mode = parser.add_mutually_exclusive_group()

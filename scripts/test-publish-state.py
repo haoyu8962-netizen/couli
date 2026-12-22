@@ -246,7 +246,8 @@ class Publication(unittest.TestCase):
                 mock.patch.object(lanes, "open_prs", side_effect=lambda *a: events.append("prs")), \
                 mock.patch.object(self.sync, "sync_process_lock", side_effect=lock), \
                 mock.patch.object(lanes, "collect", return_value={}) as collect, \
-                mock.patch.object(lanes, "render", return_value="narrow"):
+                mock.patch.object(lanes, "render", return_value="narrow"), \
+                mock.patch.object(lanes, "render_now", return_value="one screen"):
             self.sync.apply_sync(self.sync.SyncOptions(changes_days=1, fetch=False), _already_locked=True)
             lanes.refresh()
             self.assertEqual(events, ["fetch", "prs", "prs", "locked"])

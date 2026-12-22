@@ -276,6 +276,11 @@ main {
   opacity: 0.5;
 }
 
+.seg-landed {
+  background: var(--color-brand-primary);
+  opacity: 0.5;
+}
+
 .seg-in_progress {
   background: var(--color-brand-primary);
 }
@@ -357,6 +362,11 @@ main {
 
 .key.merged::before {
   background: var(--color-status-success-text);
+  opacity: 0.5;
+}
+
+.key.landed::before {
+  background: var(--color-brand-primary);
   opacity: 0.5;
 }
 

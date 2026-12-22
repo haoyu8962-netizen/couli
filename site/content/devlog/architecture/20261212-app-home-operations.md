@@ -3,12 +3,15 @@ title: "第 4 批 App 设计稿 · 首页与运营配置"
 linkTitle: "12-12 首页与运营配置"
 description: "核对横滑平台栏、购物教程、互动卡片、今日精选、主题清单、平台热销榜、月度账单、AI 示例问题、分享素材和营销日历。列出后台已有配置、接口缺口、画板操作和回退方式。"
 date: 2026-12-12
-lastmod: 2026-12-13
-doc_status: 现行
-draft: true
+lastmod: 2026-12-22
+doc_status: 快照
 weight: 6
 search_keywords: [互动卡片, 今日精选, 主题清单, 预算清单, 平台热销榜, 横滑平台栏, 购物教程, 新手指南, WebView, 文章管理, 抖音, 唯品会, 首页, 金刚区, 平台搜索, 二级页面, 全部分类, 运营位, 热销榜, 活动专区, 商品池, 分类吸顶, 订单问题, 月度账单, 退款扣回, AI 助手, 分享海报, 拼图, 营销日历, 设计稿]
 ---
+
+> [!NOTE] 后续进展（截至 2026-12-22）
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 正文里的「提案」「待看稿」是写稿时的说法。之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 设计提案，待负责人看稿
 > [查看组件中心与配置边界](/devlog/architecture/20261212-app-component-library/#ops) · [互动卡片](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#deck) · [预算清单](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#picks.budget)

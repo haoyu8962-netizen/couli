@@ -10,7 +10,7 @@ columns:
       - { label: 品牌与页面规范, url: /design/ }
   - title: 开发与协作
     links:
-      - { label: 最新盘点与深核报告, url: /devlog/reports/ }
+      - { label: 历史报告（已停更）, url: /devlog/reports/ }
       - { label: AI 上下文指南, url: /context/ }
       - { label: OINK 写作速查, url: /context/writing-for-oink/ }
   - title: AI 上下文入口

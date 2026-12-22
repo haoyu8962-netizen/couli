@@ -3,7 +3,7 @@ title: AI Agent 上下文接入指南
 linkTitle: Agent 接入指南
 description: 介绍如何通过开发线总览、navigation.json、llms.txt、轻量全文包与单页 Markdown 与 AI 高信噪比协作，以及本机预览与正式构建的差别。
 weight: 20
-lastmod: 2026-12-10
+lastmod: 2026-12-16
 search_keywords: [llms.txt, llms-full.txt, navigation.json, markdown, agent, prompt, lanes]
 ---
 
@@ -36,7 +36,7 @@ OINK 在构建和本地预览时会自动把整套站点发布成机器友好的
 | **规划清单与包入口** | `/llms.txt` | `site/public/llms.txt` | 展开 `/plan/` 全部规划与业务规则页 + 顶层分区与轻量全文包清单 |
 | Agent 精简入口 | `/agents/index.md` | `site/public/agents/index.md` | 一页纸的读取顺序要点、权威边界与指针 |
 | 单页纯 Markdown | `/<页面路径>/index.md` | `site/public/<页面路径>/index.md` | 精准读取单个规则/契约/规格页（纯 Markdown 无 HTML 外壳，含反链） |
-| **ADR 与近期变更包** | `/decisions/llms-full.txt` | `site/public/decisions/llms-full.txt` | 本机工作树的决议镜像（ADR + 窗口内与置顶的变更 + 模板 + 品牌接入），与 `origin/main` 同步时才等于已合并基线 |
+| **ADR 与近期变更包** | `/decisions/llms-full.txt` | `site/public/decisions/llms-full.txt` | 本机工作树的决议镜像（ADR + 窗口内、置顶以及带日期页面还链着的变更 + 模板 + 品牌接入），与 `origin/main` 同步时才等于已合并基线 |
 | 开发与报告全文包 | `/devlog/llms-full.txt` | `site/public/devlog/llms-full.txt` | 阶段盘点、深核报告与开发笔记（须看各页 `doc_status`、`draft`，并核对报告内标注的提交基线与 PR 合并状态） |
 | AI 上下文全文包 | `/context/llms-full.txt` | `site/public/context/llms-full.txt` | 项目权威地图、Agent 接入指南与 OINK 写作速查 |
 {.wide}
@@ -70,16 +70,15 @@ OINK 在构建和本地预览时会自动把整套站点发布成机器友好的
 然后按需读取具体业务规则的 /plan/08-rules/<主题>/index.md 核对口径后开始实现。
 （本地服务 http://127.0.0.1:1313/，或 --build 后的磁盘路径 site/public/）
 如需参考 /devlog/reports/，先看该页 doc_status 与 draft，并核对其标注的提交基线与 PR 合并状态。
-完成后，把改动总结与验证结果写入 site/content/devlog/reports/<YYYYMMDD>-<主题>.md
-（未定稿可先标 draft: true）。
+完成后，把改动总结与验证结果写进 PR 说明，不另写报告页面。
 ```
 
-### 2. 把伴生文档站变成负责人 ↔ Agent 的沟通界面 {#live-dashboard}
+### 2. 负责人怎么看进度 {#live-dashboard}
 
 1. 终端保持运行 `python3 scripts/sync-oink-docs.py --serve`（默认监听 `http://127.0.0.1:1313/`）。
-2. 架构方案、对抗评审、验收台账与阶段总结不再散落为终端长文本，按[目录路由表](/devlog/workflow/#where-to-write)写入 `site/content/devlog/` 对应子目录。
-3. 重要任务完成后由 Gemini 4 Neon 撰写或更新伴生文档，调用命令（含 PATH 与 `--add-dir`）见[交付规范 §三](/devlog/workflow/#gemini-doc-writer)，必备项见[硬标准](/devlog/workflow/#doc-quality-bar)（含反向质疑区与证据边界表）。
-4. 文件落盘后 Hugo 在内存里重建，打开着的页面不会自己刷新：负责人手动刷新一下，再看左侧目录、右侧大纲、中间对比表与架构图定夺或打回，无需逐行翻代码。想让页面自动刷新，启动时加 `--live-reload`。
+2. 负责人只看[现在要你做的事](/devlog/now/)。等负责人做的事写进 `site/data/owner.json`，最多 5 件，办完就删。
+3. 只有要负责人拍板时才写页面，一屏以内，写法见[交付规范 §四](/devlog/workflow/#doc-quality-bar)。
+4. 文件落盘后 Hugo 在内存里重建，打开着的页面不会自己刷新：负责人手动刷新一下，就能看到最新内容。想让页面自动刷新，启动时加 `--live-reload`。
 {.steps}
 
 ### 3. 单页复制给网页版对话助手 {#copy-markdown}

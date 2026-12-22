@@ -8,14 +8,15 @@
   };
   const STATUS_ORDER = ['done', 'in_progress', 'open', 'blocked', 'deferred', 'void'];
   const TASK_COLUMNS = [
-    { key: 'planned', title: '未入账', hint: '05 里有任务，台账还没有有效拆分' },
+    { key: 'planned', title: '未入账', hint: '05 里有任务，台账还没有有效拆分；客户端任务是主干上没查到带编号的代码' },
     { key: 'todo', title: '已入账待开工', hint: '台账里的拆分任务都还是 todo' },
-    { key: 'in_progress', title: '进行中', hint: '有拆分任务在途、只合并了一部分，或只建了表' },
+    { key: 'in_progress', title: '进行中', hint: '有拆分任务在途、只合并了一部分，或只建了表；客户端任务只有部分端有代码' },
+    { key: 'landed', title: '客户端主干已有代码', hint: '该有的端，主干上都有带这个编号的代码提交；有没有做完要看验收记录' },
     { key: 'merged', title: '现有拆分都已合并', hint: '台账里已有的拆分都合并了；整项任务有没有做完台账看不出来，要看验收记录' },
     { key: 'later', title: '规划结案 / 常设 / 远期 / 作废', hint: '按 05 原文分类，规划结案不代表工程合并' },
   ];
   const TASK_STATE_LABEL = {
-    planned: '未入账', todo: '已入账待开工', in_progress: '进行中', merged: '现有拆分都已合并',
+    planned: '未入账', todo: '已入账待开工', in_progress: '进行中', landed: '客户端主干已有代码', merged: '现有拆分都已合并',
     unknown: '开发状态未知', unscheduled: '规划待排', recorded: '已入账，状态待核实',
     standing: '常设做法', documented: '规划已结案', deferred: '远期 / 未排期', void: '已作废',
   };
@@ -328,6 +329,9 @@
       ['工程台账', s.ledger.available ? `${s.ledger.repo} · ${commit(s.ledger)}`
         : s.ledger.local_only ? `本地检出 ${s.ledger.sha} 有 ${s.ledger.local_count} 条记录，无法核实主干进度`
         : `未读到主干工程台账（${s.ledger.repo}），开发状态未知`],
+      ...(s.clients || []).map((client) => [`${client.name} 端仓库`, client.available
+        ? `${client.repo} · ${client.sha}（提交于 ${client.committed_at}）${client.note ? ` · ${client.note}` : ''}`
+        : `没有读到（${client.repo}），这一端的开发进展未知`]),
       ['在途状态', s.runs.available ? s.runs.dir : `未能读取运行目录（${s.runs.dir}）；看不到哪些任务正在进行`],
       ['生成时间', `${board.generated_at}${state.snapshot ? '（静态快照，不会自动更新）' : ''}`],
     ];
@@ -373,7 +377,7 @@
 
     const lines = el('section', { class: 'panel' },
       el('h2', null, '各线开发任务'),
-      el('p', { class: 'lede' }, '右侧显示已有有效拆分的任务数与 05 任务总数。待开工的拆分也计入，已作废的拆分不计。已有拆分全部合并后，仍需查看验收记录。'),
+      el('p', { class: 'lede' }, '右侧显示已有有效拆分、或客户端主干已有代码的任务数与 05 任务总数。客户端（APP、HM）不走台账，按三个客户端仓库主干的提交标题统计。待开工的拆分也计入，已作废的拆分不计。已有拆分全部合并后，仍需查看验收记录。'),
       el('div', { class: 'dims' }, board.lines.map((line) => el('div', { class: 'dim' },
         el('div', { class: 'dim-title' }, `${line.id} ${line.name}`, el('small', null, `${line.total} 个任务`)),
         taskBar(line.states),
@@ -382,7 +386,7 @@
 
     const stages = el('section', { class: 'panel' },
       el('h2', null, '阶段 S0–S4'),
-      el('p', { class: 'lede' }, '阶段按用户能否走完一条流程判定，按平台分别出门（05 §0、10 §1）。右侧同样统计有效拆分覆盖的任务数。'),
+      el('p', { class: 'lede' }, '阶段按用户能否走完一条流程判定，按平台分别出门（05 §0、10 §1）。右侧统计口径同上。'),
       el('div', { class: 'dims' }, board.stages.map((stage) => el('div', { class: 'dim' },
         el('div', { class: 'dim-title' }, stage.id, el('small', null, `${stage.name} · ${stage.weeks}`)),
         taskBar(stage.states),
@@ -409,12 +413,12 @@
   }
 
   function coverage(row) {
-    return el('div', { class: 'dim-pct num', title: '已有有效拆分的任务数 / 任务总数' },
+    return el('div', { class: 'dim-pct num', title: '已有有效拆分或客户端代码的任务数 / 任务总数' },
       row.covered == null ? '未知' : row.covered + '/' + row.total);
   }
 
   const TASK_BUCKET = {
-    merged: 'merged', in_progress: 'in_progress', todo: 'open', recorded: 'open', planned: 'open',
+    merged: 'merged', landed: 'landed', in_progress: 'in_progress', todo: 'open', recorded: 'open', planned: 'open',
     unscheduled: 'open', documented: 'done', standing: 'deferred', deferred: 'deferred', void: 'void', unknown: 'void',
   };
 
@@ -749,7 +753,7 @@
       ...field('计划时间', task.when),
       ...field('由哪条线承担', task.share),
       ...field('阶段', task.stages.join('、')),
-      ...field('为什么算进行中', task.note),
+      ...field('状态依据', task.note),
       ...field('依赖', task.deps_raw ? md(task.deps_raw) : null),
       ...(task.deps.length ? [el('p', null, '打开依赖任务：', task.deps.flatMap((id, index) => [index ? '、' : '', taskLink(id)]))] : []),
       ...(dependents.length ? [el('h3', null, '被这些任务依赖'), el('p', null, dependents.flatMap((other, index) => [index ? '、' : '', taskLink(other.id)]))] : []),
