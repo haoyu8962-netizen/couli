@@ -1,7 +1,7 @@
 ---
 title: AGENTS.md — 凑狸（Couli）项目 AI 上下文入口
 description: 凑狸项目给编程 Agent 的一页纸入口：读取顺序要点、权威边界与各项规则的出处指针。
-lastmod: 2026-12-11
+lastmod: 2026-12-16
 type: docs
 toc_hide: true
 hide_summary: true
@@ -22,9 +22,9 @@ hide_summary: true
 
 - **本仓库（`couli`）为公开仓库**：严禁写入密钥、合同、商标申请材料、未公开商业方案、真实个人信息、第三方后台真实地址/账号/经营数据、私有库细节或个人本机绝对路径。
 - **业务规则唯一源在 `规划/08_业务规则/`**：其他文档只引用 `BR-xxx` 编号与一句话摘要；`规划/04` 管形状，`规划/08` 管取值（全文见根 `CLAUDE.md`「修改文档的硬约定」）。
-- **不要编辑同步生成的文件**：`site/content/{plan,decisions,design}/` 与 `site/content/devlog/lanes.md` 都由脚本生成，清单见[修改文档的铁律](/context/project-map/#hard-rules)；改规则请编辑仓库原路径后重新同步。
-- **伴生文档站是负责人与 Agent 的默认沟通界面**：方案、评审、验收台账、阶段总结按[目录路由表](/devlog/workflow/#where-to-write)写入 `site/content/devlog/`，文档生命周期与草稿标记见[交付规范](/devlog/workflow/#lifecycle)。
-- **风险分级（L1/L2/L3）与防认知投降两块强制区**：见根 `CLAUDE.md`「反馈循环、三债防护与伴生文档站约束」一节与[交付规范 · 风险分级](/devlog/workflow/#risk-tiers)、[硬标准](/devlog/workflow/#doc-quality-bar)。
-- **Gemini 4 Neon 把关与撰稿、前端送审步骤**：调用命令（含 PATH 与 `--add-dir`）见[交付规范 §三](/devlog/workflow/#gemini-doc-writer)；各仓只读红黄绿分区见[代码风险分区总览](/devlog/architecture/code-risk-zones/)。
+- **不要编辑同步生成的文件**：`site/content/{plan,decisions,design}/` 与 `site/content/devlog/{lanes,now}.md` 都由脚本生成，清单见[修改文档的铁律](/context/project-map/#hard-rules)；改规则请编辑仓库原路径后重新同步。
+- **负责人只看一页**：[现在要你做的事](/devlog/now/)。等负责人做的事写进 `site/data/owner.json`（最多 5 件）；页面只在要负责人拍板时写，一屏以内，写法见[交付规范 §四](/devlog/workflow/#doc-quality-bar)。
+- **风险分级（L1/L2/L3）与证据边界**：见根 `CLAUDE.md`「反馈循环与文档约束」一节与[交付规范 · 风险分级](/devlog/workflow/#risk-tiers)。
+- **Gemini 4 Neon 把关、前端送审步骤**：调用命令（含 PATH 与 `--add-dir`）见[交付规范 §三](/devlog/workflow/#gemini-doc-writer)；各仓只读红黄绿分区见[代码风险分区总览](/devlog/architecture/code-risk-zones/)。
 - **会变的状态不手抄**：哪条线在跑、哪些 PR 开着、镜像是否落后、文档体检结果，一律看[开发线总览](/devlog/lanes/)。
 - **代码实现现状**：以独立代码仓库 `../rebate-platform` 及三端原生仓的远端主干、`contracts/`、`db/schema.sql` 与工程台账为准，不凭旧文档推断。

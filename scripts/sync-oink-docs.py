@@ -1803,7 +1803,7 @@ def native_paths() -> Iterator[Path]:
             continue
         for path in child.rglob("*.md") if child.is_dir() else (child,):
             if (path.suffix == ".md" and not path.name.startswith(".tmp-")
-                    and path != CONTENT_DIR / "devlog/lanes.md" and path.is_file()):
+                    and path not in (LANES_PAGE, LANES_PAGE.with_name("now.md")) and path.is_file()):
                 yield path
 
 

@@ -3,12 +3,16 @@ title: 验收台账与闭环证据
 linkTitle: 验收台账
 description: 追踪首单闭环放行范围（A1–A19）、平台实测能力验证（09 CAP）与两段验收的真实进展，区分「代码已合」与「实测已验」。
 date: 2026-12-04
-lastmod: 2026-12-10
+lastmod: 2026-12-16
 weight: 40
 icon: fa-solid fa-clipboard-check
 cascade:
+  toc_hide: true
   search_boost: 1.2
 ---
+
+> [!NOTE] 2026-12-16 起停止更新，只作历史记录
+> 负责人只看[现在要你做的事](/devlog/now/)；评审过程写在 PR，不再写成页面。
 
 本栏目作为负责人查看**真实交付与验收进度**的看板入口，核心铁律是：**代码合并 ≠ 能力已验证，必须以真机/staging/生产实测证据为准**。
 

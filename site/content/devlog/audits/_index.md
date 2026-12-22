@@ -2,12 +2,16 @@
 title: 安全审计与对抗评审
 linkTitle: 审计与评审
 description: 集中沉淀 Codex 代码/契约/安全对抗评审与 Gemini 4 Neon 防飘逸及 UI/UX 审美把关的结论、整改闭环与收口纪律。
-lastmod: 2026-12-10
+lastmod: 2026-12-16
 weight: 30
 icon: fa-solid fa-shield-halved
 cascade:
+  toc_hide: true
   search_boost: 1.0
 ---
+
+> [!NOTE] 2026-12-16 起停止更新，只作历史记录
+> 负责人只看[现在要你做的事](/devlog/now/)；评审过程写在 PR，不再写成页面。
 
 本栏目集中归档所有**对抗评审、安全审计与审美把关**结果，不再把评审意见散落在终端输出或私有临时文件里。
 

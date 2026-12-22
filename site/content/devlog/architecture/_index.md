@@ -3,12 +3,16 @@ title: 架构方案与演进
 linkTitle: 架构方案
 description: 在写代码之前沉淀模块设计、读模型、跨端方案对比与架构演进图，方便负责人通过浏览器快速审阅或打回。
 date: 2026-12-04
-lastmod: 2026-12-10
+lastmod: 2026-12-16
 weight: 20
 icon: fa-solid fa-diagram-project
 cascade:
+  toc_hide: true
   search_boost: 1.1
 ---
+
+> [!NOTE] 2026-12-16 起，这里只放要负责人拍板的一页纸
+> 写法见[交付规范 §四](/devlog/workflow/#doc-quality-bar)。之前的方案页保留，不再维护。
 
 本栏目用于存放**编码前或重构前**的架构设计方案、方案对比表与系统演进图。
 

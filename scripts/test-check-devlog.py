@@ -375,6 +375,15 @@ class RunTests(unittest.TestCase):
     def test_good_report_is_clean(self) -> None:
         self.assertEqual(self.run_pages(page("devlog/reports/20261202-x.md", GOOD_REPORT)), [])
 
+    def test_new_pages_are_short_and_only_for_a_decision(self) -> None:
+        head = "---\ntitle: t\ndescription: d\ndate: 2026-12-17\ndoc_status: 现行\n---\n"
+        good = head + "> [!IMPORTANT] 要你定：选甲还是乙，建议甲\n\n## 选项\n\n甲快，乙稳。\n\n## 还没验证的\n\n没在真机上试过。\n"
+        run = lambda rel, text: [item.message for item in checks(self.run_pages(page(rel, text), today=date(2026, 12, 18)), "required")]
+        self.assertEqual(run("devlog/architecture/20261217-x.md", good), [])
+        self.assertIn("不再写成页面", run("devlog/audits/20261217-x.md", good)[0])
+        self.assertIn("超过一屏", run("devlog/architecture/20261217-x.md", good + "字" * 1600)[0])
+        self.assertEqual(len(run("devlog/architecture/20261217-x.md", head + "正文\n")), 2)
+
     def test_front_matter_rules(self) -> None:
         found = self.run_pages(page("devlog/notes/20261203-y.md", "---\ndate: 2026-12-04\ndoc_status: 快照\n---\n正文\n"))
         messages = [item.message for item in checks(found, "front-matter")]

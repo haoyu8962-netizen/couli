@@ -63,11 +63,13 @@ SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS.parent
 CONTENT = REPO_ROOT / "site" / "content"
 STATIC = REPO_ROOT / "site" / "static"
-GENERATED_PAGES = {"devlog/lanes.md"}                      # written by sync-dev-lanes.py
+GENERATED_PAGES = {"devlog/lanes.md", "devlog/now.md"}                      # written by sync-dev-lanes.py
 HANDWRITTEN_DIRS = ("devlog", "context")
 MIRRORED = ("plan", "decisions", "design")
 REQUIRED_DIRS = ("devlog/architecture/", "devlog/audits/", "devlog/reports/")
 REQUIRED_EXEMPT = {"report-template.md"}
+SHORT_SINCE = "2026-12-17"      # pages dated from this day on: one screen, and only for a decision the owner has to make
+SHORT_MAX = 1500                # letters and digits a reader sees, about one screen
 TEMPLATE = CONTENT / "devlog" / "reports" / "report-template.md"      # a report copied from it must not keep its prompts
 STATUSES = ("现行", "快照", "已被取代")
 DRAFT_DAYS = 7
@@ -1375,9 +1377,29 @@ def headings(lines: List[str]) -> Dict[int, Tuple[int, str]]:
     return found
 
 
+def check_short(page: Page) -> List[Finding]:
+    """Since 2026-12-17 a page is written only when the owner has to decide something (workflow.md §四)."""
+    if not page.rel.startswith("devlog/architecture/"):
+        return [Finding("ERROR", "required", page.rel, 1,
+                        "评审过程和阶段报告不再写成页面（2026-12-16 起）：结论写进 PR，要负责人拍板的写到 architecture/")]
+    body = list(page.body())
+    heads = headings([line for _, line in body])
+    found = []
+    if not any(re.match(r">\s*\[!IMPORTANT\]", line) for _, line in body[:min(heads, default=len(body))]):
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, "开头没有 > [!IMPORTANT]：先写要负责人定什么、建议选哪个"))
+    if not any(re.search(r"没验证|未验证", title) for _, title in heads.values()):
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, "缺「还没验证的」一节"))
+    size = sum(len(bare_text(content_text(line))) for _, line in body)
+    if size > SHORT_MAX:
+        found.append(Finding("ERROR", "required", page.rel, page.body_start, f"正文 {size} 字，超过一屏（{SHORT_MAX} 字）：只留要拍板的内容"))
+    return found
+
+
 def check_required(page: Page) -> List[Finding]:
     if not page.rel.startswith(REQUIRED_DIRS) or page.name == "_index.md" or page.name in REQUIRED_EXEMPT:
         return []
+    if page.dated and page.dated >= SHORT_SINCE:
+        return check_short(page)
     body = list(page.body())
     written = [line for _, line in body]
     # What a section says is read without its HTML comments, which the page does not show: one over several lines

@@ -56,6 +56,7 @@ site/content/decisions/
 site/content/design/
 # 开发线总览：scripts/sync-dev-lanes.py 从台账、在途状态与远端主干生成，随时在变，不入库
 site/content/devlog/lanes.md
+site/content/devlog/now.md
 # 同步脚本生成：哪些手写页面还不在远端主干上（页面菜单据此不给出 GitHub 的编辑 / 历史链接）
 site/data/mirror.json
 go.work
