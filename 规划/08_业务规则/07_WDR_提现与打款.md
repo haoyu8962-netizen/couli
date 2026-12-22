@@ -617,12 +617,12 @@
 - 从未发出的单补投（2026-12-22 编排裁定 D10-4344，代理补全的默认，00 §8 第 ① 类；负责人可改）：数据库没有丢过写入时，先记后发保证「不存在任何 kind=transfer 尝试记录」等于「从没向通道发出过」；正文「不得自动重试转账」与 BR-WDR-14「不得再次调用转账接口」指已有尝试记录的单。恢复扫描对同时满足下列条件的单，在该单行锁内逐条重新核对后，用本次执行的 execute_seq 重投一次转账任务：
   - 状态为 PAYING，needs_manual=false；不存在任何 kind=transfer 尝试记录（不论 result 是 pending、success、fail 还是 unknown，也不论属于哪次 execute_seq）；
   - payout.enabled=on 且 payout.queue_paused=false；不满足时不补投、不改单据，也不因此走 W9；
-  - 2 小时 ≤ now − executed_at < 24 小时，且该 withdrawal_id 与 execute_seq 没有排队、等待重试或正在运行的打款任务（转账、复核、退回三种都算）；
+  - now − executed_at ≥ 2 小时，且该 withdrawal_id 与 execute_seq 没有排队、等待重试或正在运行的打款任务（转账、复核、退回三种都算）；
   - 该 out_biz_no 没有出现在通道账单里（不论账单上的状态）；出现了只告警，由人工核对。
-  - 满 24 小时仍没有尝试记录的，停止补投，置 needs_manual=true 并告警，按 BR-WDR-15 人工处置（没有尝试记录的单，24 小时从 executed_at 起算）。
+  - 不设补投次数上限：每次补投都告警；满 24 小时仍没有尝试记录的，告警升级为需人工排查。不因此置 needs_manual（W10 的凭证与判定都以首次转账尝试为准，处置不了没有尝试记录的单，而且排队中的任务不看这个标记）。
   - 2 小时与账单两项只是辅助信号，不能证明没付过；防重只靠锁内重查尝试记录与「每单至多一条 transfer 尝试」的唯一约束。账单还没出或没接入时，告警里写明「账单未核」，不当作已核。
-  - 从备份恢复过的库不适用上面的「等于」：开放 payout.enabled 之前，恢复点前后已执行、仍为 PAYING 且没有尝试记录的单，先置 needs_manual=true，按 ADR-0002 用通道账单逐单对齐。
-  - 补投不改单据状态、金额与 out_biz_no，任务照常从本条 ① 起重走全部复核；每次补投都告警。已有尝试记录的单只查询，永不补投。
+  - 从备份恢复过的库不适用上面的「等于」：恢复点之后付出去的款在库里没有记录，恢复出来的旧任务也可能再跑。ADR-0002 §4 的对齐完成之前，不只是关着 payout.enabled，payout 进程与执行打款复核的 worker 也不启动；PAYING、APPROVED、PENDING_REVIEW 的单都要用通道账单逐单对齐后再开放。
+  - 补投不改单据状态、金额与 out_biz_no，任务照常从本条 ① 起重走全部复核。已有尝试记录的单只查询，永不补投。
 - 转账参数：out_biz_no；金额 = net_fen/100，保留 2 位小数；收款人登录号与姓名取提现单快照；业务场景读配置 payout.biz_scene（BR-WDR-22）。
 - 每次调用 payout_attempts 都要记录：kind、请求摘要（登录号脱敏）、响应 code/sub_code、result（pending/success/fail/unknown）、耗时、时间。
 - “当日已发出”= 当日 transfer 尝试中 result ∈ {pending, success, unknown} 的 net 合计。未知也算已占额度，口径偏保守。
