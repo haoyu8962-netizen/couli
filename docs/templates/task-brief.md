@@ -4,12 +4,16 @@
 
 | 阶段 | 派给 | 允许改的路径 | 自己能跑的验证（规划/11 §4.1 验证入口） | 固定尾句 |
 | --- | --- | --- | --- | --- |
-| 测试 | Codex，经 `tools/agent/codex-run.sh impl` | 台账 `test_paths` + 任务 `paths` 内只抛 `NotImplemented` 的骨架 | 只做类型检查、lint；不执行测试 | 测试阶段尾句 |
-| 实现 | Claude Opus 5.5 子代理 | 任务 `paths`；规则测试冻结 | 只经 `tools/ops/verify-container.sh` 跑 `verify:fast` | Opus 实现尾句 |
-| 换家实现 | Codex，经 `tools/agent/codex-run.sh impl`（只限 RV0 / RV1，规划/11 §2.5） | 任务 `paths`；规则测试冻结 | 只做类型检查、lint；不执行测试、不调用 Docker | 换家实现尾句 |
+| App UI 验收测试 | 独立 Claude 子代理 | 仅限任务书的 `test_paths` 与所需空骨架 | 只做类型检查、lint，编排验证先红 | 测试阶段尾句 |
+| App UI 实现 | GPT / Codex，经受控实现入口 | 任务书的 UI 文件及允许的单测，验收测试冻结 | 只做类型检查、lint，编排安排实测 | Codex 实现尾句 |
+| 其余任务默认测试 | Codex，经 `tools/agent/codex-run.sh impl` | 台账 `test_paths` + 任务 `paths` 内只抛 `NotImplemented` 的骨架 | 只做类型检查、lint；不执行测试 | 测试阶段尾句 |
+| 其余任务默认实现 | Claude Opus 5.5 子代理 | 任务 `paths`；规则测试冻结 | 只经 `tools/ops/verify-container.sh` 跑 `verify:fast` | Opus 实现尾句 |
+| 换家实现 | Codex，经 `tools/agent/codex-run.sh impl`（只限 RV0 / RV1，规划/11 §2.5） | 任务 `paths`；规则测试冻结 | 只做类型检查、lint；不执行测试、不调用 Docker | Codex 实现尾句 |
 | 评审 | 评审方（规划/11 §1.1），只读 | 无 | 不执行 | 按评审 schema 输出 |
 
 由 `pnpm ops:brief <任务编号>` 按阶段生成到 `couli-runs/<任务编号>/`，不入库。规则见 `规划/11` §2.3、§5.3。
+
+App UI 按规划/11 §1.1、§7.3 第 17 项登记。任务书写明设计版本、画板状态、共用组件、已实现部分、允许修改的路径和目标设备。先独立核对测试，GPT 实现交回后由全新的 Claude 只读会话先核对验收测试基线、文件哈希和可写路径，再对照代码、截图和交互证据评审。原生各端按各自的受控入口执行。接续在途任务时保留既有作者和测试证据。
 
 生成约束：
 
@@ -24,7 +28,7 @@
 
 # 任务 <编号>：<标题>
 
-- 仓库：<rebate-platform / ios / android / harmony>；分支：`task/<编号>`；第 <n> 次尝试
+- 仓库：<rebate-platform / ios / android / harmony>；分支：`task/<编号>`；第 \<n> 次尝试
 - 规格版本：`SPEC_REF=<提交号>`
 - 阶段：<测试 / 实现 / 评审>
 - 风险级：<RV0 / RV1 / RV2>；实现：<claude / codex>；规则测试作者：<另一家，默认 codex>
@@ -81,7 +85,7 @@
 
 实现阶段（Opus）：必须变绿的规则测试：<测试 ID 列表>。跑测试只用可信副本的 `tools/ops/verify-container.sh <任务编号>`（只跑 `verify:fast` 这一层，参数以代码仓库为准），不在宿主上直接跑测试；完整验证由编排者在隔离容器里跑。
 
-换家实现（Codex）：必须变绿的规则测试同上，但沙箱里只做类型检查与 lint，不执行测试；测试由编排者在隔离容器或 CI 里跑，失败输出附进下一轮的第 7 节。
+App UI 主实现或换家实现（Codex）必须变绿的规则测试同上，但沙箱里只做类型检查与 lint，不执行测试；测试由编排者在隔离容器或 CI 里跑，失败输出附进下一轮的第 7 节。
 
 测试阶段：本节改为「必须先红的测试」：<测试 ID 列表>。沙箱里只做类型检查与 lint，不执行测试；写好的测试全部列进 `outside_needed`，由编排者在隔离容器或 CI 里确认先红（有效的红按测试类型判，规划/11 §2.3 第 3 步）。
 
@@ -110,6 +114,6 @@
 
 固定尾句按阶段三选一（评审阶段另按评审 schema）：
 
-- 测试阶段（Codex）：Do not commit. Do not install dependencies. Do not modify any file under `ops/` or `docs/`. Do not write implementation code. Do not run tests. 只做类型检查与 lint；不要运行需要网络、Docker、数据库或监听端口的命令。
-- 换家实现（Codex）：Do not commit. Do not install dependencies. Do not modify any file under `ops/` or `docs/`. Do not modify existing rule tests. Do not run tests. 只做类型检查与 lint；不要运行需要网络、Docker、数据库或监听端口的命令。
+- 测试阶段（App UI 由 Claude 写，其余按任务书）：Do not commit. Do not install dependencies. Do not modify any file under `ops/` or `docs/`. Do not write implementation code. Do not run tests. 只做类型检查与 lint；不要运行需要网络、Docker、数据库或监听端口的命令。
+- Codex 实现（App UI 主实现或换家实现）：Do not commit. Do not install dependencies. Do not modify any file under `ops/` or `docs/`. Do not modify existing rule tests. Do not run tests. 只做类型检查与 lint；不要运行需要网络、Docker、数据库或监听端口的命令。
 - Opus 实现（Claude Opus 子代理）：Do not commit. Do not install dependencies. Do not modify any file under `ops/` or `docs/`. Do not modify existing rule tests. 跑测试只用 `tools/ops/verify-container.sh`，这是唯一允许调用 Docker 的命令；不要在宿主上直接跑测试、连数据库、跑迁移或类型生成，也不要自己起网络服务。

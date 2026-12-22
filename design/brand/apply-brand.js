@@ -26,6 +26,10 @@
     (document.documentElement.dataset.theme !== 'light' && darkQuery.matches);
 
   function applyAssets(root = document) {
+    const mode = darkActive() ? 'dark' : 'value';
+    root.querySelectorAll('[data-brand-value]').forEach(element => {
+      element.textContent = brand.semantics[element.dataset.brandValue][mode];
+    });
     root.querySelectorAll('[data-brand-asset]').forEach(element => {
       // data-brand-asset-dark names the inverse asset to show on dark grounds (e.g. the horizontal lockup).
       const role = darkActive() && element.dataset.brandAssetDark ? element.dataset.brandAssetDark : element.dataset.brandAsset;
@@ -72,9 +76,6 @@
         feedback.textContent = '当前环境不支持自动复制，请手动复制：' + value;
       }
     });
-  });
-  document.querySelectorAll('[data-brand-value]').forEach(element => {
-    element.textContent = brand.semantics[element.dataset.brandValue].value;
   });
 
   function luminance(hex) {

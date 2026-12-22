@@ -1,0 +1,33 @@
+{{- /* 表格渲染钩子，覆盖主题的同名文件，只管网页输出（打印与 RSS 仍用主题自己的）。
+
+       正文栏在 1440 宽的窗口里只有 770px（1280 宽时 612px）。列多的表放不下；列不算多但格子里写了大段文字的表，
+       每列只有七八个字宽，一行能有几屏高。对这两种表做两件事：
+
+       1. 带上主题的「展开表格」按钮，点开后在全屏的表格阅读器里看整张表。做法是补上作者本来可以自己写的 `{.expand}`。
+          补给：6 列及以上的表；4 列、5 列且有一格超过 120 个字的表。
+       2. 6 列及以上、格子里有长文字（超过 24 个字）的，再标上 `roomy` 和列数（`cols-6` … `cols-12`，更多的也记作 12）。
+          样式表据此判断：正文栏放不下这张表时，不把每一列都挤到最窄，而是让表保持能读的宽度、在表内横向滚动。
+          见 assets/css/project.css 第 9 条。
+
+       门槛是 2026-12-11 在本站当时的 1021 张表上量出来的（1280 宽）：「4 列、5 列且有一格超过 120 字」选中 199 张，
+       其中只有 2 张最高的一行不到 250px；加上 6 列及以上的 87 张，共 286 张带按钮。3 列及以下的表每列本来就宽，不补按钮。
+
+       `{.fields}` 的表不动（主题不允许它和 `.expand` 并用）；作者已经写了 `.expand` 的表只补第 2 件事。
+       字数按读的人看到的字算：先去掉标签，再把 `&lt;`、`&quot;` 这类实体还原成一个字。
+
+       依赖：主题 v1.8.0 的 content/table-render.html 只读下面这 7 项。升级主题后如果表格渲染出错，先删掉本文件。 */ -}}
+{{- $context := . -}}
+{{- $columns := len (index .THead 0 | default slice) -}}
+{{- $classes := split (strings.TrimSpace (printf "%v" (index .Attributes "class" | default ""))) " " -}}
+{{- if and (ge $columns 4) (not (in $classes "fields")) -}}
+  {{- $longest := 0 -}}
+  {{- range .TBody }}{{ range . }}{{ $longest = math.Max $longest (strings.RuneCount (plainify .Text | htmlUnescape)) }}{{ end }}{{ end -}}
+  {{- $add := slice -}}
+  {{- if and (or (ge $columns 6) (gt $longest 120)) (not (in $classes "expand")) }}{{ $add = $add | append "expand" }}{{ end -}}
+  {{- if and (ge $columns 6) (gt $longest 24) }}{{ $add = $add | append "roomy" (printf "cols-%d" (math.Min $columns 12 | int)) }}{{ end -}}
+  {{- if $add -}}
+    {{- $class := strings.TrimSpace (printf "%s %s" (delimit $classes " ") (delimit $add " ")) -}}
+    {{- $context = dict "Attributes" (merge .Attributes (dict "class" $class)) "THead" .THead "TBody" .TBody "Page" .Page "PageInner" .PageInner "Position" .Position "Ordinal" .Ordinal -}}
+  {{- end -}}
+{{- end -}}
+{{ partial "content/table-render.html" $context }}

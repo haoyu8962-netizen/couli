@@ -20,6 +20,7 @@ import argparse
 import csv
 from datetime import date, datetime, timedelta, timezone
 from fnmatch import fnmatchcase
+from functools import lru_cache
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -40,18 +41,24 @@ PLAN = ROOT / "规划"
 RULES = PLAN / "08_业务规则"
 CAPS = PLAN / "09_平台能力验证"
 TZ = timezone(timedelta(hours=8))
-YEAR = 2026
 W0_START = date(2026, 9, 29)
 FETCH_REF = "refs/kanban/main"
 REF_LABEL = {
     FETCH_REF: "远端 main（看板自己拉取）", "refs/remotes/origin/main": "origin/main（本机上次 fetch 到的）",
     "HEAD": "本地检出（没有远端 main 的引用，可能落后或含未合并的内容）",
 }
-LINES = ("CT", "B1", "B2", "B3", "F1", "APP", "HM", "QA", "DSX")
-TASK_ID = re.compile(r"(?<![A-Za-z0-9-])((?:CT|B1|B2|B3|F1|APP|HM|QA)-\d{2})(?![0-9])")
-LEDGER_ID = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA)-\d{2}|DSX-\d{2,3})([a-z]*)\Z")   # DSX: 05 §3.11 fix keys split in the ledger
+LINES = ("CT", "B1", "B2", "B3", "F1", "APP", "HM", "QA", "DS", "DSX")
+TASK_ID = re.compile(r"(?<![A-Za-z0-9-])((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2})(?![0-9])")
+LEDGER_ID = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}|DSX-\d{2,3})([a-z]*)\Z")   # DSX: 05 §3.11 fix keys split in the ledger
 STATUSES = ("done", "in_progress", "open", "blocked", "deferred", "void")
 STATUS_LABEL = {"done": "已完成", "in_progress": "进行中", "open": "待办", "blocked": "被阻塞", "deferred": "远期", "void": "作废"}
+
+
+def plan_date(month, day, year=None):
+    """A date the planning documents write as month-day. The plan starts at W0, so a month-day before
+    W0's belongs to the following year ("01-15" is in 2027). ValueError when there is no such day."""
+    month, day = int(month), int(day)
+    return date(int(year or W0_START.year + ((month, day) < (W0_START.month, W0_START.day))), month, day)
 
 
 # ---------------------------------------------------------------- markdown
@@ -66,8 +73,12 @@ class Docs:
     def use(self, repo, sha):
         """Read from the given commit from now on; sha None goes back to the working tree."""
         if sha and sha != self.commit:
-            self.files = repo.files(sha, rel(PLAN), rel(DOC_DESIGN))
+            files = repo.files(sha, rel(PLAN), rel(DOC_DESIGN))
+            if not files:
+                return False
+            self.files = files
         self.commit = sha
+        return True
 
     def text(self, path):
         return self.files[rel(path)] if self.commit else path.read_text(encoding="utf-8")
@@ -108,6 +119,7 @@ class Table:
         self.line = line
         self.rows = []                # (line number, cells)
         self.short = []               # line numbers of rows that had fewer cells than the header
+        self.ruled = False            # a delimiter row follows the header; without one this is no table
 
     @property
     def section(self):
@@ -122,6 +134,8 @@ class Table:
 
 
 TABLE_CACHE = {}
+# What starts a block of its own and so ends the table above it, even with a pipe in its text.
+OTHER_BLOCK = re.compile(r"(?: {4}|\t)|\s*(?:>|<|[-*+]\s|\d+[.)]\s)")
 
 
 def tables(path):
@@ -135,12 +149,18 @@ def tables(path):
     return TABLE_CACHE[path][1]
 
 
+def delimiter_row(line):
+    """"| --- | :-: |", also without the outer pipes."""
+    return "|" in line and not OTHER_BLOCK.match(line) and is_separator(split_row(line))
+
+
 def scan_tables(path, text):
     found = []
+    lines = text.split("\n")
     stack = []
     current = None
     fenced = False
-    for number, line in enumerate(text.split("\n"), 1):
+    for number, line in enumerate(lines, 1):
         stripped = line.strip()
         if stripped.startswith("```"):
             fenced = not fenced
@@ -155,13 +175,23 @@ def scan_tables(path, text):
             current = None
             continue
         if not stripped.startswith("|"):
-            current = None
-            continue
+            # GFM does not need the leading pipe: "B1-05 | 搜索 |" is still a row of the table above, and
+            # a header or a delimiter row may be written that way too.
+            below = lines[number] if number < len(lines) else ""
+            if current:
+                belongs = current.ruled or not current.rows and delimiter_row(line)
+            else:
+                belongs = delimiter_row(below) and len(split_row(below)) == len(split_row(line))
+            if not (belongs and re.search(r"(?<!\\)\|", stripped)) or OTHER_BLOCK.match(line):
+                current = None
+                continue
         cells = split_row(line)
         if current is None:
             current = Table(path, [text for _, text in stack], cells, number)
             found.append(current)
-        elif not is_separator(cells):
+        elif is_separator(cells):
+            current.ruled = current.ruled or not current.rows
+        else:
             if len(cells) < len(current.header):
                 current.short.append(number)
                 cells += [""] * (len(current.header) - len(cells))
@@ -169,12 +199,28 @@ def scan_tables(path, text):
     return found
 
 
+def current_tables():
+    """Path and tables of the files read so far that still exist: a long-running server outlives a renamed file."""
+    for path, (_, found) in sorted(TABLE_CACHE.items()):
+        if rel(path) in DOCS.files if DOCS.commit else path.is_file():
+            yield path, found
+
+
 def short_rows():
     """Rows with missing cells in the tables read so far; they were padded with blanks."""
-    for path, (_, found) in sorted(TABLE_CACHE.items()):
+    for path, found in current_tables():
         lines = [number for table in found for number in table.short]
         if lines:
             yield f"{rel(path)} 第 {'、'.join(map(str, lines[:6]))} 行的格数比表头少，缺的格按空白处理"
+
+
+def headless_rows():
+    """Rows cut off from their header in the tables read so far: neither the page nor the board shows them as a table."""
+    for path, found in current_tables():
+        lines = [table.line for table in found if not table.ruled]
+        if lines:
+            yield (f"{rel(path)} 第 {'、'.join(map(str, lines[:6]))} 行起的表格行上方没有表头和分隔行"
+                   "（多半是表中间多了空行），这些行没有读到")
 
 
 def plain(text):
@@ -232,13 +278,29 @@ def sibling(name):
     return main.parent / name
 
 
+def yaml_uncomment(text):
+    """Strip a separated comment, keeping hashes inside the ledger's quoted values."""
+    quote = None
+    escaped = False
+    for i, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif quote and char == quote:
+            quote = None
+        elif quote == '"' and char == "\\":
+            escaped = True
+        elif not quote:
+            if char == "#" and (not i or text[i-1].isspace()):
+                return text[:i].rstrip()
+            if char in "'\"" and (not i or text[i-1] in "[, "):
+                quote = char
+    return text.rstrip()
+
+
 def yaml_scalar(text):
     text = text.strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
         return text[1:-1]
-    comment = re.search(r"\s+#", text)
-    if comment:
-        text = text[: comment.start()].rstrip()
     if re.fullmatch(r"-?\d+", text):
         return int(text)
     return {"null": None, "~": None, "": None, "true": True, "false": False}.get(text, text)
@@ -258,6 +320,7 @@ def ledger_yaml(text):
     for line in text.split("\n"):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
+        line = yaml_uncomment(line)
         top = re.match(r"([A-Za-z_][\w-]*):(?:\s+(.*)|\s*)\Z", line)
         if top:
             key, value = top.group(1), (top.group(2) or "").strip()
@@ -270,11 +333,11 @@ def ledger_yaml(text):
             else:
                 data[key] = yaml_scalar(value)
             continue
-        item = re.match(r"\s+-\s+(.*)\Z", line)
+        item = re.match(r"\s*-(?:\s+(.*))?\Z", line)
         if item and key is not None:
             if not isinstance(data.get(key), list):
                 data[key] = []
-            data[key].append(yaml_scalar(item.group(1)))
+            data[key].append(yaml_scalar(item.group(1) or ""))
     return data
 
 
@@ -295,6 +358,8 @@ def cat_blobs(repo, ref, paths):
         if len(header) != 3 or header[1] != b"blob":
             continue
         size = int(header[2])
+        if offset + size >= len(out) or out[offset + size] != 10:
+            return {}
         blobs[path] = out[offset : offset + size].decode("utf-8", "replace")
         offset += size + 1
     return blobs
@@ -303,8 +368,13 @@ def cat_blobs(repo, ref, paths):
 class Repo:
     """A git repository, read at the freshest main this machine knows of."""
 
+    # A verified fetch can resolve a fork for other readers in this process. It is
+    # evidence only while both refs still name the same pair of commits.
+    fetched_refs = {}
+
     def __init__(self, path):
         self.path = Path(path)
+        self.ref_warning = None
         self.fetch_at = None
         self.fetch_error = None
 
@@ -312,28 +382,37 @@ class Repo:
     def available(self):
         return (self.path / ".git").exists()
 
-    def ref(self):
-        """(name, sha, commit time) of main: the newer of the private fetch ref and origin/main.
+    def commit(self, ref):
+        parts = (git_text(self.path, "log", "-1", "--format=%H %ct", ref, "--") or "").split()
+        if len(parts) == 2 and parts[1].isdigit():
+            return ref, parts[0], int(parts[1])
+        return None
 
-        The checkout is only the last resort, for a repository without a remote; a checked-out
-        branch can carry work that is not merged.
-        """
-        best = None
-        for name in (FETCH_REF, "refs/remotes/origin/main", "HEAD"):
-            if name == "HEAD" and best:
-                break
-            line = git_text(self.path, "log", "-1", "--format=%H %ct", name, "--")
-            if not line:
-                continue
-            sha, stamp = line.split()
-            if best is None or int(stamp) > best[2]:
-                best = (name, sha, int(stamp))
-        return best
+    def main_refs(self):
+        return self.commit(FETCH_REF), self.commit("refs/remotes/origin/main")
+
+    def ref(self):
+        """A descendant wins regardless of committer clocks. Never guess between forks."""
+        self.ref_warning = None
+        private, origin = self.main_refs()
+        if private and origin and private[1] != origin[1]:
+            base = git_text(self.path, "merge-base", private[1], origin[1])
+            if base == private[1]:
+                return origin
+            if base == origin[1] or self.fetched_refs.get(self.path.resolve()) == (private, origin):
+                return private
+            self.ref_warning = "两份主干引用分叉或无法比较，未能确认远端版本"
+            return self.commit("HEAD")
+        return private or origin or self.commit("HEAD")
 
     def files(self, ref, *roots):
         """Text of every file under the given paths at one commit."""
-        listing = git(self.path, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots) or b""
-        return cat_blobs(self.path, ref, [name for name in listing.decode("utf-8", "replace").split("\0") if name])
+        listing = git(self.path, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots)
+        if listing is None:
+            return None
+        names = [name for name in listing.decode("utf-8", "replace").split("\0") if name]
+        blobs = cat_blobs(self.path, ref, names) if names else {}
+        return blobs if len(blobs) == len(names) else None
 
     def fetch(self):
         """Refresh the private ref only.
@@ -347,7 +426,9 @@ class Repo:
         )
         if out is not None:
             self.fetch_at, self.fetch_error = datetime.now(TZ), None
+            self.fetched_refs[self.path.resolve()] = self.main_refs()
         else:
+            self.fetched_refs.pop(self.path.resolve(), None)
             since = f"，用的是 {self.fetch_at:%H:%M} 拉到的提交" if self.fetch_at else "，用的是本机已有的提交"
             self.fetch_error = "远端 main 拉取失败（网络或凭据）" + since
         return out is not None
@@ -359,18 +440,26 @@ class Repo:
 
     def ledger(self, ref):
         entries = []
-        for path, text in sorted(self.files(ref, "ops/tasks").items()):
+        files = self.files(ref, "ops/tasks")
+        if files is None:
+            return None
+        for path, text in sorted(files.items()):
             if not path.endswith((".yaml", ".yml")):
                 continue
-            data = ledger_yaml(text)
+            try:
+                data = ledger_yaml(text)
+            except (ValueError, TypeError):
+                data = {"deps": None}
             ident = str(data.get("id") or Path(path).stem)
+            deps = data.get("deps", [])
+            valid = isinstance(deps, list) and all(isinstance(d, str) and d.strip() for d in deps)
             entries.append({
                 "id": ident,
                 "title": str(data.get("title") or ""),
                 "type": data.get("type"),
                 "status": str(data.get("status") or "todo"),
                 "pr": data.get("pr") if isinstance(data.get("pr"), int) else None,
-                "deps": [str(dep) for dep in data.get("deps") or []],
+                "deps": deps if valid else [], "deps_valid": valid,
                 "impl": data.get("impl"),
                 "tester": data.get("tester"),
                 "archived": "/archive/" in path,
@@ -386,13 +475,13 @@ DOC_OVERVIEW = PLAN / "00_总览与决策.md"
 WEEK = re.compile(r"W(\d+)(?:\s*[–—-]\s*W(\d+))?")
 LINE_NAMES = {
     "CT": "接口与公共规格", "B1": "交易后端", "B2": "资金后端", "B3": "Agent 后端",
-    "F1": "H5 + 后台", "APP": "iOS / Android", "HM": "鸿蒙", "QA": "质量", "DSX": "设计标准整改",
+    "F1": "H5 + 后台", "APP": "iOS / Android", "HM": "鸿蒙", "QA": "质量", "DS": "三端设计系统", "DSX": "设计标准整改",
 }
 FIX_SECTION = "设计标准整改"          # 05 §3.11 heading; its tables are read as the DSX line
 FIX_ID = re.compile(r"[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+")
 FIX_ID_IN_TEXT = re.compile(r"(?<![A-Za-z0-9-])[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9-])")
 # A §3.11 row's 周 cell (待排 / 进行中 / 已完成 / 等负责人) mapped onto the task states the ledger would give.
-DOC_TASK_STATE = {"done": "merged", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
+DOC_TASK_STATE = {"done": "documented", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
 
 
 def strip_parens(text):
@@ -427,14 +516,13 @@ def first_clause(text):
 def expand_task_ids(text):
     """Task ids in running text, with 'B1-02…10' style ranges expanded."""
     ids = []
-    for line, first, last in re.findall(r"((?:CT|B1|B2|B3|F1|APP|HM|QA))-(\d{2})(?:\s*[…~～]\s*(?:\1-)?(\d{2}))?(?!\d)", text):
+    for line, first, last in re.findall(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS))-(\d{2})(?:\s*[…~～]\s*(?:\1-)?(\d{2}))?(?!\d)", text):
         for number in range(int(first), int(last or first) + 1):
             ids.append(f"{line}-{number:02d}")
     return list(dict.fromkeys(ids))
 
 
 def parse_weeks(warn):
-    year = YEAR
     weeks = []
     for table in tables(DOC_TASKS):
         if table.header[:2] != ["周", "日期"]:
@@ -446,7 +534,7 @@ def parse_weeks(warn):
                 continue
             m1, d1, m2, d2 = map(int, span.groups())
             try:
-                start, end = date(year, m1, d1), date(year, m2, d2)
+                start, end = plan_date(m1, d1), plan_date(m2, d2)
             except ValueError:
                 warn(f"05 周计划 {cells[0]}（第 {line} 行）的日期不存在：{cells[1]}")
                 continue
@@ -469,7 +557,7 @@ def parse_stages(warn):
             ident = re.match(r"S\d", label)
             if not ident:
                 continue
-            members = re.sub(r"取代\s*(?:CT|B1|B2|B3|F1|APP|HM|QA)-\d{2}|排在[^（）()]*之后", "", cells[2])
+            members = re.sub(r"取代\s*(?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}|排在[^（）()]*之后", "", cells[2])
             stages.append({
                 "id": ident.group(0), "name": label[len(ident.group(0)):].strip(), "result": cells[1],
                 "tasks_raw": cells[2], "exit": cells[3], "weeks": plain(cells[4]),
@@ -500,8 +588,12 @@ def parse_tasks(warn):
                     continue
                 ident, family = label, "DSX"
             else:
-                match = re.fullmatch(r"(CT|B1|B2|B3|F1|APP|HM|QA)-\d{2}", label)
+                match = re.fullmatch(r"(CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}", label)
                 if not match:
+                    # Lettered splits are already represented by their numbered parent.
+                    child = LEDGER_ID.fullmatch(label)
+                    if not child or not child.group(2) or not any(t["id"] == child.group(1) for t in tasks):
+                        warn(f"{rel(DOC_TASKS)}:{line} 任务「{label}」没有可归属的任务线或父项")
                     continue
                 ident, family = match.group(0), match.group(1)
             if len(cells) > len(table.header):
@@ -536,10 +628,11 @@ def parse_tasks(warn):
             if when.startswith("常设"):
                 # 05 CT-12: a standing practice with no deliverable. Nothing to split into the ledger,
                 # so it counts as settled instead of staying a to-do forever.
-                task["doc_state"] = "merged"
+                task["doc_state"] = "standing"
             if fix:
                 phase = re.search(r"整改\s*(P\d)", when)
                 task["when_short"] = f"整改 {phase.group(1)}" if phase else task["when_short"]
+            if fix or family == "DS":
                 task["doc_state"] = DOC_TASK_STATE.get(classify(when), "planned")
             tasks.append(task)
     known = {task["id"] for task in tasks}
@@ -572,7 +665,7 @@ def parse_milestones(weeks, today, warn):
             week = re.search(r"W(\d+)", when)
             if explicit:
                 try:
-                    day = date(int(explicit.group(1) or YEAR), int(explicit.group(2)), int(explicit.group(3)))
+                    day = plan_date(explicit.group(2), explicit.group(3), explicit.group(1))
                 except ValueError:
                     warn(f"00 里程碑 {ident.group(0)}（第 {line} 行）的日期不存在：{when}")
             if day:
@@ -601,8 +694,11 @@ LEDGER_STATE_LABEL = {"done": "已合并", "in_progress": "在途", "todo": "待
 def join_ledger(tasks, entries, inflight, merged, warn):
     """Attach ledger entries to the 05 task they were split from and derive each task's state."""
     by_parent = {}
+    parents = {task["id"]: task for task in tasks}
     orphans = []
     for entry in entries:
+        if not entry.get("deps_valid", True):
+            warn(f"{entry['path']} 依赖格式不正确，deps 应是任务编号列表，暂停推荐开工")
         match = LEDGER_ID.match(entry["id"])
         parent = match.group(1) if match else None
         running = inflight.get(entry["id"])
@@ -614,7 +710,10 @@ def join_ledger(tasks, entries, inflight, merged, warn):
                 "state_label": "已合并（台账还没改成 done）" if stale else LEDGER_STATE_LABEL[state]}
         if stale:
             item["pr"] = merged[entry["id"]]
-        if parent and any(task["id"] == parent for task in tasks):
+        if parent in parents:
+            if parents[parent]["plan_state"] == "void" and state in ("todo", "in_progress"):
+                warn(f"{parent} 已作废，子任务 {entry['id']} 仍在活动，核实台账前暂停推荐开工")
+                item["parent_void"] = True
             by_parent.setdefault(parent, []).append(item)
         else:
             orphans.append(item)
@@ -627,7 +726,7 @@ def join_ledger(tasks, entries, inflight, merged, warn):
         elif not subs:
             task["state"] = task.get("doc_state", "planned")
             if task["state"] == "in_progress":
-                task["note"] = f"台账里还没有拆分，状态取自 05 §3.11 的「周」列：{task['when']}"
+                task["note"] = f"台账里还没有拆分，状态取自 05 任务表的「周」列：{task['when']}"
         elif all(item["state"] == "done" for item in subs):
             # The ledger does not say whether a task is fully split. Tables created ahead of the
             # module they belong to are the one case it does show: the work itself has not begun.
@@ -663,24 +762,44 @@ STEP_LABEL = {
 LEASE = timedelta(minutes=20)       # tools/ops/lock.ts in the code repository
 
 
-def read_json(path):
-    """A JSON object from a file; anything else, or an unreadable file, reads as empty."""
+def read_json(path, *, required=False):
+    """Fingerprinting tolerates unreadable files. Scheduling needs a reliable state."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
+        if required:
+            raise ValueError(f"{path.name} 读取失败，认领情况待核实") from None
         return {}
+    if required and not isinstance(data, dict):
+        raise ValueError(f"{path.name} 内容无效，认领情况待核实")
     return data if isinstance(data, dict) else {}
 
 
-def expired(stamp, now, grace=timedelta(0)):
-    """Whether an ISO timestamp plus a grace period lies in the past; unreadable ones do not count."""
+def expiry_time(stamp, grace=timedelta(0)):
+    """UTC timestamps without an offset are used in older run directories."""
     try:
         moment = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
         if moment.tzinfo is None:
             moment = moment.replace(tzinfo=timezone.utc)
-        return moment + grace < now
+        return moment + grace
     except (ValueError, TypeError, OverflowError):
-        return False
+        return None
+
+
+def expired(stamp, now, grace=timedelta(0)):
+    end = expiry_time(stamp, grace)
+    return end is not None and end < now
+
+
+@lru_cache(maxsize=4096)
+def lease_deadline(path, mtime_ns, size):
+    """File metadata is part of the key. Polls re-use parsed deadlines for unchanged files."""
+    data = read_json(path)
+    if path.name == "holder.json" and path.parent.parent.name == "claims":
+        return expiry_time(data.get("heartbeat_at"), LEASE)
+    if data.get("state", "ready") != "ready":
+        return expiry_time(data.get("lease_until"))
+    return None
 
 
 def inflight_files(runs):
@@ -700,11 +819,15 @@ def read_inflight(runs):
     now = datetime.now(timezone.utc)
     if not runs.is_dir():
         return running
-    for path in (runs / "state").glob("*.json"):
-        data = read_json(path)
+    states = runs / "state"
+    for path in states.iterdir() if states.is_dir() else []:
+        if path.suffix != ".json":
+            continue
+        data = read_json(path, required=True)
         state = str(data.get("state") or "ready")
         if state != "ready":
             running[path.stem] = {"step": STEP_LABEL.get(state, state), "session": data.get("owner_session"),
+                                  "lease_until": data.get("lease_until"),
                                   "expired": expired(data.get("lease_until"), now)}
     claims = runs / "claims"
     for claim in sorted(claims.iterdir()) if claims.is_dir() else []:
@@ -712,24 +835,98 @@ def read_inflight(runs):
             continue
         holder = read_json(claim / "holder.json")
         entry = running.setdefault(claim.name, {"step": "已认领", "session": None, "expired": False})
-        entry["session"] = holder.get("session") or entry["session"]
-        entry["expired"] = entry["expired"] or expired(holder.get("heartbeat_at"), now, LEASE)
+        session = holder.get("session")
+        other = session and entry["session"] and session != entry["session"]
+        beat = holder.get("heartbeat_at")
+        if other:
+            # Transfer ownership only if the new claim demonstrably follows the old
+            # lease. Never tell someone to take over an unresolved handoff.
+            prior = expiry_time(entry.get("lease_until"))
+            acquired = expiry_time(holder.get("acquired_at"))
+            heartbeat = expiry_time(beat)
+            if not (prior and acquired and heartbeat and prior <= acquired <= heartbeat <= now):
+                running[claim.name] = {"step": "会话交接待核实", "session": None, "expired": False}
+                continue
+            entry["step"] = "已认领（会话交接，步骤待核实）"
+            entry["expired"] = expired(beat, now, LEASE)
+            entry.pop("lease_until", None)
+        elif expiry_time(beat) is not None:
+            entry["expired"] = expired(beat, now, LEASE)
+        entry.update(session=session or entry["session"], acquired_at=holder.get("acquired_at"), heartbeat_at=beat)
     for entry in running.values():
         if entry["expired"]:
             entry["step"] += "（认领已过期，其他会话可接手）"
     return running
 
 
+TASK_TITLE = re.compile(r"((?:CT|B1|B2|B3|F1|APP|HM|QA|DS)-\d{2}[a-z]*|DSX-\d{2,3}[a-z]*)[：:\s]")
+PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*\Z")
+CONVENTIONAL = re.compile(r"^[a-z]+(?:\([^)]*\))?[:：]\s*")        # "feat(agent): ", "fix: "
+LEDGER_UPKEEP = re.compile(r"(?:chore\(ops\)|ops\(tasks\))")       # ledger bookkeeping, not work on a task
+
+
+def commit_task(title: str) -> str:
+    """The ledger task a commit title names up front: 'B2-19c：…' or 'feat(agent): B3-03t …'; '' for bookkeeping."""
+    if LEDGER_UPKEEP.match(title):
+        return ""
+    match = TASK_TITLE.match(CONVENTIONAL.sub("", title, count=1))
+    return match.group(1) if match else ""
+
+
 def merged_titles(code, ref):
-    """Task ids named at the start of a commit title on main: merged, whatever the ledger says."""
-    log = git_text(code.path, "log", "--format=%s", ref, "--") or ""
+    """Reconcile delayed ledger updates using the same convention as the recent-merge list."""
+    log = git_text(code.path, "log", "--format=%s", ref, "--")
+    if log is None:
+        return None
     merged = {}
-    for title in log.split("\n"):
-        match = re.match(r"((?:CT|B1|B2|B3|F1|APP|HM|QA)-\d{2}[a-z]*)[：:\s]", title)
-        if match:
-            number = re.search(r"\(#(\d+)\)\s*\Z", title)
-            merged.setdefault(match.group(1), int(number.group(1)) if number else None)
+    for title in log.splitlines():
+        ident = commit_task(title)
+        if ident:
+            number = PR_SUFFIX.search(title)
+            merged.setdefault(ident, int(number.group(1)) if number else None)
     return merged
+
+
+def evidence_value(text):
+    return (text.upper() not in ("", "无", "待补", "N/A", "TBD")
+            and not re.fullmatch(r"[-－—–−\s]+", text))
+
+
+def has_defect_reference(note):
+    # §5.2 shares this column with explanations containing CAP, BR and AC identifiers.
+    if re.search(r"(?:/issues/|\b(?:BUG|DEFECT)-|缺陷单[号：:\s]*)[1-9]\d*(?![\w-])", note, re.ASCII | re.I):
+        return True
+    return bool(re.search(r"#[1-9]\d*(?![\w-])", re.sub(r"\bPR\s*#\d+", "", note, flags=re.ASCII | re.I),
+                          re.ASCII))
+
+
+def acceptance_records(records):
+    """规划/10 §5.2: check completion of the record, not the contents of evidence files."""
+    counts = {"exists": records is not None, "rows": 0, "passed": 0, "incomplete": 0}
+    if not records:
+        return counts
+    reader = csv.DictReader(io.StringIO(records.lstrip("\ufeff")))
+    note = next((col for col in reader.fieldnames or [] if col.startswith("备注")), "备注")
+    for row in reader:
+        counts["rows"] += 1
+        value = lambda key: (row.get(key) or "").strip()
+        result = value("结果")
+        if result not in ("pass", "waived"):
+            continue
+        required = ["验收人", "验收日期", "证据路径"]
+        if result == "waived":
+            required.append("豁免人")
+        complete = all(evidence_value(value(key)) for key in required)
+        try:
+            date.fromisoformat(value("验收日期"))
+        except ValueError:
+            complete = False
+        if result == "waived":
+            complete = (complete
+                        and not any(value(k).lower().startswith("ci:") for k in ("验收人", "豁免人"))
+                        and has_defect_reference(value(note)))
+        counts["passed" if complete else "incomplete"] += 1
+    return counts
 
 
 def code_metrics(code, ref, planning):
@@ -748,24 +945,18 @@ def code_metrics(code, ref, planning):
                 planned += 1
         metrics["operations"] = {"total": total, "planned": planned}
     records = git_text(code.path, "show", f"{ref}:evidence/acceptance/records.csv")
-    rows = list(csv.reader(io.StringIO(records))) if records else []
-    result_at = rows[0].index("结果") if rows and "结果" in rows[0] else None
-    metrics["acceptance"] = {
-        "exists": records is not None,
-        "rows": max(len(rows) - 1, 0),
-        "passed": sum(1 for row in rows[1:] if result_at is not None and len(row) > result_at
-                      and row[result_at].strip() in ("pass", "waived")),
-    }
+    metrics["acceptance"] = acceptance_records(records)
     spec_ref = git_text(code.path, "show", f"{ref}:SPEC_REF")
     if spec_ref and re.fullmatch(r"[0-9a-f]{40}", spec_ref):
-        behind = git_text(ROOT, "rev-list", "--count", f"{spec_ref}..{planning}")
-        metrics["spec_ref"] = {"sha": spec_ref[:7], "behind": int(behind) if behind and behind.isdigit() else None}
+        counts = (git_text(ROOT, "rev-list", "--left-right", "--count", f"{spec_ref}...{planning}") or "").split()
+        ahead, behind = (int(counts[0]), int(counts[1])) if len(counts) == 2 and all(n.isdigit() for n in counts) else (None, None)
+        metrics["spec_ref"] = {"sha": spec_ref[:7], "ahead": ahead, "behind": behind}
     return metrics
 
 
 # ---------------------------------------------------------------- 状态归类
 
-DONE_WORD = (r"已定|已确认|已完成|已交付|已处理|已结案|已落实|已改|已补|已覆盖|已按默认处理|当前基线|负责人选定|负责人自行处理"
+DONE_WORD = (r"已定|已决定|已确认|已完成|已交付|已处理|已结案|已落实|已改|已补|已覆盖|已按默认处理|当前基线|负责人选定|负责人自行处理"
              r"|已开通|已获批|已备案|已到位|已提供|已答复|已同意|已签约|已取得|已收到|已拿到")
 VOID_WORD = r"已取消|取消|不再适用|不再处理|风险登记|转入|作废|废弃|不采纳|无需|不需要"
 OPEN_WORD = r"待(?!遇)|未处理|未回答|未定|未开始|未落实"
@@ -832,7 +1023,7 @@ def due_date(text, weeks):
     week = re.search(r"W(\d+)", text)
     if explicit and (not week or explicit.start() < week.start()):
         try:
-            return date(int(explicit.group(1) or YEAR), int(explicit.group(2)), int(explicit.group(3)))
+            return plan_date(explicit.group(2), explicit.group(3), explicit.group(1))
         except ValueError:
             pass
     if week:
@@ -855,12 +1046,14 @@ class Items:
     def add(self, ident, kind, group, title, status_raw, path, line, *, status=None, due="", owner="",
             fields=(), tracked=True, quoted=None):
         """quoted: whether status_raw is the document's own wording (default: when it was classified here)."""
+        unclassified = False
         if quoted is None:
             quoted = tracked and status is None
         if status is None:
             status = classify(status_raw) if tracked else "open"
             if status is None:
                 self.unclassified.append(f"{rel(path)}:{line} {ident}「{clip(status_raw, 40)}」")
+                unclassified = True
                 status = "open"
         self.seen[ident] = self.seen.get(ident, 0) + 1
         if self.seen[ident] > 1:
@@ -870,7 +1063,7 @@ class Items:
         self.items.append({
             "id": ident, "kind": kind, "group": group, "title": title,
             "status": status, "status_raw": status_raw if tracked else "未登记（这张表没有状态列）",
-            "status_quoted": quoted,
+            "status_quoted": quoted, "status_unclassified": unclassified,
             "tracked": tracked, "due": plain(due), "due_short": clip(strip_parens(plain(due)) or plain(due), 16),
             "due_date": day.isoformat() if day else None,
             "overdue": bool(tracked and day and day < self.today and not on_hold
@@ -978,11 +1171,27 @@ def parse_pending(items, warn):
             item = items.add(ident, kind, f"06 {section}", title, status, DOC_PENDING, line, due=due,
                              owner=next(filter(None, role.groups())) if role else default_owner, tracked=tracked,
                              fields=row_fields(table, cells, {0, 1, status_at, due_at}))
+            if re.search(r"不交(?:给)?\s*Jev", text, re.I):
+                item["manual_reason"] = text
             if not tracked and kind == "legal":
                 item["status_raw"] = "未登记（06 写明负责人称法务文本已基本完成，只是没有逐项标记）"
     missing = [rule[0] for rule in PENDING_SECTIONS if rule[0] not in found]
     if missing:
         warn("06 里没有读到这些小节的表：" + "、".join(text.replace("\\", "").strip() for text in missing))
+
+
+def mark_duplicate(item, listed):
+    """Only an explicit identity marks a duplicate. A BR citation may be a dependency."""
+    if not item["group"].startswith("06 "):
+        return
+    for name, value in item["fields"]:
+        text = plain(value)
+        if name == "同题":
+            text = "同题：" + text
+        match = re.fullmatch(r"同题\s*[:：]\s*(BR-[A-Z]+-\d+)", text)
+        if match and match.group(1) in listed:
+            item["same_as"] = match.group(1)
+            return
 
 
 RULE_STATUS = (("已确认", "done"), ("默认假设", "in_progress"), ("待决策", "open"), ("待验证", "blocked"), ("废弃", "void"))
@@ -1002,7 +1211,7 @@ def parse_rules(items, warn):
 
     decisions = RULES / "14_待决策汇总.md"
     conflicts = []
-    read = dict.fromkeys(("14.1", "14.3", "14.5", "15.1"), 0)
+    read = dict.fromkeys(("14.1", "14.3", "14.5", "14.8", "14.9", "15.1"), 0)
     for table in tables(decisions):
         section = table.section
         if section.startswith("14.1") and table.header[0] == "编号":
@@ -1026,9 +1235,30 @@ def parse_rules(items, warn):
             owner_at, due_at = table.column("决策人"), table.column("最晚")
             for line, cells in table.rows:
                 read["14.5"] += 1
+                due = plain(cells[due_at]) if due_at is not None else ""
+                void = due.startswith(("作废", "已作废"))
                 items.add(f"规则缺口 {plain(cells[0])}", "decision", "08 §14.5 规则缺口的默认处理", cells[2],
-                          "已按默认处理，待确认", decisions, line, status="in_progress", due=cells[due_at] if due_at else "",
+                          due if void else "已按默认处理，待确认", decisions, line,
+                          status="void" if void else "in_progress", quoted=void, due="" if void else due,
                           owner=plain(cells[owner_at]) if owner_at else "", fields=row_fields(table, cells, {0, 2, owner_at, due_at}))
+        elif table.header[0] == "题" and re.match(r"14\.[89](?:\s|$)", section):
+            key = section.split()[0]
+            question, default = table.column("问题"), table.column("默认")
+            owner_at, due_at = exact(table, "决策人"), exact(table, "最晚")
+            if None in (question, default, owner_at, due_at):
+                continue
+            for line, cells in table.rows:
+                ident, owner, due = plain(cells[0]), plain(cells[owner_at]), plain(cells[due_at])
+                if not ident or not cells[question]:
+                    continue
+                read[key] += 1
+                # 09's verification plan has no result column. A scheduled task is not a measurement.
+                closed = re.search(r"[（(]已(?:关闭|确认|决定)[）)]", ident) or due.startswith(("已确认", "已决定"))
+                waiting = not closed and re.search(r"(?:实测|有样本)后|V-\d+.*(?:结论|样本)后", owner + due)
+                items.add(ident, "validation" if waiting else "decision", "08 §" + section, cells[question],
+                          "已确认" if closed else "待实测后决定" if waiting else "待决策", decisions, line,
+                          status="done" if closed else "blocked" if waiting else "open", due=due, owner=owner,
+                          fields=row_fields(table, cells, {0, question, owner_at, due_at}))
     pending = RULES / "15_待验证汇总.md"
     for table in tables(pending):
         if table.section.startswith("15.1") and table.header[0] == "编号":
@@ -1111,7 +1341,7 @@ def parse_caps(warn):
     return caps, vtasks, conflicts, names
 
 
-def parse_acceptance(warn):
+def parse_acceptance(warn, void_gaps=()):
     """规划/10：验收用例条数（写好的），以及 §6.1 规则缺口的处理状态。"""
     cases = {}
     gaps = []
@@ -1122,15 +1352,16 @@ def parse_acceptance(warn):
                 ident = re.match(r"AC-(S\d)-\d+", plain(cells[0]))
                 if not ident:
                     continue
-                stage = cases.setdefault(ident.group(1), {"total": 0, "must": 0, "void": 0})
+                stage = cases.setdefault(ident.group(1), {"total": 0, "cap_dash": 0, "void": 0})
                 if re.match(r"[（(]作废|已作废|作废(?:[（(：:；;。]|\s*$)", plain(cells[1])):
                     stage["void"] += 1
                     continue
                 stage["total"] += 1
-                stage["must"] += cap_at is not None and plain(cells[cap_at]).startswith("—")
+                stage["cap_dash"] += cap_at is not None and plain(cells[cap_at]).startswith("—")
         elif "处理状态" in table.header and table.header[0] == "编号":
             at = table.header.index("处理状态")
-            gaps = [verdict(cells[at]) or "open" for _, cells in table.rows]
+            gaps = ["void" if plain(cells[0]) in void_gaps else verdict(cells[at]) or "open"
+                    for _, cells in table.rows]
     if not cases:
         warn("10 的验收用例表没有读到（表头应以「编号 | 目标 | Given」开头）")
     if not gaps:
@@ -1140,26 +1371,36 @@ def parse_acceptance(warn):
 
 def parse_decisions(items, warn):
     """规划/00 §3：已定的决策，与仍按默认、等确认的决策。"""
-    settled = 0
-    pending = 0
+    settled = confirmed_count = pending = sequence = 0
+    defaults_found = False
     for table in tables(DOC_OVERVIEW):
         if table.section.startswith("3.1") and table.header[:2] == ["#", "决策"]:
             settled = len(table.rows)
-        elif table.section.startswith("3.2"):
+        elif re.match(r"3\.2(?:\s|$)", table.section):
+            defaults_found = True
             due_at = exact(table, "截止")
-            if table.header[0] != "#":
-                warn(f"00 §3.2 的表头变了（第 {table.line} 行，首列应为「#」），默认决策没有读到")
+            if table.header[:2] != ["#", "事项"] or due_at is None or "默认" not in table.header:
+                warn(f"00 §3.2 表头变了（第 {table.line} 行），需要编号、事项、默认和截止")
                 continue
+            if not table.rows:
+                warn(f"00 §3.2 默认决策是空表（第 {table.line} 行）")
             for line, cells in table.rows:
-                pending += 1
+                if not plain(cells[1]):
+                    warn(f"00 §3.2 第 {line} 行没有事项")
+                    continue
+                sequence += 1
                 first = plain(cells[0])
-                ident = first if re.fullmatch(r"D\d+", first) else f"00 §3.2 #{pending}"
+                ident = first if re.fullmatch(r"D\d+", first) else f"00 §3.2 #{sequence}"
                 due = cells[due_at] if due_at is not None else ""
                 confirmed = re.search(r"已确认", plain(due))      # the deadline cell records a later confirmation
-                items.add(ident, "decision", "00 §3.2 默认决策，待确认或推翻", cells[1],
+                confirmed_count += bool(confirmed)
+                pending += not confirmed
+                items.add(ident, "decision", "00 §3.2 默认决策", cells[1],
                           plain(due) if confirmed else "按默认执行，待负责人确认或推翻", DOC_OVERVIEW, line,
                           status="done" if confirmed else "open", quoted=bool(confirmed), due="" if confirmed else due,
                           owner="负责人", fields=row_fields(table, cells, {0, 1, due_at}))
+    if not defaults_found:
+        warn("00 §3.2 缺少默认决策表")
     if not settled:
         warn("00 §3.1 已定决策表没有读到（表头应为「# | 决策 | 影响」）")
     scope = {}
@@ -1170,7 +1411,7 @@ def parse_decisions(items, warn):
                 unsettled = "待定" in stage or "待确认" in plain(cells[0])
                 key = "open" if unsettled else "deferred" if re.match(r"P[12]|后续接入", stage) else "done"
                 scope[key] = scope.get(key, 0) + 1
-    return settled, pending, scope
+    return settled + confirmed_count, pending, scope
 
 
 def parse_design(items, warn):
@@ -1287,7 +1528,7 @@ def build(board, version, plan_ref):
         if repo.fetch_error:
             warn(f"{name}{repo.fetch_error}，数据可能落后")
     if plan_ref and plan_ref[0] == "HEAD":
-        warn("规划仓库没有远端 main 的引用，读的是本地检出的提交，可能落后或含未合并的内容")
+        warn("规划仓库" + (board.plan.ref_warning or "没有远端 main 的引用") + "，读的是本地检出的提交，可能落后或含未合并的内容")
     weeks = read("05 周计划", [], parse_weeks, warn)
     stages = read("05 阶段表", [], parse_stages, warn)
     tasks = read("05 任务表", [], parse_tasks, warn)
@@ -1301,31 +1542,57 @@ def build(board, version, plan_ref):
     week_now = current["number"] if current else last["number"] + 1 if last and today.isoformat() > last["end"] else None
 
     code = board.code
-    ledger = {"available": code.available, "repo": str(code.path), "entries": []}
+    ledger = {"repo_available": code.available, "available": False, "history_available": False,
+              "repo": str(code.path), "entries": []}
     metrics = {}
     merged = {}
-    if code.available:
-        found = code.ref()
-        if found:
-            name, sha, stamp = found
-            ledger.update(ref=REF_LABEL.get(name, name), sha=sha[:7], web_url=code.web_url(),
-                          committed_at=moment(stamp), fetched_at=clock(code.fetch_at), note=code.fetch_error)
-            ledger["entries"] = code.ledger(sha)
-            metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
-            if name == "HEAD":
-                warn("代码仓库没有远端 main 的引用，台账读的是本地检出，可能落后或含未合并的内容")
-            else:
-                merged = merged_titles(code, sha)
-            if not ledger["entries"]:
-                warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
+    found = code.ref() if code.available else None
+    if found:
+        name, sha, stamp = found
+        ledger.update(ref=REF_LABEL.get(name, name), sha=sha[:7], commit=sha, web_url=code.web_url(),
+                      committed_at=moment(stamp), fetched_at=clock(code.fetch_at), note=code.fetch_error)
+        entries = code.ledger(sha)
+        if name == "HEAD":
+            ledger.update(local_only=True, local_count=len(entries) if entries is not None else "未知")
+            warn("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
         else:
-            ledger["available"] = False
-    inflight = read("运行目录", {}, read_inflight, board.runs)
-    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], inflight, merged, warn)
+            metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
+            titles = merged_titles(code, sha)
+            ledger["history_available"] = titles is not None
+            merged = titles or {}
+            if titles is None:
+                warn("代码仓库主干合并记录读取失败，无法核对台账中尚未更新的状态")
+                ledger["retry"] = True
+            if entries is None:
+                warn(f"代码仓库 {ledger['ref']} 上的 ops/tasks 台账读取失败，开发状态未知")
+                ledger["retry"] = True
+            else:
+                ledger.update(available=True, entries=entries)
+                if not entries:
+                    warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
+    inflight = read("运行目录", None, read_inflight, board.runs) if board.runs.is_dir() else None
+    # Run files are fingerprinted. Cache a malformed file as unknown until it changes.
+    # Git reads need an explicit retry because recovery need not move the commit.
+    board.inflight = inflight or {}
+    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], board.inflight, merged, warn)
     for task in tasks:
         task["stages"] = stage_of.get(task["id"], [])
-        task["behind"] = bool(week_now is not None and task["week_last"] is not None and task["week_last"] < week_now
-                              and task["state"] in ("planned", "todo", "in_progress"))
+        active = [row for row in task["ledger"] if row["state"] != "void"]
+        task["split_count"] = len(active) if ledger["available"] else None
+        task["merged_count"] = sum(row["state"] == "done" for row in active) if ledger["available"] else None
+        if not ledger["available"] and task["state"] == "planned":
+            task["state"] = "unscheduled" if task.get("doc_state") == "planned" else "unknown"
+        if not ledger["available"] and task.get("doc_state") == "in_progress":
+            task["note"] = "状态取自 05 任务表，工程台账未核实"
+        if inflight is None or not ledger["history_available"]:
+            if task["state"] == "todo":
+                task["state"] = "recorded"
+            for row in active:
+                if row["state"] == "todo":
+                    row["state_label"] = "台账待办，实际状态待核实"
+        task["behind"] = bool(ledger["available"] and (not active or ledger["history_available"]) and week_now is not None
+                              and task["week_last"] is not None and task["week_last"] < week_now
+                              and task["state"] in ("planned", "todo", "recorded", "in_progress"))
 
     items = Items(weeks, today)
     settled, pending, scope = read("00 决策与范围", (0, 0, {}), parse_decisions, items, warn)
@@ -1337,11 +1604,15 @@ def build(board, version, plan_ref):
             items.add(f"09-{plain(cells[0])}", "doc", "09 附录 A 需回写其他文档的冲突", cells[1], cells[at],
                       CAPS / "README.md", line, status=status, quoted=True, owner="代理同步",
                       fields=[("所在文档", cells[2]), ("建议", cells[3]), ("依据", cells[4])])
-    cases, gap_statuses = read("10 验收用例", ({}, []), parse_acceptance, warn)
+    void_gaps = {i["id"].removeprefix("规则缺口 ") for i in items.items
+                 if i["group"].startswith("08 §14.5 ") and i["status"] == "void"}
+    cases, gap_statuses = read("10 验收用例", ({}, []), parse_acceptance, warn, void_gaps)
     design_statuses = read("design 素材清单", [], parse_design, items, warn)
     diagram_statuses = read("12 不一致清单", [], parse_diagram_gaps, items, warn)
     requirement_counts = read("01 需求", {}, parse_requirements, warn)
     approvals = read("11 批准栏", {}, parse_approvals, warn)
+    milestones = read("00 里程碑", [], parse_milestones, weeks, today, warn)
+    warnings.extend(headless_rows())
     # Notes are worth a look but do not mean a table went unread; --check stays at exit 0 for them.
     notes = [f"状态写法没能归类，暂按待办计：{text}" for text in items.unclassified] + list(short_rows())
     if not ledger["available"]:
@@ -1353,9 +1624,7 @@ def build(board, version, plan_ref):
         if item["kind"] in ("account", "legal"):
             item["overdue"] = False   # 06 says these are largely done but not ticked off row by row
         # 06 and 08 §14.1 both list a few decisions; keep both cards, count the decision once.
-        same = re.search(r"(BR-[A-Z]+-\d+)（待决策", " ".join(text for _, text in item["fields"]))
-        if item["group"].startswith("06 ") and same and same.group(1) in listed:
-            item["same_as"] = same.group(1)
+        mark_duplicate(item, listed)
     active = ("open", "in_progress", "blocked")
 
     def of(*groups):
@@ -1368,25 +1637,37 @@ def build(board, version, plan_ref):
     schedule = buckets(
         task["plan_state"] if task["plan_state"] != "active" else "done" if task["weeks"]
         else "open" if task["when"].startswith("待排") else "in_progress" for task in planned_tasks)
-    fix_states = buckets({"merged": "done", "in_progress": "in_progress", "void": "void", "deferred": "deferred"}
-                         .get(task.get("doc_state"), "open") for task in tasks if task["line"] == "DSX")
+    fixes = [task for task in tasks if task["line"] == "DSX"]
+    fix_states = buckets({"merged": "done", "documented": "done", "in_progress": "in_progress",
+                          "void": "void", "deferred": "deferred"}.get(task["state"], "open") for task in fixes)
+    fixed_in_doc = sum(task["state"] == "documented" for task in fixes)
+    fixed_in_ledger = sum(task["state"] == "merged" for task in fixes)
+    fix_progress = dimension("design_fix", "设计标准整改", "规划/05 §3.11", fix_states,
+                             f"整改 P0 与 P1 优先取有效台账拆分，否则读 §3.11 的「周」列。规划结案 {fixed_in_doc} 项，"
+                             f"已有拆分均合并 {fixed_in_ledger} 项。是否整体验收仍需核查记录。",
+                             {"done": "规划结案或已有拆分均合并", "in_progress": "进行中", "open": "待排 / 待办 / 待核实"})
+    if not ledger["available"] or not ledger["history_available"]:
+        planned_done = sum(task.get("doc_state") == "documented" for task in fixes)
+        fix_progress.update(unknown=True, buckets={}, pct=None,
+                            note=f"工程台账或合并记录未核实，整改进度未知。规划结案 {planned_done} 项，整体验收需核查记录。")
     cap_counts = buckets(cap["status"] for cap in caps)
     case_total = sum(stage["total"] for stage in cases.values())
     case_void = sum(stage["void"] for stage in cases.values())
     dimensions = [
         dimension("decisions", "产品决策", "规划/00 §3", {"done": settled, **({"open": pending} if pending else {})},
-                  "§3.1 已定的决策对 §3.2 仍按默认、等确认或推翻的决策。", {"open": "按默认，待确认"}),
+                  "已完成包括 §3.1 已定和 §3.2 已确认的决策，其余按默认执行。", {"open": "按默认，待确认"}),
         dimension("scope", "范围裁决", "规划/00 §4", {key: scope[key] for key in STATUSES if scope.get(key)},
                   "已定 = 阶段已写明（内测、公开、不做等）；远期 = P1、P2 与后续接入；待办 = 里程碑待定。", {"done": "已定"}),
         dimension("requirements", "需求条目", "规划/01", requirement_counts,
                   "近期阶段的需求已写成条目；P1、P2 按约定只写目标。", {"done": "近期已写", "open": "待立项"}),
         dimension("rules", "业务规则", "规划/08 规则索引", buckets(rule_statuses),
-                  "默认假设与待决策都已有默认值，可以照着开发；百分比只算负责人已确认的。", RULE_LABELS),
+                  "百分比只算负责人已确认的条目。各项的默认处理和依赖限制见原表。", RULE_LABELS),
         dimension("conflicts", "规则之间的分歧", "规划/08 §14.3", buckets(conflict_statuses),
                   "进行中 = 已按默认处理，等法务或财务确认。", {"done": "已结案", "in_progress": "已按默认处理，待确认"}),
         dimension("gaps", "验收用例暴露的规则缺口", "规划/10 §6.1", buckets(gap_statuses),
                   f"验收用例共 {case_total} 条（" + "、".join(f"{key} {value['total']}" for key, value in sorted(cases.items()))
-                  + f"），其中必过项 {sum(stage['must'] for stage in cases.values())} 条"
+                  + f"），其中 CAP 栏以「—」开头的有 {sum(stage['cap_dash'] for stage in cases.values())} 条。"
+                  + "实际放行范围还取决于阶段和功能启用条件"
                   + (f"；另有 {case_void} 条已作废，没有计入。" if case_void else "。"),
                   {"done": "已处理", "in_progress": "已按默认处理，待确认"}),
         dimension("diagrams", "画流程图时发现的不一致", "规划/12 §9", buckets(diagram_statuses),
@@ -1406,20 +1687,21 @@ def build(board, version, plan_ref):
         dimension("schedule", "任务排期", "规划/05 §3", schedule,
                   "05 §1 写明后面几周的周次要在复盘后重排，现有周次不能用来推断进度，所以不算百分比。",
                   {"done": "已排周次", "in_progress": "随其他任务触发", "open": "待排", "deferred": "P1 / 未排期"}, rate=False),
-        dimension("design_fix", "设计标准整改", "规划/05 §3.11", fix_states,
-                  "整改 P0 与 P1 的派工状态，取自 §3.11 的「周」列（编排按派工改写，台账有拆分后以台账为准）；P2 只在整改计划里列，不在这里。",
-                  {"done": "已完成", "in_progress": "进行中", "open": "待排 / 等负责人"}),
+        fix_progress,
         dimension("approvals", "协作规则的批准栏", "规划/11 §7.3", approvals, "", {"done": "已确认", "open": "待确认"}),
     ]
 
-    # §3.11 keys never match ledger ids, so they stay out of the "split into the ledger" headline.
-    parents = [task for task in planned_tasks if task["plan_state"] == "active"]
-    split = [task for task in parents if task["ledger"]]
-    subs = [entry for task in tasks for entry in task["ledger"] if entry["state"] != "void"]
+    parents = [task for task in planned_tasks if task["plan_state"] == "active" and task["state"] != "standing"]
+    split = [task for task in parents if task["split_count"]]
+    subs = [entry for task in split for entry in task["ledger"] if entry["state"] != "void"]
     undecided = [item for item in items.items
                  if item["kind"] == "decision" and item["status"] in active and not item.get("same_as")]
     owner_open = [item for item in undecided if item["owner"].startswith("负责人")]
-    others_open = len(undecided) - len(owner_open)
+    others = {}
+    for item in undecided:
+        if not item["owner"].startswith("负责人"):
+            owner = strip_parens(item["owner"]).partition("；")[0].strip() or "未注明"
+            others[owner] = others.get(owner, 0) + 1
     concluded = sum(cap["status"] == "done" for cap in caps)
     scoped = sum(cap["status"] != "deferred" for cap in caps)
     confirmed = sum(status == "done" for status in rule_statuses)
@@ -1430,16 +1712,16 @@ def build(board, version, plan_ref):
          "hint": f"其余 {live_rules - confirmed} 条按默认值开发（默认假设、待决策、待平台验证）"},
         {"label": "等负责人拍板或确认", "value": f"{len(owner_open)}", "unit": "项",
          "hint": "按条目计：00 §3.2、06 各待确认节、08 待决策与分歧、12 里要负责人选择的不一致"
-                 + (f"；另有 {others_open} 项等法务、财务、运营或契约线" if others_open else "")},
+                 + ("。其余按原表归属分为" + "、".join(f"{k} {v} 项" for k, v in others.items()) if others else "")},
         {"label": "平台能力验证：已有结论", "value": f"{concluded}", "unit": f"/ {scoped} 条",
          "hint": f"进行中 {cap_counts.get('in_progress', 0)} 条；另有 {cap_counts.get('deferred', 0)} 条首版不要求"},
-        {"label": "开发进度（不属于规划）", "value": f"{len(split)}", "unit": f"/ {len(parents)} 个任务已拆入台账",
+        {"label": "开发进度（不属于规划）", "value": f"{len(split)}", "unit": f"/ {len(parents)} 个任务已拆入台账（设计整改另计）",
          "hint": f"台账拆分 {sum(entry['state'] == 'done' for entry in subs)} / {len(subs)} 已合并"
                  + (f"；接口 {operations['total'] - operations['planned']} / {operations['total']} 已实现" if operations else "")
                  + f"；验收记录 {metrics.get('acceptance', {}).get('rows', 0)} 条"}
         if ledger["available"] else
         {"label": "开发进度（不属于规划）", "value": "—", "unit": "读不到工程台账",
-         "hint": "没有找到代码仓库或它的主干，开发状态未知"},
+         "hint": "没有读到可核实的主干台账，开发状态未知"},
     ]
 
     def states(group):
@@ -1447,8 +1729,11 @@ def build(board, version, plan_ref):
 
     def progress(group):
         """How many of a group's tasks have any ledger entry; the ledger cannot say how many are finished."""
+        covered = [task for task in group if task["split_count"]]
         return {"total": len(group), "states": states(group),
-                "started": sum(task["state"] in ("in_progress", "merged") for task in group)}
+                "covered": len(covered) if ledger["available"] else None,
+                "started": (sum(task["state"] in ("in_progress", "merged") for task in covered)
+                            if ledger["available"] and ledger["history_available"] and inflight is not None else None)}
 
     lines = [{"id": line, "name": LINE_NAMES[line], **progress([task for task in tasks if task["line"] == line])}
              for line in LINES]
@@ -1467,13 +1752,13 @@ def build(board, version, plan_ref):
         "sources": {
             "planning": planning,
             "ledger": {key: value for key, value in ledger.items() if key != "entries"},
-            "runs": {"available": board.runs.is_dir(), "dir": str(board.runs)},
+            "runs": {"available": inflight is not None, "dir": str(board.runs)},
             "spec_ref": spec,
         },
         "calendar": {
             "weeks": [{key: week[key] for key in ("id", "number", "range", "start", "end")} for week in weeks],
             "current_week": current["id"] if current else None,
-            "milestones": read("00 里程碑", [], parse_milestones, weeks, today, warn),
+            "milestones": milestones,
             "note": "日期是当前计划，随外部资料、验证与开发进度调整（00 §5）。",
         },
         "planning": {
@@ -1506,13 +1791,14 @@ def report(data):
     planning = data["sources"]["planning"]
     origin = (f"规划仓库 {planning['ref']} @ {planning['sha']}；要检查还没合并的本机改动，加 --local"
               if planning["mode"] == "git" else f"本机文件 {planning['root']}")
+    ledger_count = str(len(data["ledger"]["entries"])) if data["sources"]["ledger"]["available"] else "未知"
     lines = [f"来源：{origin}",
-             f"OK: 规划任务 {len(data['tasks'])} 个，台账拆分任务 {len(data['ledger']['entries'])} 个，"
+             f"OK: 规划任务 {len(data['tasks'])} 个，台账记录（含作废）{ledger_count}，"
              f"未决项 {len(data['open_items'])} 条，平台能力 {len(data['caps']['items'])} 条，"
              f"验证任务 {len(data['caps']['vtasks'])} 项"]
     for item in data["planning"]["dimensions"]:
         counts = "，".join(f"{item['labels'].get(key) or STATUS_LABEL[key]} {value}" for key, value in item["buckets"].items())
-        lines.append(f"  {item['title']}（{item['source']}）：{counts}")
+        lines.append(f"  {item['title']}（{item['source']}）：{item['note'] if item.get('unknown') else counts}")
     for text in data["notes"]:
         lines.append(f"NOTE: {text}")
     for text in data["warnings"]:
@@ -1552,17 +1838,20 @@ class Board:
         if self.version_value and now - self.version_at < 1.0:
             return self.version_value
         digest = hashlib.sha1()
+        clock = datetime.now(timezone.utc)
         for path in self.watched():
             try:
                 stat = path.stat()
+                if path.suffix == ".json" and path.is_relative_to(self.runs):
+                    deadline = lease_deadline(path, stat.st_mtime_ns, stat.st_size)
+                    if deadline and deadline < clock:
+                        digest.update(b"expired:")
                 digest.update(f"{path}:{stat.st_mtime_ns}:{stat.st_size}\n".encode("utf-8"))
             except OSError:
                 digest.update(f"{path}:missing\n".encode("utf-8"))
         ref = self.code.ref() if self.code.available else None
-        clock = datetime.now(timezone.utc)
-        stale = [expired(read_json(path).get("heartbeat_at"), clock, LEASE) for path in self.runs.glob("claims/*/holder.json")]
         local = (git_text(ROOT, "rev-parse", "HEAD"), git_text(ROOT, "status", "--porcelain", "--", "规划", "design/README.md")) if self.local else None
-        digest.update(repr((ref, self.planning_ref(), self.plan.fetch_error, self.code.fetch_error, stale, local,
+        digest.update(repr((ref, self.planning_ref(), self.plan.fetch_error, self.code.fetch_error, local,
                             datetime.now(TZ).date().isoformat())).encode("utf-8"))
         self.version_value, self.version_at = digest.hexdigest()[:16], now
         return self.version_value
@@ -1572,9 +1861,21 @@ class Board:
         with self.lock:
             if self.cached_version != version:
                 plan_ref = self.planning_ref()
-                DOCS.use(self.plan, plan_ref[1] if plan_ref else None)
+                if not DOCS.use(self.plan, plan_ref[1] if plan_ref else None):
+                    # Return a marked fallback without caching the failed SHA. The client
+                    # must see a different version so it will ask again after recovery.
+                    previous = self.cached
+                    if previous is None:
+                        DOCS.use(self.plan, None)
+                        previous = build(self, version, None)
+                    source = "上次成功的快照" if self.cached else "本机文件"
+                    return {**previous, "version": version + "-retry",
+                            "warnings": [f"规划提交读取失败，暂用{source}，下次请求重试", *previous["warnings"]]}
                 self.cached = build(self, version, plan_ref)
-                self.cached_version = version
+                retry = self.cached.get("sources", {}).get("ledger", {}).get("retry")
+                self.cached_version = None if retry else version
+                if retry:
+                    self.cached["version"] = version + "-retry"
             return self.cached
 
     def fetch(self):
@@ -1594,9 +1895,23 @@ STATIC_ROUTES = {
     "/": (STATIC / "index.html", "text/html; charset=utf-8"),
     "/static/kanban.css": (STATIC / "kanban.css", "text/css; charset=utf-8"),
     "/static/kanban.js": (STATIC / "kanban.js", "text/javascript; charset=utf-8"),
-    "/tokens.css": (ROOT / "design" / "tokens" / "variables.css", "text/css; charset=utf-8"),
-    "/logo.svg": (ROOT / "design" / "logo" / "source" / "logo-mark.svg", "image/svg+xml"),
 }
+BRAND_ROUTES = {
+    "/tokens.css": ("tokens", "css", "text/css; charset=utf-8"),
+    "/logo.svg": ("assets", "logoMark", "image/svg+xml"),
+}
+
+
+def brand_files():
+    """Use the same local assets for the live board and the self-contained export."""
+    config = json.loads((ROOT / "brand.config.json").read_text(encoding="utf-8"))
+    files = {}
+    for route, (group, key, _) in BRAND_ROUTES.items():
+        path = (ROOT / config[group][key]).resolve()
+        if not path.is_relative_to(ROOT / "design") or path.suffix.lower() != Path(route).suffix:
+            raise ValueError(f"Invalid brand file for {route}")
+        files[route] = path
+    return files
 
 
 def handler_for(board, hosts):
@@ -1625,6 +1940,8 @@ def handler_for(board, hosts):
                 if path in STATIC_ROUTES:
                     file, content_type = STATIC_ROUTES[path]
                     return self.send(200, file.read_bytes(), content_type)
+                if path in BRAND_ROUTES:
+                    return self.send(200, brand_files()[path].read_bytes(), BRAND_ROUTES[path][2])
                 if path == "/api/version":
                     fetched = max(filter(None, (board.plan.fetch_at, board.code.fetch_at)), default=None)
                     return self.send_json({"version": board.version(), "fetched_at": fetched and fetched.strftime("%H:%M:%S")})
@@ -1645,10 +1962,11 @@ def handler_for(board, hosts):
 def export_html(data):
     """One self-contained file: styles, script and data inlined, no server needed."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "design" / "tokens" / "variables.css").read_text(encoding="utf-8")
+    files = brand_files()
+    css = files["/tokens.css"].read_text(encoding="utf-8")
     css += (STATIC / "kanban.css").read_text(encoding="utf-8")
     script = (STATIC / "kanban.js").read_text(encoding="utf-8")
-    logo = (ROOT / "design" / "logo" / "source" / "logo-mark.svg").read_bytes()
+    logo = files["/logo.svg"].read_bytes()
     import base64
     logo_url = "data:image/svg+xml;base64," + base64.b64encode(logo).decode("ascii")
     payload = json.dumps(data, ensure_ascii=False)

@@ -22,7 +22,7 @@ function returnLabel(){const previous=state.navigation.at(-2);return {home:'返�
 function back(text, label = '返回'){return `<div class="back-row"><button type="button" data-back>← ${label}</button><h3 class="view-title" tabindex="-1">${text}</h3></div>`;}
 function searchForm(id){return `<form class="search-form" data-form="search"><label class="sr-only" for="${id}">搜索示例商品</label><input id="${id}" name="search" type="search" placeholder="搜索商品" maxlength="80" autocomplete="off"><button class="icon-button" type="submit" aria-label="搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></form>`;}
 function screenHome(){return `${title('凑狸',true)}<p class="app-kicker">好物，慢慢挑</p><p class="app-title">今天想找点什么？</p><div class="app-search">${searchForm('home-search')}${state.aiAvailable?'<button type="button" class="primary-action" data-screen="ai">问 AI</button>':''}</div><div class="paste-strip"><p>有商品链接或口令？</p><button type="button" class="secondary-action" data-action="paste">粘贴示例</button></div><h4 class="app-subtitle">日常好物</h4><div class="product-list">${products.map(p=>card(p,true)).join('')}</div><p class="disclaimer">${priceNote}</p>`;}
-function screenSearch(){let matched=products.filter(p=>(!state.query||p.name.includes(state.query)||p.terms.some(t=>state.query.includes(t)))&&(state.platform==='all'||p.platform===state.platform));return `${state.navigation.length>1?back('搜索'):title('搜索')}${searchForm('search-input')}<p class="app-note">本地示例：试试「保温杯」「毛巾」或「收纳袋」。仅演示关键词匹配。</p><div class="chips" aria-label="筛选商品平台">${['all','淘宝','京东','拼多多'].map(x=>`<button type="button" data-platform="${x}" aria-pressed="${state.platform===x}">${x==='all'?'全部平台':x}</button>`).join('')}</div><p class="results-meta" id="search-summary" role="status"></p>${matched.length?`<div class="product-list">${matched.map(p=>card(p)).join('')}</div><p class="disclaimer">${priceNote}</p>`:'<div class="empty"><h4>没有匹配的示例商品</h4><p>可以更换关键词，或切换到全部平台。本页不代表真实平台的搜索结果。</p><button type="button" class="text-action" data-action="reset-search">查看全部示例</button></div>'}`;}
+function screenSearch(){const matched=products.filter(p=>(!state.query||p.name.includes(state.query)||p.terms.some(t=>state.query.includes(t)))&&(state.platform==='all'||p.platform===state.platform));return `${state.navigation.length>1?back('搜索'):title('搜索')}${searchForm('search-input')}<p class="app-note">本地示例：试试「保温杯」「毛巾」或「收纳袋」。仅演示关键词匹配。</p><div class="chips" aria-label="筛选商品平台">${['all','淘宝','京东','拼多多'].map(x=>`<button type="button" data-platform="${x}" aria-pressed="${state.platform===x}">${x==='all'?'全部平台':x}</button>`).join('')}</div><p class="results-meta" id="search-summary" role="status" data-count="${matched.length}"></p>${matched.length?`<div class="product-list">${matched.map(p=>card(p)).join('')}</div><p class="disclaimer">${priceNote}</p>`:'<div class="empty"><h4>没有匹配的示例商品</h4><p>可以更换关键词，或切换到全部平台。本页不代表真实平台的搜索结果。</p><button type="button" class="text-action" data-action="reset-search">查看全部示例</button></div>'}`;}
 function screenAI(){return `${title('凑狸 AI 助手',true)}<div class="chat-intro"><p>说说你想找什么。商品来源、价格与预估返利会放在卡片里。</p><p class="chat-label">内容由 AI 生成，仅供参考</p></div><p class="app-note">下面四个问题是预置演示，不连接 AI 服务。</p><div class="chips"><button type="button" data-prompt="找一个 50 元以内的保温杯">50 元以内的保温杯</button><button type="button" data-prompt="查看示例订单进度">查看示例订单进度</button><button type="button" data-prompt="演示没有结果">演示没有结果</button><button type="button" data-prompt="演示加载失败">演示加载失败</button></div><div id="query" class="query" ${state.message?'':'hidden'}></div><div id="assistant-response" class="assistant-response" aria-live="polite" aria-atomic="true"></div><form class="query-form" data-form="ai"><label class="sr-only" for="message">输入演示问题</label><input id="message" name="message" placeholder="输入问题" maxlength="500" autocomplete="off"><button type="submit" class="primary-action">发送</button></form><p class="app-note">自填问题不会被发送。仅上述预置问题展示对应结果，其他内容会说明演示范围。</p>`;}
 function renderAIResponse(){const response=$('#assistant-response');if(!response)return;$('#query').textContent=state.message;
   if(state.aiMode==='loading'){response.innerHTML='<div class="feedback pending"><svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg> 正在加载本地演示…</div>';return;}
@@ -55,7 +55,38 @@ function reconcileAINavigation(){
   }else if(state.navigation[0]==='search'){state.navigation=['home',...state.navigation];}
   state.screen=state.navigation.at(-1);
 }
-function render(focus = false){const previous=document.activeElement;const focusId=previous&&view.contains(previous)?previous.id:'';const focusData=previous&&view.contains(previous)?['orderTab','platform','prompt'].map(key=>[key,previous.dataset[key]]).find(([,value])=>value):null;view.innerHTML=screens[state.screen]();window.CouliBrand?.applyAssets(view);if(state.screen==='search'){ $('#search-input').value=state.query;$('#search-summary').textContent=state.query?`「${state.query}」的本地演示结果`:'全部示例商品';}if(state.screen==='ai')renderAIResponse();const section=navigationSection();$$('.tabbar [data-screen], .flow [data-screen]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screen===section)));if(focus){const h=$('.view-title',view);h?.focus({preventScroll:true});view.scrollIntoView({block:'nearest',behavior:'instant'});}else if(focusId){document.getElementById(focusId)?.focus({preventScroll:true});}else if(focusData){$$('button',view).find(b=>b.dataset[focusData[0]]===focusData[1])?.focus({preventScroll:true});}}
+function render(focus = false, keepDraft = false){
+  const previous=document.activeElement;
+  const focusId=previous&&view.contains(previous)?previous.id:'';
+  const focusData=previous&&view.contains(previous)?['orderTab','platform','prompt'].map(key=>[key,previous.dataset[key]]).find(([,value])=>value):null;
+  // Keep edits only while changing a setting or filter on the same screen.
+  const draft=keepDraft ? $$('input[name], select[name]',view).map(field=>[field.name,field.value]) : [];
+  view.innerHTML=screens[state.screen]();
+  window.CouliBrand?.applyAssets(view);
+  if(state.screen==='search'){
+    $('#search-input').value=state.query;
+    const summary=$('#search-summary');
+    const platform=state.platform==='all'?'全部平台':state.platform;
+    const query=state.query?`「${state.query}」`:'示例商品';
+    summary.textContent=`${platform} · ${query} · ${summary.dataset.count} 件`;
+  }
+  for(const [name,value] of draft){
+    const field=$(`[name="${name}"]`,view);
+    if(field)field.value=value;
+  }
+  if(state.screen==='ai')renderAIResponse();
+  const section=navigationSection();
+  $$('.tabbar [data-screen], .flow [data-screen]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screen===section)));
+  if(focus){
+    const h=$('.view-title',view);
+    h?.focus({preventScroll:true});
+    view.scrollIntoView({block:'nearest',behavior:'instant'});
+  }else if(focusId){
+    document.getElementById(focusId)?.focus({preventScroll:true});
+  }else if(focusData){
+    $$('button',view).find(b=>b.dataset[focusData[0]]===focusData[1])?.focus({preventScroll:true});
+  }
+}
 function go(id, root = false){
   if(id==='ai'&&!state.aiAvailable)id='search';
   if(!screens[id])return;
@@ -78,7 +109,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.product){state.product=b.dataset.product;go('product');return;}
   if(b.dataset.order){state.order=b.dataset.order;go('order');return;}
   if(b.dataset.orderTab){state.orderTab=b.dataset.orderTab;render();return;}
-  if(b.dataset.platform){state.platform=b.dataset.platform;render();return;}
+  if(b.dataset.platform){state.platform=b.dataset.platform;render(false,true);return;}
   if(b.dataset.prompt){startAI(b.dataset.prompt);return;}
   if(b.dataset.info){info(b.dataset.info);return;}
   if(b.dataset.action==='paste'){state.query='保温杯';state.platform='all';go('search');const note=document.createElement('p');note.className='feedback pending';note.textContent='已填入预置的保温杯示例，未读取剪贴板。';view.insertBefore(note,$('#search-summary'));return;}
@@ -86,12 +117,26 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.action==='buy'){go('jump');return;}
   if(b.dataset.action==='return-external'){returnToProduct();info('returned');return;}
   if(b.dataset.action==='retry-ai'){startAI('找一个 50 元以内的保温杯','cup');return;}
-  if(b.dataset.action==='fill-order'){$('input[name="orderNumber"]',view).value='DEMO-1001';$('input[name="orderNumber"]',view).focus();}
+  if(b.dataset.action==='fill-order'){
+    const input=$('input[name="orderNumber"]',view);
+    input.value='DEMO-1001';
+    resetOrderFeedback(input);
+    input.focus();
+  }
+});
+function resetOrderFeedback(input){
+  input.removeAttribute('aria-invalid');
+  const output=$('#find-feedback');
+  output.className='';
+  output.textContent='';
+}
+view.addEventListener('input',e=>{
+  if(e.target.name==='orderNumber')resetOrderFeedback(e.target);
 });
 document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();
   if(f.dataset.form==='search'){state.query=f.elements.search.value.trim();state.platform='all';go('search');}
   if(f.dataset.form==='ai'){const value=f.elements.message.value.trim();if(value)startAI(value);else f.elements.message.focus();}
   if(f.dataset.form==='find'){const valid=/^DEMO-\d{4}$/.test(f.elements.orderNumber.value.trim());const output=$('#find-feedback');output.className=`feedback ${valid?'pending':'error'}`;output.innerHTML=valid?'示例格式检查通过。真实申请还需登录与平台核对；此演示未提交、未保存，也不会改动订单。':'<svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v7m0 3v2"/></svg> 请填入 DEMO- 加 4 位数字，例如 DEMO-1001。请勿输入真实订单号。';f.elements.orderNumber.setAttribute('aria-invalid',String(!valid));}
 });
-$('#ai-available').addEventListener('change',e=>{state.aiAvailable=e.target.checked;$('#assistant-tab span').textContent=state.aiAvailable?'AI 助手':'搜索';$('#assistant-tab svg').innerHTML=state.aiAvailable?'<path d="M4 3h16v13H9l-5 5Z M8 8h8M8 12h5"/>':'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>'; $('.flow [data-screen="ai"] b').textContent=state.aiAvailable?'说需求':'搜商品';$('.flow [data-screen="ai"] small').textContent=state.aiAvailable?'短回答、商品卡与异常反馈':'关键词、平台筛选与商品结果';$('#availability-note').textContent=state.aiAvailable?'关闭后，首页保留搜索，第二个 Tab 改为「搜索」。':'AI 已设为不可用：普通搜索与商品卡仍可使用。';reconcileAINavigation();render();});
+$('#ai-available').addEventListener('change',e=>{state.aiAvailable=e.target.checked;$('#assistant-tab span').textContent=state.aiAvailable?'AI 助手':'搜索';$('#assistant-tab svg').innerHTML=state.aiAvailable?'<path d="M4 3h16v13H9l-5 5Z M8 8h8M8 12h5"/>':'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>'; $('.flow [data-screen="ai"] b').textContent=state.aiAvailable?'说需求':'搜商品';$('.flow [data-screen="ai"] small').textContent=state.aiAvailable?'短回答、商品卡与异常反馈':'关键词、平台筛选与商品结果';$('#availability-note').textContent=state.aiAvailable?'关闭后，首页保留搜索，第二个 Tab 改为「搜索」。':'AI 已设为不可用：普通搜索与商品卡仍可使用。';reconcileAINavigation();render(false,true);});
 render();

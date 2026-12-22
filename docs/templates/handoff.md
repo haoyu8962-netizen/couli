@@ -14,7 +14,7 @@
 
 ---
 
-# 交接 <YYYY-MM-DD HH:MM>
+# 交接 \<YYYY-MM-DD HH:MM>
 
 - 会话：<会话名或编号>；启动目录：<rebate-platform / couli>
 - 编排锁：<已释放 / 由 pid … 持有至 …>

@@ -1,0 +1,49 @@
+{{- /* Site hook: the theme calls it at the end of <head>, after its stylesheets have loaded.
+
+     One rule of the theme (the Ink preset's drop cap for blog and book pages) nests :has() inside :is().
+     In Chromium that makes every element inserted under <body> restyle the whole document: about 29 ms
+     per insertion on the largest planning pages (measured 2026-12-10 with OINK v1.8.0). Mermaid inserts a
+     node for every piece of text it measures, so one sequence diagram took about 10 s and froze the page
+     while it rendered. This site has no blog or book pages, so the rule styles nothing here: dropping it
+     changes no pixel. Only that selector is dropped: if a theme upgrade merges it into a list with other
+     selectors, the others stay; if the upgrade rewrites it, or the list cannot be read with certainty,
+     this does nothing.
+     Details: site/content/devlog/notes/oink-local-setup.md (limitations). */ -}}
+<script>
+(function () {
+  function costly(selector) {
+    return selector.indexOf(':has(') !== -1 && selector.indexOf('.td-book-number') !== -1 &&
+           selector.indexOf('::first-letter') !== -1;
+  }
+  function split(list) {               // a selector list, cut at the commas that are not inside ( ), [ ] or quotes
+    var parts = [], depth = 0, start = 0, quote = '';
+    for (var i = 0; i < list.length; i++) {
+      var c = list.charAt(i);
+      if (c === '\\') i++;                                     // an escape: the next character is literal, wherever it is
+      else if (quote) { if (c === quote) quote = ''; }
+      else if (c === '"' || c === "'") quote = c;
+      else if (c === '(' || c === '[') depth++;
+      else if (c === ')' || c === ']') depth--;
+      else if (c === ',' && depth === 0) { parts.push(list.slice(start, i)); start = i + 1; }
+    }
+    parts.push(list.slice(start));
+    return depth === 0 && !quote ? parts : null;               // brackets or quotes left open: misread, so touch nothing
+  }
+  function prune(rules, owner) {
+    for (var i = rules.length - 1; i >= 0; i--) {
+      var rule = rules[i];
+      if (rule.cssRules && !rule.selectorText) { prune(rule.cssRules, rule); continue; }
+      var selector = rule.selectorText || '';
+      if (!costly(selector)) continue;
+      var parts = split(selector);
+      if (!parts) continue;
+      var kept = parts.filter(function (one) { return !costly(one); });
+      if (kept.length) rule.selectorText = kept.join(',');     // other selectors of the same rule keep their styles
+      else owner.deleteRule(i);
+    }
+  }
+  for (var s = 0; s < document.styleSheets.length; s++) {
+    try { prune(document.styleSheets[s].cssRules, document.styleSheets[s]); } catch (error) { /* a sheet this page may not read */ }
+  }
+})();
+</script>

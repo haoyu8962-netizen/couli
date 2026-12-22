@@ -58,6 +58,16 @@ python3 scripts/kanban.py --export ~/Desktop/couli-board.html
 
 除 `--export` 指定的文件外，看板不写规划仓库里的任何文件；快照里有本机路径和台账内容，导出到仓库外面。页面样式取 [设计令牌](design/tokens/variables.css)，脚本与页面在 [scripts/kanban.py](scripts/kanban.py)、[scripts/kanban/](scripts/kanban/)。
 
+## 运行记录的备份
+
+`couli-runs`（交接、公告、任务书、评审结果）不在 git 里，误删或清空就找不回来。下面这条先备份一次，再装上每晚 04:30 的自动备份：
+
+```sh
+python3 scripts/backup-runs.py --install
+```
+
+备份放在个人文件夹的 `couli-runs-backup.noindex`，一天一个文件夹，留最近 14 份；要找回文件，直接从里面拖出来。它和原件在同一块磁盘上，防误删，不防磁盘坏。停掉用 `--uninstall`。
+
 ## 项目文档
 
 - [规划总览与已确认决定](规划/00_总览与决策.md)
