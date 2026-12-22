@@ -209,6 +209,25 @@ class SyncOinkDocsTests(unittest.TestCase):
         for day in ("20261114", "20261202", "20261203", "20261205"):
             self.assertIn(day, kept, f"pinned {day} change missing")
 
+    def test_a_record_stays_while_a_dated_page_links_to_it(self) -> None:
+        record = "docs/changes/20261204-出站过滤按整句放行.md"
+        opts = mod.SyncOptions(changes_days=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp) / "devlog" / "notes"
+            notes.mkdir(parents=True)
+            with mock.patch.object(mod, "CONTENT_DIR", Path(tmp)):
+                before = {spec.source_rel: spec for spec in mod.collect_doc_specs(opts)[0]}
+                self.assertNotIn(record, before)
+                url = next(mod.target_to_url(spec.target_rel) for spec in mod.collect_doc_specs(mod.SyncOptions(include_archive=True))[0]
+                           if spec.source_rel == record)
+                # a page without a date is kept current, so it is told to link to the rule instead
+                for name, kept in (("standing.md", False), ("20261205-dated.md", True)):
+                    watched = mod.snapshot_source_mtimes()
+                    (notes / name).write_text(f"见[记录]({url}#scope)。\n", encoding="utf-8")
+                    self.assertEqual(record in {spec.source_rel for spec in mod.collect_doc_specs(opts)[0]}, kept, name)
+                    self.assertEqual(url in mod.snapshot_source_mtimes(), kept, name)
+                    self.assertNotIn(url, watched)
+
     def test_p1_04_link_rewriter_safety_and_assets(self) -> None:
         s2u = {
             "规划/04_数据模型与契约.md": "/plan/04-data-contracts/",

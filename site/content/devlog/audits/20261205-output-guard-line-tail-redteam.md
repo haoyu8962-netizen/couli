@@ -6,7 +6,6 @@ date: 2026-12-05
 lastmod: 2026-12-10
 doc_status: 快照
 weight: 9
-draft: true
 search_keywords: [出站过滤, OutputGuard, BR-AI-06, 对抗核查, B3-06j, 冻结测试, 整句放行]
 ---
 

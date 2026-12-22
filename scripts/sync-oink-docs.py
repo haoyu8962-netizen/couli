@@ -90,13 +90,17 @@ MIRROR_DATA = SITE_DIR / "data" / "mirror.json"     # generated: which hand-writ
 # them reversed since, and pinning every cited record would bring superseded decisions back into
 # the "current" view. Other cited records are linked to GitHub instead. A name here that no
 # longer exists is reported on every sync; scripts/check-devlog.py warns when a standing page
-# links to a record that is on the site only because of the window.
+# links to a record that is on the site only because of the window. A record that a dated
+# hand-written page links to stays as well (cited_by_dated_pages): those pages are not rewritten
+# later, so their links would break as soon as newer records moved the window on.
 PINNED_ACTIVE_CHANGES: Set[str] = {
     "docs/changes/20261114-提现免二次验证.md",
     "docs/changes/20261202-首单闭环聚焦与冻结.md",
     "docs/changes/20261203-后台运营增强排期.md",       # the 28 back-office items and their three batches (frozen list C1)
     "docs/changes/20261205-生产内测起单机.md",         # production beta on one machine (acceptance items A6, A7)
 }
+
+CHANGE_LINK = re.compile(r"\]\((/decisions/changes/[^/\s)#]+/[^/\s)#]+/)")
 
 IMAGE_EXTS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
 
@@ -737,6 +741,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                     change_dates.append(parsed_d)
         latest_change_date = max(change_dates, default=today)
         cutoff_date = latest_change_date - dt.timedelta(days=opts.changes_days)
+        cited = cited_by_dated_pages()
 
         for path in sorted(docs_dir.rglob("*.md")):
             rel = path.relative_to(REPO_ROOT).as_posix()
@@ -754,21 +759,21 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                 slug = f"adr-{num:04d}" if m_adr else ascii_slug(path.stem, rel)
                 specs.append(DocSpec(rel, f"decisions/adr/{slug}.md", num * 10, date=date_str))
             elif parts[0] == "changes" and len(parts) == 2:
-                if not opts.include_archive and rel not in PINNED_ACTIVE_CHANGES:
-                    if not parsed_d or parsed_d < cutoff_date:
-                        _skip("docs/changes_older")
-                        continue
                 month = date_str[:7] if date_str else "undated"
-                change_months[month] = change_months.get(month, 0) + 1
                 slug = (
                     f"{date_str.replace('-', '')}-{ascii_slug(path.stem[9:], rel)}"
                     if date_str
                     else ascii_slug(path.stem, rel)
                 )
-                day_num = int(date_str.replace("-", "")) if date_str else 0
-                weight = max(1, 30000000 - day_num)
                 # Keep identical monthly URL across both default and archive modes (fixes P2-01)
                 target_rel = f"decisions/changes/{month}/{slug}.md"
+                if not opts.include_archive and rel not in PINNED_ACTIVE_CHANGES:
+                    if (not parsed_d or parsed_d < cutoff_date) and target_to_url(target_rel) not in cited:
+                        _skip("docs/changes_older")
+                        continue
+                change_months[month] = change_months.get(month, 0) + 1
+                day_num = int(date_str.replace("-", "")) if date_str else 0
+                weight = max(1, 30000000 - day_num)
                 specs.append(DocSpec(rel, target_rel, weight, date=date_str))
             elif parts[0] == "proposals" and len(parts) == 2:
                 if not opts.include_archive:
@@ -1807,6 +1812,16 @@ def native_paths() -> Iterator[Path]:
                 yield path
 
 
+def cited_by_dated_pages() -> Set[str]:
+    """Addresses of the change records that dated hand-written pages link to."""
+    cited: Set[str] = set()
+    for path in native_paths():
+        if parse_date_prefix(path.stem):
+            with contextlib.suppress(OSError, UnicodeError):
+                cited.update(CHANGE_LINK.findall(path.read_text(encoding="utf-8")))
+    return cited
+
+
 def native_unmerged(state: MirrorState) -> Optional[List[str]]:
     """Compare against the exact commit used for the mirror, even if a fetch has since finished."""
     if not state.known:
@@ -2001,9 +2016,12 @@ def snapshot_source_mtimes() -> Dict[str, int]:
                 snap[path.as_posix()] = path.stat().st_mtime_ns
             except OSError:
                 pass
-    # Hugo watches hand-written bodies itself. Only a change to their names affects the mirror menu.
+    # Hugo watches hand-written bodies itself. Only a change to their names affects the mirror menu,
+    # and only the change records that dated pages link to affect which records stay.
     for path in native_paths():
         snap[path.as_posix()] = 0
+    for url in cited_by_dated_pages():
+        snap[url] = 0
     return snap
 
 

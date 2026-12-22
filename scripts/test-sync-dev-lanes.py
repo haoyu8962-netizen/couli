@@ -978,6 +978,8 @@ class OwnerPageTests(unittest.TestCase):
         steps = [{"id": name, "name": name, "tasks": [name]} for name in ("B1-01a", "B1-01b", "B1-01c", "B1-01d")]
         states = {"B1-01a": "in_progress", "B1-01b": "in_progress", "B1-01c": "in_progress"}
         self.assertEqual(self.rows(steps, states=states), ["⚠️ 停了 4 天", "在做", "在做，近况未知", "状态没读到"])
+        waits = [{"title": "t", "how": "h", "steps": ["B1-01a", "B1-01b"]}]
+        self.assertEqual(self.rows(steps, waits, states)[:2], ["⚠️ 停了 4 天，等你", "在做"])
         self.assertEqual(set(self.rows(steps, states=states, known=False)), {"状态没读到"})
 
     def test_a_broken_list_says_so_and_done_needs_evidence(self) -> None:

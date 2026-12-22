@@ -3,12 +3,15 @@ title: "第 4 批 App 设计稿 · 个人中心与跨页复核"
 linkTitle: "12-12 个人中心与跨页复核"
 description: "从个人中心回到钱包、订单和设置，逐页核对第 4 批交互稿的入口、状态、返回和运营配置。"
 date: 2026-12-12
-lastmod: 2026-12-13
-doc_status: 现行
-draft: true
+lastmod: 2026-12-22
+doc_status: 快照
 weight: 5
 search_keywords: [我的, 账户, 更多服务, 个人中心, 钱包, 提现记录, 余额流水, 收藏, 授权管理, 设计稿, 评审]
 ---
+
+> [!NOTE] 后续进展（截至 2026-12-22）
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），安卓（12-19）和 iOS（12-21）已有页面合入主干。
+> 正文里的「提案」「待看稿」是写稿时的说法。做到哪里看[开发线总览](/devlog/lanes/)。
 
 > [!IMPORTANT] L2 · 交互设计提案，待看稿
 > [查看组件验收清单](/devlog/architecture/20261212-app-component-library/#index) · [余额与隐私](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#balance) · [提现进度](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#cash) · [消息与未读](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#notices)

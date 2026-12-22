@@ -4,7 +4,7 @@ linkTitle: 项目权威地图
 description: 说明 couli 规划仓库、rebate-platform 代码仓库与 couli-runs 运行目录的职责分工，以及各类问题的唯一权威出处。
 weight: 10
 search_keywords: [claude, agents, authority, rebate-platform, couli-runs, 权威源]
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 ---
 
 ## 多仓库与目录边界 {#repo-boundaries}
@@ -40,6 +40,7 @@ lastmod: 2026-12-10
 | 历史变更决议与影响评估 | [变更记录](/decisions/changes/) | `docs/changes/` |
 | 品牌令牌、三端 UI 规范与页面规格 | [设计与页面](/design/) | `design/` |
 | 伴生文档（方案 / 评审 / 验收 / 报告 / 笔记） | [目录路由表](/devlog/workflow/#where-to-write) | `site/content/devlog/` |
+| 等负责人做的事、首单走到哪一步（负责人只看这一页，脚本生成） | [现在要你做的事](/devlog/now/) | `site/data/owner.json` 与工程台账 |
 | 开发线、在途 PR、镜像是否落后、文档体检（脚本生成） | [开发线总览](/devlog/lanes/) | `scripts/sync-dev-lanes.py` 生成，不手改 |
 {.wide}
 
@@ -47,5 +48,5 @@ lastmod: 2026-12-10
 
 1. **业务规则单一源、04 管形状 / 08 管取值等修改硬约定**：见根目录 `CLAUDE.md`「修改文档的硬约定」与 08 README §0。
 2. **站内镜像不等于远端主干**：`/plan/`、`/decisions/`、`/design/` 镜像的是本机工作树，页首没有镜像提示时才等于本机最近一次取到的远端主干；判断方法、取不到远端时怎么看，见[读取顺序](/context/agent-workflow/#read-order)。
-3. **不要编辑同步生成的副本**：`site/content/plan/`、`site/content/decisions/`、`site/content/design/` 由 `scripts/sync-oink-docs.py` 生成，`site/content/devlog/lanes.md` 由 `scripts/sync-dev-lanes.py` 生成；`.gitignore` 已把它们排除，不入库。改规则请编辑仓库原路径后重新同步。
+3. **不要编辑同步生成的副本**：`site/content/plan/`、`site/content/decisions/`、`site/content/design/` 由 `scripts/sync-oink-docs.py` 生成，`site/content/devlog/` 下的 `lanes.md` 和 `now.md` 由 `scripts/sync-dev-lanes.py` 生成；`.gitignore` 已把它们排除，不入库。改规则请编辑仓库原路径后重新同步。
 {.steps}

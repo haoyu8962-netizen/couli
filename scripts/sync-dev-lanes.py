@@ -1218,6 +1218,8 @@ def step_progress(kb, owner: Dict[str, object], entries: Dict[str, Dict[str, obj
             seen = max((at for at in seen if at), default=None)
             idle = (now - seen).days if seen else None
             text = "在做，近况未知" if idle is None else f"⚠️ 停了 {idle} 天" if idle else "在做"
+            if idle and step["id"] in waiting:
+                text += "，等你"
         else:
             text = "等你" if step["id"] in waiting else "没开始"
         rows.append({"name": step["name"], "text": text, "done": bool(step.get("done"))})

@@ -3,12 +3,15 @@ title: "凑狸 App UI 由 GPT 开发 · 第 4 批派单与验收"
 linkTitle: "12-13 App 派单与 Prompt"
 description: "GPT 直接实现三端原生和 App 内自有 H5 界面，Claude 独立验收与评审。附原生与 H5 分工、后台发布和回滚路径、可复制的任务提示词。"
 date: 2026-12-13
-lastmod: 2026-12-13
-doc_status: 现行
-draft: true
+lastmod: 2026-12-22
+doc_status: 快照
 weight: 2
 search_keywords: [GPT, Prompt, 派单, App, 组件, 后台下发, H5, 原生, 设计稿, 任务书, SDUI]
 ---
+
+> [!NOTE] 后续进展（截至 2026-12-22）
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），安卓（12-19）和 iOS（12-21）已有页面合入主干。
+> 正文里的「工程派单待同步」和各条派单是 12-13 的安排。做到哪里看[开发线总览](/devlog/lanes/)。
 
 > [!IMPORTANT] L2 · 主开发已确认，工程派单待同步，涉及资金、归属、授权的工作另按 L3 验收
 > **GPT / Codex 直接负责 App UI 开发。** 已实现的页面按新稿修改，未完成的接着开发。Claude 独立写验收测试，新的 Claude 会话审代码。

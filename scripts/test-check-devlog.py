@@ -601,6 +601,9 @@ class RunTests(unittest.TestCase):
             found = self.run_pages(*pages, ignored=asked)
             self.assertEqual([(item.level, "2 处" in item.message) for item in checks(found, "local-only")], [("ERROR", True)])
             self.assertEqual([item for item in checks(found, "link") if "不存在" in item.message], [])
+        # a page that stays on this machine itself may link to what stays with it
+        inside = page("devlog/private.md", "---\ntitle: t\ndescription: d\n---\n[a](/private/)\n")
+        self.assertEqual(checks(self.run_pages(inside, ignored=asked), "local-only"), [])
 
     def test_a_source_that_could_not_be_read_is_said(self) -> None:
         stale = page("devlog/notes/a.md", "---\ntitle: t\ndescription: d\n---\n代码仓库 #1142 仍在途。\n")

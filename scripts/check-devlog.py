@@ -2058,7 +2058,8 @@ def check_links(page: Page, site: Site) -> List[Finding]:
     found += [Finding("ERROR", "link", page.rel, number, f"站内链接指向不存在的页面：{written}")
               for number, written, path, here_too in files if not here_too and path not in local]
     kept = [(number, written) for number, written, path, _ in files if path in local]
-    if kept:
+    # A page that is itself kept out of the repository can only be read where those files are.
+    if kept and not site.ignored(["site/content/" + page.rel]):
         found.append(Finding("WARN" if page.draft else "ERROR", "local-only", page.rel, kept[0][0],
                              f"有 {len(kept)} 处链接指向只留本机、不进仓库的文件，别的检出和公开仓库里打不开"
                              + ("，定稿前要换掉" if page.draft else "") + f"；第一处：{kept[0][1]}"))
