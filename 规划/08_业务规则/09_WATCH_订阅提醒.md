@@ -36,7 +36,7 @@
 | BR-WATCH-16 | **点击提醒后的展示**<br>提醒发送时必须为每个商品登记 link_id（scene=watch_alert，buy_type=self；pid_scene 由 BR-ATTR-08 按 scene 推导，watch_alert → self_buy）；点击单条提醒进入商品落地页，不得直接外跳；点击合并摘要推送进入「我的提醒」页并高亮本次包含的商品，点某条商品再进入落地页。落地页必须调用只取报价、不转链的接口 GET /v1/links/{link_id}/quote（用提醒口径接口、不带用户参数，写 price_observation source=click_quote，不写 link_logs 打开记录、不消耗转链配额、不返回 jump）；用户点击购买时才调用 POST /v1/links/{link_id}/open 转链，price_changed 的阈值、弹窗与 new_link_id 按 BR-PRICE-13 处理（落地页已按同一价格确认过的，不再重复弹窗，见细则）。notified_price = 用户所点通道的 notification.delivered_price_fen。展示按下表自上而下取第一个命中的行。落地页不得改变 watch 状态（提醒继续有效），并提供「修改目标价」「取消提醒」入口。 | 默认假设 | 规划/04 §2.2 scene 枚举（新增 watch_alert）；规划/04 §6.3 新增 GET /v1/links/{link_id}/quote；links / link_logs.scene；POST /v1/links/{link_id}/open；三端提醒落地页与我的提醒页高亮（WT-11）；客服话术「提醒的价格买不到」；BR-ATTR-08 scene→pid_scene 映射（补 watch_alert 行）；验收用例 规划/10 AC-S3-30、AC-S3-33 |
 | BR-WATCH-17 | **数量上限与可调配置**<br>每用户处于 active、paused、unavailable 的提醒合计不得超过 watch.max_per_user（20），超出的创建或续期请求必须返回 30802（data.reason=watch_limit_exceeded）并提示先删除或等待到期；每用户每商品 price_drop 最多 1 个（BR-WATCH-02）；校验在对 user 行加锁的事务内进行。本主题所有阈值（频率、冷却、确认、复核、异常降价、上限、有效期、频控、保留期、告警）必须作为配置项读取，不得写死在代码中；配置修改走 规划/04 §10 配置键流程并记审计。 | 默认假设 | 规划/04 §10 配置键；POST /v1/watches、续期校验；我的提醒页上限提示；验收用例 规划/10 AC-S3-25 |
 | BR-WATCH-18 | **创建须用户确认（Agent 与商品卡）**<br>Agent 调用 create_watch 只能生成 watch_confirm 确认卡，不得写库；用户点击确认卡「确认」后由客户端调用 POST /v1/watches（Idempotency-Key = 确认卡 card_id），重复点击只创建 1 个。商品卡「降价提醒」设置面板是非 Agent 的确认界面，面板提交即用户确认；客户端打开面板时生成 UUID 作为 Idempotency-Key，重复提交只创建 1 条。确认卡与设置面板必须展示同一组必示字段：平台、商品标题、价格口径说明（BR-WATCH-02、03）、比较条件「券后价 ≤ ¥X」（格式见 BR-WATCH-04）、当前券后价与取价时间、检查频率与延迟说明（BR-WATCH-07）、通道、有效期截止日。Agent 不得静默创建、修改、暂停、取消提醒；修改与取消同样先出确认卡。Agent 可直接调用 list_watches 读取本人提醒。模型只负责把用户文本转为结构化参数，不得参与查询、判定、价格计算。确认卡有效期 watch.confirm_card_ttl_minutes（30 分钟），过期后点确认返回卡片过期并请用户重新发起；卡片内有效时确认仍以 POST 时服务端实时报价为准（BR-WATCH-07）。AI 权限总则见 BR-AI。 | 默认假设 | Agent 工具 create_watch / list_watches / update_watch / cancel_watch schema；watch_confirm 卡片 schema（规划/04 §8.3）；商品卡设置面板；POST /v1/watches Idempotency-Key；Agent 评测集 ≥80 条提醒类用例；验收用例 规划/10 AC-S3-27 |
-| BR-WATCH-19 | **MVP 预埋范围**<br>MVP 只预埋三项，均不对用户展示提醒功能：(1) price_snapshot 价格变更历史——商品详情、查返利/链接识别、转链、搜索的联盟返回在响应后异步写入（BR-WATCH-05 的游程规则，source_kind 按来源区分），写入失败只计数不重试，不得影响接口 P95；price_snapshot 不得含 user_id、device_id、relation_id、subUnionId 等用户标识；只写不带用户级参数（relation_id、按用户分配的推广位/subUnionId、custom_parameters、cPin/xid_buyer、地区、个性化设备标识）的联盟返回，除非 09 CAP-\*-13 已证实价格与该参数无关；拼多多只写搜索/详情通用计划的 goods_sign 结果，并记录 goods_sign_plan。(2) scene 枚举只新增 watch_alert 一个值（13 §13.2「scene 新增（P1）」行；外部入口的 share_ext、wechat_bot、mcp 由该行另行规定，不在本条）；digest、new_arrival、promo_reminder、replenish 不进 scene 枚举，提醒类型的细分以 links.sub_scene 记录（取值 = watch.type，如 price_drop；该列在 P1 随 WT-01 新增，MVP 不建），不扩 scene。(3) 站内信与推送带分类（服务/订阅/营销），通知设置支持按分类关闭。MVP 不建 watch、tracked_item、tracked_query、watch_event、price_observation 表，不注册 create_watch 工具；这些结构在 P1 开工 WT-01 定稿后再迁移。本条是 MVP 范围变更，需负责人确认。 | 已确认 | price_snapshot 表与写入钩子（W2）；规划/04 §2.2 scene；notification.category、/v1/me/notification-settings；规划/05 B1 任务清单；MVP 周验收门 W2 |
+| BR-WATCH-19 | **MVP 预埋范围**<br>MVP 只预埋三项，均不对用户展示提醒功能：(1) price_snapshot 价格变更历史——商品详情、查返利/链接识别、转链、搜索的联盟返回在响应后异步写入（BR-WATCH-05 的游程规则，source_kind 按来源区分），写入失败只计数不重试，不得影响接口 P95；price_snapshot 不得含 user_id、device_id、relation_id、subUnionId 等用户标识；只写不带用户级参数（relation_id、按用户分配的推广位/subUnionId、custom_parameters、cPin/xid_buyer、地区、个性化设备标识）的联盟返回，除非 09 CAP-\*-13 已证实价格与该参数无关；拼多多只写搜索/详情通用计划的 goods_sign 结果，并记录 goods_sign_plan。(2) scene 枚举只新增 watch_alert 一个值（13 §13.2「scene 新增（P1）」行；外部入口的 share_ext、wechat_bot、mcp 由该行另行规定，不在本条）；digest、new_arrival、promo_reminder、replenish 不进 scene 枚举，提醒类型的细分以 links.sub_scene 记录（取值 = watch.type，如 price_drop；该列在 P1 随 WT-01 新增，MVP 不建），不扩 scene。(3) 站内信与推送带分类（服务/订阅/营销），通知设置支持按分类关闭。MVP 不建 watch、tracked_item、tracked_query、watch_event、price_observation 表，不注册 create_watch 工具；这些结构在 P1 开工 WT-01 定稿后再迁移。本条是 MVP 范围变更，负责人 2026-09-30 已确认。 | 已确认 | price_snapshot 表与写入钩子（W2）；规划/04 §2.2 scene；notification.category、/v1/me/notification-settings；规划/05 B1 任务清单；MVP 周验收门 W2 |
 | BR-WATCH-20 | **任务表模型为候选方案**<br>「统一 watch 表承载七类订阅任务（target_kind = item/query/event/category）」只是候选技术方案，不得作为业务规则引用。P1 开工时（WT-01）由实现方写 ADR 在两种方案中选定：A 统一 watch 表 + type 专属 condition JSON（按 type 做 CHECK/JSON Schema 校验）；B 按类型分表。无论选哪种，都必须满足 BR-WATCH-02～18 的字段语义（status 五态、unavailable_reason、condition_version、armed/episode_seq、baseline_\*、last/min_notified_\*、dedupe_key、notification.delivered_price_fen、push_digest 等），且 S3 只实现 price_drop 所需字段。 | 默认假设 | WT-01 契约定稿；WT-02 迁移；ADR 目录 |
 | BR-WATCH-21 | **有券/到货等提醒（S4）**<br>coupon（有券提醒）、back_in_stock（到货提醒）、淘礼金提醒在 S4 立项前只维护目标、依赖与未知项，不得开发。立项前必须先完成对应平台能力验证并补齐与 BR-WATCH-03～16 同等粒度的规则。硬约束：任何提醒不得创建、预占或发放淘礼金；淘礼金只能在用户点击领取时，按 D7 淘礼金预算与 tlj.enabled 开关实时扣减，预算不足时提醒落地页显示「本期礼金已发完」。 | 待验证 | 规划/00 §4 范围表；规划/09 能力验证表；规划/05 S4；淘礼金预算（D7） |
 | BR-WATCH-22 | **大促/精选/复购/上新路线**<br>promo_calendar（P1-b）、digest（P1-c）、replenish（P1-c）、new_arrival（P1-d）只保留目标、依赖、未知项与已知硬约束；硬约束为：Agent 不得无用户确认创建任何主动推荐任务；digest 与 replenish 须用户逐个确认创建，F-PRIV-04「个性化推荐」开关关闭时不生成新任务并立即停止已有任务；digest 每用户最多 3 个、最短间隔 1 天；replenish 只用本 App 历史订单；new_arrival 首次运行只建基线不发提醒；通知分类：digest（精选）、new_arrival（上新）、replenish（复购）按「营销」类，promo_calendar（大促）按「订阅」类（PRD v2.1 §10.19 通知策略）；营销类推送的每日上限、免打扰是否对大促提醒放开，在各类型立项时定（见细则未知项）。 | 默认假设 | 规划/00 §4 范围表；规划/05 后续路线；隐私政策与 F-PRIV-04 个性化推荐开关 |
@@ -482,7 +482,7 @@ S4 若启用「观察到的最低价」标签，须先经法务确认与本禁�
 #### BR-WATCH-19 细则 · MVP 预埋范围
 
 - 状态：已确认（负责人 2026-09-30，依据 docs/changes/20260930-拍板第一批.md §2）
-- 默认值：MVP 范围变更，需负责人确认：MVP 只预埋价格历史（不含用户标识、只写无用户参数的返回）、scene 枚举、通知分类；不建提醒表
+- 默认值：MVP 范围变更（负责人 2026-09-30 已确认）：MVP 只预埋价格历史（不含用户标识、只写无用户参数的返回）、scene 枚举、通知分类；不建提醒表
 - 决策人：负责人
 - 依赖平台能力：联盟价格是否随 relation_id / 渠道 / 地区 / 买家身份变化（09 CAP-TB-13、CAP-JD-13、CAP-PDD-13）
 - 取代：
@@ -615,7 +615,7 @@ PRD v2.1 初值（仅参考，立项时定）：digest 90 天可续，new_arriva
 | promo_calendar、digest、replenish、new_arrival | P1-b/c/d | BR-WATCH-22 |
 
 - 默认理由：S3 只验证一条确定规则；降幅模式需要额外的基线定义与文案，观察最低价标签涉及价格比较表述合规（BR-WATCH-14），放到 S4 按 S3 误报率数据决定。
-- P1-a/b/c/d 分期来自 PRD v2.1（已降为参考），需负责人确认后生效。
+- P1-a/b/c/d 分期来自 PRD v2.1（已降为参考），随本条由负责人 2026-09-30 确认生效。
 
 #### BR-WATCH-27 细则 · 按平台开关的放量与关停
 
@@ -700,10 +700,10 @@ PRD v2.1 初值（仅参考，立项时定）：digest 90 天可续，new_arriva
 
 ### 9.3 本主题未决问题
 
-1. 比较符最终用 ≤ 还是 &lt;，以及实时价已 ≤ 目标价时是拒绝创建还是允许创建但不立即提醒（BR-WATCH-04，默认 ≤ + 拒绝）
-2. S3 范围：是否只做目标价模式，降幅模式与观察最低价标签、有券/到货是否延到 S4，P1-b/c/d 分期是否沿用（BR-WATCH-26）
-3. MVP 是否增加价格历史预埋与通知分类（BR-WATCH-19，MVP 范围变更）
-4. 订阅类频控初值（5 条/日、首条立即 + 10 分钟合并、[22:00, 08:00) 免打扰）与 F-MSG-04 改动（BR-WATCH-15）；PRD v2.1「D13 频控」需在决策映射表中重新编号
+1. 比较符最终用 ≤ 还是 &lt;，以及实时价已 ≤ 目标价时是拒绝创建还是允许创建但不立即提醒：已解决（负责人 2026-09-30 确认，按 BR-WATCH-04 执行），序号保留
+2. 已解决（2026-09-30）：S3 范围与后续分期按 BR-WATCH-26 执行（负责人确认）；序号保留。
+3. 已解决（2026-09-30）：MVP 预埋按 BR-WATCH-19 执行（负责人确认）；序号保留。
+4. 已解决（2026-09-30）：订阅类频控初值按 BR-WATCH-15 执行（负责人确认），01 F-MSG-04 已改为引用它，PRD v2.1「D13 频控」已在 13 的对照表里换算；序号保留。
 5. 三家联盟券后价是商品级还是 SKU 级、多规格取值；某平台可稳定取 SKU 级价时是否在 S3 启用 sku_key（09 验证）
 6. 跨用户共享查价是否成立（价格是否随 relation_id / 地区 / 买家身份变化），不成立的平台 watch.max_per_user 下调到多少（BR-WATCH-08、09 CAP-TB-13/JD-13/PDD-13）
 7. 各平台提醒口径接口（watch.query_api_kind）的最终选择，以及它与点击购买时转链接口券后价的一致率；拼多多 goods_sign 计划能否固定为通用计划

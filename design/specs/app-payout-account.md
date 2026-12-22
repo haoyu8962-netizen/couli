@@ -38,7 +38,7 @@
 | 位置 | 字典键 |
 | --- | --- |
 | 保存失败 | `error.30303.payout_account_change_limit` / `.payout_account_verify_limit`、`error.30307`、`error.30308`、`error.40901`、`error.20001`、`error.20001.phone_invalid`、`error.50301.bank_vendor`（银行卡核验服务不可用，2026-11-01） |
-| 被拦下 | `error.44001`、`cs.appeal_entry`；说明句无键（第 7 节） |
+| 被拦下 | `error.44001`、`cs.appeal_entry`；说明句 `payout_account.risk_blocked.desc` |
 | 二次验证 | `error.10003`、`login.code.countdown` |
 | 待确认一族 | `pending_confirm.title`、`pending_confirm.payout_account.*`、`pending_confirm.abandon*`、`.abandoned`、`.already_done`、`.retry_later`、`.cannot_confirm` |
 | 脱敏写法 | BR-ID-33 细则（服务端脱敏） |
@@ -50,7 +50,7 @@
 | getPayoutAccount | 进页、保存成功后 | 30304 |
 | sendSmsCode / stepUp | 保存前二次验证（微信零钱在拉起授权前） | 20001、44001、44003、42901 / 20001～20004、50305、10405 |
 | createOauthAttempt | 微信零钱授权前（purpose=payout_bind） | 10001、20001、50001、10405 |
-| savePayoutAccount | 【保存】、待确认时原键重发 | 30303、30304、30307、30308、10003、20903、10405、20001、44001、40901、50401、50301 |
+| savePayoutAccount | 【保存】、待确认时原键重发 | 30303、30304、30307、30308、10003、20903、10405、20001、44001、40901、50401、50301、10010 |
 | abandonIdempotencyKey | 待确认时放弃（action=payout_account_change） | 20001、40901、10405 |
 
 ## 5. 权限点与开关
@@ -63,7 +63,7 @@
 
 ## 7. 待定与不一致
 
-- 待上游（契约线）：`withdraw.payout_methods` 不下发客户端（04 §10「服务端业务配置键」），getPayoutAccount 也不带可选方式，收款方式单选显示哪几种无数据来源；savePayoutAccount 只有支付宝、银行卡两种请求形状，微信零钱保存未定义（B2-14）；stepUp 无绑定业务摘要字段（BR-ID-08 细则「绑定业务摘要」试行），PayoutAccountErrors 说明的「换账号返回 10003」依赖它。
-- 待上游（08 BR-TEXT-14 补键）：微信零钱步骤说明「先完成短信验证，再去微信授权，授权回来后保存为收款账号」；`payout_account.risk_blocked.desc`，并在 `cs.appeal_entry` 的用处里补收款账号。
+- 待上游（契约线）：`withdraw.payout_methods` 不下发客户端（04 §10「服务端业务配置键」），getPayoutAccount 也不带可选方式，收款方式单选显示哪几种无数据来源；savePayoutAccount 只有支付宝、银行卡两种请求形状，微信零钱保存未定义（B2-14）；stepUp 已有绑定业务摘要字段 `summary`（CT-26c，2026-10-23），PayoutAccountErrors 说明的「换账号返回 10003」依赖它。
+- 已解决（08 已补 `payout_account.wechat.steps_hint` 等）：微信零钱步骤说明「先完成短信验证，再去微信授权，授权回来后保存为收款账号」；`payout_account.risk_blocked.desc`，并在 `cs.appeal_entry` 的用处里补收款账号。
 - 待上游（08 BR-ID-33）：微信零钱的脱敏显示格式（WithdrawWechat「微信零钱 **三」与 PayoutAccountWechatBound「**三 的微信零钱」两种原稿写法）。
 - 待上游（负责人提供素材）：支付宝、微信（微信零钱）官方图标未入 `design/icons/platform/`，入库前只写文字。

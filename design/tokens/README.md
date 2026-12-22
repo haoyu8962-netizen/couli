@@ -45,8 +45,8 @@ python3 scripts/sync-brand.py --check
 | 消费端 | 接法（由规划/05 DS-02 实现，本仓库只定义取值） |
 | --- | --- |
 | H5 / 管理后台（CSS） | 只加载一份 `variables.css`：`:root` 是浅色值；`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` 与 `:root[data-theme="dark"]` 是两个**同值**的深色块，只覆盖带 `dark` 的令牌，并把 `color-scheme` 设为 `dark`。页面默认跟随系统；App 内 H5 由宿主在 `<html>` 上写 `data-theme="dark"` / `"light"` 与原生保持同一主题，站外 H5 不写该属性。页面不要再写 `color-scheme: only light` |
-| iOS（Asset Catalog） | 每个颜色令牌一个 Color Set，`Any Appearance` 填 `value`、`Dark` 填 `dark`；SwiftUI 用 `Color("color-text-primary")` 之类的令牌名取色，系统切换外观时自动换值，不在视图里判断 `colorScheme`。阴影两套用 `shadow.*.dark` 对应 |
-| Android（资源目录） | `values/colors.xml` 放 `value`、`values-night/colors.xml` 放同名的 `dark`；Compose 主题按 `isSystemInDarkTheme()` 选 `lightColorScheme` / `darkColorScheme`，两套都从令牌生成，并把 M3 的 `surfaceContainer*`、`secondaryContainer`、`scrim` 等映射补齐（组件清单 §7）。八位十六进制换成 `#AARRGGBB` |
+| iOS（生成的 Swift） | `gen.py` 生成 `DesignTokens.colors`（`value`）与 `colorsDark`（`dark`），视图经 `CouliColor` 按令牌名取动态颜色，外观切换时自动换值（正式包现锁浅色，等 DSX-127），不在视图里判断 `colorScheme`。阴影两套用 `shadow.*.dark` 对应 |
+| Android（生成的 Kotlin） | `values/`、`values-night/` 只放窗口底色（启动图标底色只在 `values/`）；Compose 主题按 `isSystemInDarkTheme()` 选 `lightColorScheme` / `darkColorScheme`，两套都取生成的 Kotlin 令牌 `DesignTokens`（`value` / `dark`），并把 M3 的 `surfaceContainer*`、`secondaryContainer`、`scrim` 等映射补齐（组件清单 §7）。八位十六进制换成 `#AARRGGBB` |
 | 鸿蒙（资源目录） | `resources/base/element/color.json` 放 `value`、`resources/dark/element/color.json` 放同名的 `dark`；ArkUI 用 `$r('app.color.color_text_primary')` 引用，系统深色时自动命中 `dark` 目录；八位十六进制同样换成 `#AARRGGBB`；系统组件的品牌色经 `ThemeControl.setDefaultTheme` 按令牌映射 |
 | 代码仓库契约 | `contracts/design-tokens.json` 接收本文件的固定版本快照（含 `dark` 字段），各端生成器从同一快照产出上述资源，不手工维护第二套数值（规划/03 §10.1） |
 

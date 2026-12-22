@@ -19,7 +19,7 @@
 | `layers/adaptive-foreground.svg` | Android / 鸿蒙安全区前景，对应 `icon-foreground.png` |
 | `layers/monochrome.svg` | 自适应单色前景，对应 `icon-monochrome.png` |
 
-当前交付是 SVG、PNG 与分层源文件，已在本机 Icon Composer 成功导入 body / tail 两个 SVG（工具显示 2 layers in 1 group，原画布位置与 100% 比例）；颜色面板与保存窗口的自动化读取随后失效，因此未完成外观验收，也未生成 `.icon` 文件。此次导入验证不能视为材质或真机验收。Android、鸿蒙的密度资源及平台接入需在相应工程阶段完成。
+当前交付是 SVG、PNG 与分层源文件，已在本机 Icon Composer 成功导入 body / tail 两个 SVG（工具显示 2 layers in 1 group，原画布位置与 100% 比例）；颜色面板与保存窗口的自动化读取随后失效，因此未完成外观验收，也未生成 `.icon` 文件。此次导入验证不能视为材质或真机验收。三端工程的图标资源已接入（BRAND-01，2026-10-19，代码已合并），真机验收未做。
 
 ## Apple 指南与本方案的对应
 

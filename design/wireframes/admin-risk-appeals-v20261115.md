@@ -14,7 +14,7 @@
   - 工作台「待处理申诉」卡（`adminGetDashboard` 的 `todo[].key=appeal_pending`，需 `risk.appeal`）：点卡进入本页签，落在「处理中」。工作台本身要 `dashboard.view`；样例账号风控小狸没有 `dashboard.view`，它从侧栏进入。
   - 侧栏「风控」→「申诉」页签。
   - 代登记成功、被拦请求查找结果里的「打开申诉」都进入申诉详情。
-- 权限点：`risk.appeal`（读写同一个点；读不需要二次验证）。撤销结案另按详情的 `revoke_permission` 需要 `risk.ban` / `risk.freeze` / `risk.blocklist` 之一并做动态码档二次验证（见 §3）。没有 `risk.appeal` 时列表与详情都回 10403（`data.reason=admin_permission_denied`），整页显示无权限（AdmRiskAppealsNoPerm、AdmRiskAppealDetailNoPerm）。
+- 权限点：`risk.appeal`（读写同一个点；读不需要二次验证）。撤销结案另按详情的 `revoke_permission` 需要 `risk.ban` / `risk.freeze` / `risk.blocklist` 之一；其中只有撤销冻结要二次验证（sudo，2026-11-23 起，BR-ID-34），其他情况画板上的盾牌和动态码弹窗都已不适用。没有 `risk.appeal` 时列表与详情都回 10403（`data.reason=admin_permission_denied`），整页显示无权限（AdmRiskAppealsNoPerm、AdmRiskAppealDetailNoPerm）。
 - 谁能看到：持 `risk.appeal` 的账号（客服、风控），超级管理员持有全部权限点。申诉人「用户详情」链接另需 `user.lookup`。
 - 涉及资金：撤销订单申诉会让结算模块生成「申诉恢复」差错单，撤销封禁会解封并改动联盟绑定；按涉资金页面评审。
 
@@ -47,7 +47,7 @@
   - 申诉人陈述卡：`content`（保留换行）。
   - 相关风控记录卡：`risk_hits[]`（新的在前，最多 50 条）——命中时间、规则（`rule_id` + `rule_name`）、处置（`risk_action`）、关联对象（`ref_type` + `ref_id` 原样显示：末 8 位 + 复制，与申诉编号同一画法；订单的 `ref_id` 是对象编号，契约没说返回平台单号，见 §7 P-26）。
 - 右栏：
-  - 处理中：结案卡——结论单选「维持 / 撤销」（各带按对象类型写的效果说明）；撤销项在 `revoke_permission` 不为空时带「需 {权限点} 与动态码」，本人没有该权限点时置灰并写原因；「结案内部说明」（`note`，1–200 字，计数）；通知方式提示；【提交结案】（撤销且需验证时带盾牌图标与「需动态码二次验证」，选维持时写「维持：只需申诉处理权限，不需动态码」）。
+  - 处理中：结案卡——结论单选「维持 / 撤销」（各带按对象类型写的效果说明）；撤销项在 `revoke_permission` 不为空时带「需 {权限点}」（只有撤销冻结另要 sudo 二次验证，2026-11-23 起），本人没有该权限点时置灰并写原因；「结案内部说明」（`note`，1–200 字，计数）；通知方式提示；【提交结案】（撤销冻结时带盾牌图标与「需二次验证」，选维持时写「维持：只需申诉处理权限，不需动态码」）。
   - 已结案：结案结果卡——结论、结案人、结案时间、效果提示；结案人是本人（或有 `audit.view_all`）时给「查看操作日志」链接，否则一句说明。内部说明只在操作日志，本页不显示。
 
 ### 2.3 代登记申诉对话框（`adminRegisterAppeal`；查找用 `adminListBlockedRequests`）
@@ -66,7 +66,7 @@
 | 查被拦请求 | `adminListBlockedRequests` · GET /admin/v1/blocked-requests | `risk.appeal` | 无 | 结果表；按手机号查到结果写审计 | 10001；10403；20001 `phone_invalid` / 三选一 / `page_size`；429；5xx（返回码一览 AdmRiskAppealRegisterErrors） |
 | 代登记 | `adminRegisterAppeal` · POST /admin/v1/appeals | `risk.appeal` | 无 | 关闭对话框，打开返回的申诉详情（AdmRiskAppealRegistered） | 10001；10403；20001 `target_id`（AdmRiskAppealRegisterInvalid）/ `reason` / `content` / `user_id`；30418（AdmRiskAppealRegisterUsedUp）；429；5xx；结果未知（AdmRiskAppealRegisterUnknown） |
 | 认领 | `adminClaimAppeal` · POST /admin/v1/appeals/{appeal_id}/claim（`expected_row_version`） | `risk.appeal` | 无 | 用返回的详情刷新（AdmRiskAppealClaimed） | 10001；10403；20001 `appeal_id`；20902 `resource=appeal` 刷新（AdmRiskAppealClaimConflict）；429；5xx；结果未知（AdmRiskAppealClaimUnknown；重试后确认上次已生效 AdmRiskAppealClaimUnknownDone） |
-| 结案 | `adminResolveAppeal` · POST /admin/v1/appeals/{appeal_id}/resolve（`decision`、`note`、`expected_row_version`；需要时带 `X-Step-Up-Token`） | `risk.appeal`；撤销另按 `revoke_permission`（见下） | 撤销且 `revoke_permission` 不为空时 totp 档（10003 `data.tier=totp`） | 右栏换成结案结果（AdmRiskAppealResolved） | 10001；10003 弹动态码（AdmRiskAppealResolveStepUp）；10403（AdmRiskAppealResolveNoPerm）；20001 `note`（AdmRiskAppealResolveInvalid）/ `appeal_id`「找不到这条申诉」（返回码一览）；20902 已结案（AdmRiskAppealResolveConflict）/ 仍处理中（AdmRiskAppealResolveStale）；429；5xx；结果未知（AdmRiskAppealResolveUnknown；重试后确认上次已生效 AdmRiskAppealResolveUnknownDone） |
+| 结案 | `adminResolveAppeal` · POST /admin/v1/appeals/{appeal_id}/resolve（`decision`、`note`、`expected_row_version`；需要时带 `X-Step-Up-Token`） | `risk.appeal`；撤销另按 `revoke_permission`（见下） | 只有撤销冻结为 sudo（10003 `data.tier=sudo`），其余不验证 | 右栏换成结案结果（AdmRiskAppealResolved） | 10001；10003 弹动态码（AdmRiskAppealResolveStepUp）；10403（AdmRiskAppealResolveNoPerm）；20001 `note`（AdmRiskAppealResolveInvalid）/ `appeal_id`「找不到这条申诉」（返回码一览）；20902 已结案（AdmRiskAppealResolveConflict）/ 仍处理中（AdmRiskAppealResolveStale）；429；5xx；结果未知（AdmRiskAppealResolveUnknown；重试后确认上次已生效 AdmRiskAppealResolveUnknownDone） |
 
 结案的四种情况（契约 `adminResolveAppeal`、`adminGetAppeal` 的 `revoke_permission`；BR-ID-36 细则「被拦截请求申诉」权限）：
 
@@ -74,10 +74,10 @@
 | --- | --- | --- |
 | 选维持（任何对象） | 只要 `risk.appeal`，不需动态码 | AdmRiskAppealDetailUphold |
 | 撤销且 `revoke_permission=null`（订单申诉；被拦请求 `cause=rule`） | 只要 `risk.appeal`，不需动态码 | AdmRiskAppealDetailOrder |
-| 撤销且 `revoke_permission` 为 `risk.ban` / `risk.freeze` / `risk.blocklist`，本人有该点 | 该点 + totp 档动态码 | AdmRiskAppealDetail（已选撤销，按钮带盾牌）→ AdmRiskAppealResolveStepUp |
+| 撤销且 `revoke_permission` 为 `risk.ban` / `risk.freeze` / `risk.blocklist`，本人有该点 | 该点；`risk.freeze` 另要 sudo 二次验证 | AdmRiskAppealDetail（已选撤销，按钮带盾牌）→ AdmRiskAppealResolveStepUp |
 | 同上，本人没有该点 | 「撤销」置灰并说明；只能维持或请有权限的人结案 | AdmRiskAppealResolveNoPerm（申诉样例账号） |
 
-前端只按详情返回的 `revoke_permission` 决定要不要盾牌与置灰，不自己按对象类型推。结案的检查顺序（契约）：`risk.appeal` → 请求体 → `appeal_id` → 20902 → 撤销另需的权限点 → 动态码，所以 20902 先于 10003 出现。
+前端按详情返回的 `revoke_permission` 决定要不要置灰，只有 `risk.freeze` 带盾牌（2026-11-23 起），不自己按对象类型推。结案的检查顺序（契约）：`risk.appeal` → 请求体 → `appeal_id` → 20902 → 撤销另需的权限点 → 动态码，所以 20902 先于 10003 出现。
 
 ## 4. 各状态怎么显示
 
@@ -96,7 +96,7 @@
     - 回 20902，重新读取后处理人是别人或已结案：按 AdmRiskAppealClaimConflict / AdmRiskAppealResolveConflict 显示。上次没生效、重试成功：同 AdmRiskAppealClaimed。
   - 结案（AdmRiskAppealResolveUnknown）：结案卡锁定（结论、内部说明保留），【用户详情】置灰，提示条在卡内顶部，按钮行只有【去列表核对】【重试】。原样重发安全的依据：契约 `adminResolveAppeal` 用 `expected_row_version` 做 CAS，「the CAS keeps a retry from closing twice」。重试后：
     - 回 20902，重新读取后 `status` 已不是处理中且 `handler_id` 是本人：契约写明结案时「`status` becomes the decision, `closed_at` the server's current time, `handler_id` the caller」（openapi.yaml 第 22599–22608 行），所以这说明上次已生效 → 提示「上次的结案已生效」，右栏显示本人的结案结果（AdmRiskAppealResolveUnknownDone）。
-    - 回 20902，已结案但结案人不是本人：同 AdmRiskAppealResolveConflict；仍处理中：同 AdmRiskAppealResolveStale。上次没生效、重试成功：同 AdmRiskAppealResolved。带动态码的撤销：重试时带上次的 `X-Step-Up-Token`；契约把令牌的有效期和可用次数留给服务端决定（`adminStepUp`：「the token lifetime and number of uses … the server decides」），所以令牌能否复用列为待定（§7 P-23）；若服务端回 10003 就再弹动态码，验证后用新令牌重发同一请求。注意契约检查顺序 20902 先于 10003，上次已结案时重试先得到 20902，不会白要一次动态码。
+    - 回 20902，已结案但结案人不是本人：同 AdmRiskAppealResolveConflict；仍处理中：同 AdmRiskAppealResolveStale。上次没生效、重试成功：同 AdmRiskAppealResolved。带动态码的撤销：重试时带上次的 `X-Step-Up-Token`；契约把令牌的有效期和可用次数留给服务端决定（`adminStepUp`：「the token lifetime and number of uses … the server decides」），这是当时的契约，现在已写明：业务成功才作废，明确被拒后有效期内可再用，服务端也不确定结果时不能再用（回 10003）；若服务端回 10003 就再弹动态码，验证后用新令牌重发同一请求。注意契约检查顺序 20902 先于 10003，上次已结案时重试先得到 20902，不会白要一次动态码。
 
 ## 5. 文案与出处
 
@@ -121,14 +121,14 @@
 | 结论效果（账户 · 封禁） | 维持：风控状态恢复为封禁，限制照旧；撤销：风控状态改为正常，按解封处理（淘宝授权失效需本人重新授权） | 契约 `adminResolveAppeal` 效果段、BR-ID-31；措辞草拟 |
 | 结论效果（订单） | 维持：订单不再显示申诉中，返利状态不变（作废的仍作废，扣回的仍扣回）；撤销：系统生成「申诉恢复」差错单（作废与扣回的订单都适用），在「对账与差错」由有权限的人处理后恢复 | 契约 `adminResolveAppeal`（D10-1180）、BR-FUND-22 申诉恢复 ①②；措辞草拟 |
 | 结论效果（被拦请求 · 名单） | 维持：拦截照旧；撤销：造成拦截的黑名单条目在同一操作里移出，系统不代为重新提交 | 契约 `adminResolveAppeal`、BR-ID-31、BR-ID-36 细则；措辞草拟 |
-| 需要的权限 | 撤销封禁另需 risk.ban 权限，并做动态码二次验证；需 {权限点} 与动态码；当前账号没有 {权限点}，不能撤销… | 契约 `revoke_permission`；措辞草拟 |
+| 需要的权限 | 撤销封禁另需 risk.ban 权限；需 {权限点}（只有撤销冻结加「并做二次验证」）；当前账号没有 {权限点}，不能撤销… | 契约 `revoke_permission`；措辞草拟 |
 | 维持提示 | 维持：只需申诉处理权限，不需动态码 | 契约 `adminResolveAppeal`（upholding never needs either）；措辞草拟 |
 | 通知方式提示 | 结案后系统给申诉人发「申诉结果」站内信（APPEAL_RESULT）…；被拦请求：不发站内信、不发短信，由客服在企业微信会话里告知本人 | BR-TEXT-23、BR-ID-36、契约 `adminResolveAppeal`；措辞草拟 |
 | 内部说明 / 登记原因提示 | 只写入操作日志，不对申诉人（本人）显示；1–200 字 | 契约 `note` / `reason` |
 | 查找提示（手机号） | 11 位中国大陆手机号；按关联手机号和该号码现在所属账号查。查到结果时这次查找会记入操作日志 | 契约 `adminListBlockedRequests`；措辞草拟 |
 | 风控记录卡副标题 | 最近 50 条，新的在前；只显示时间、规则、处置与关联对象，不显示命中的值与规则条件 | 契约 `adminGetAppeal` `risk_hits` |
 | 结果未知提示条（三张） | 「…结果未知」「请求已经发出，但没有收到结果…」「【重试】…原样再发一次…不会重复…」「【去列表核对】…」 | 草拟；重发不重复的说法出自契约（见 §4） |
-| 结案结果未知 · 动态码 | 重试时带上次验证得到的凭证 [待定：这张凭证在重试时能否再次使用] | 待定（§7 P-23） |
+| 结案结果未知 · 动态码 | 重试时带上次验证得到的凭证 （已失效就重新验证一次） | 契约 `adminStepUp`（2026-11-16 起写明） |
 | 返回原申诉（RegisterErrors） | [待定：前端分不出新建与返回原申诉] | 待定（§7 P-06） |
 | 结果未知后确认已生效 | 上次的认领已生效 / 上次的结案已生效（重试时服务端回「状态已变化…」，页面已重新读取…） | 草拟；判断依据契约（§4） |
 | 「已结案」页签查询 | [待定：「已结案」页签点开后发哪个查询] | 待定（§7 P-01） |
@@ -155,7 +155,7 @@
 | AdmRiskAppealClaimConflict | 后台 · 风控 · 申诉详情 · 认领冲突（20902） | 别人先认领 | 改过（去「剩 N」） |
 | AdmRiskAppealClaimUnknown | 后台 · 风控 · 申诉详情 · 认领结果未知 | 认领结果未知，结案卡锁定，【用户详情】置灰 | 新画 |
 | AdmRiskAppealClaimUnknownDone | 后台 · 风控 · 申诉详情 · 认领结果未知后确认已生效 | 重试回 20902、重读后处理人是本人 | 新画 |
-| AdmRiskAppealResolveStepUp | 后台 · 风控 · 申诉结案 · 动态码 | 撤销封禁的 totp 动态码弹窗 | 改过（去「剩 N」） |
+| AdmRiskAppealResolveStepUp | 后台 · 风控 · 申诉结案 · 动态码 | 撤销封禁的动态码弹窗（2026-11-23 起撤销封禁不验证，这个弹窗只在撤销冻结时用） | 改过（去「剩 N」） |
 | AdmRiskAppealResolveSubmitting | 后台 · 风控 · 申诉结案 · 提交中 | 结案在途 | 改过（去「剩 N」） |
 | AdmRiskAppealResolved | 后台 · 风控 · 申诉详情 · 已结案（撤销） | 结案成功 | 沿用 |
 | AdmRiskAppealResolveInvalid | 后台 · 风控 · 申诉结案 · 说明未填（20001） | `note` 校验 | 改过（去「剩 N」） |
@@ -203,7 +203,7 @@
 | P-20 | 后台读接口无响应借用 App 的 `net.unavailable`（旧稿 §7-20） | 照用 | 负责人 | 已按默认处理（Jev 0.96，待负责人看稿时可推翻） |
 | P-21 | 结案结果卡「查看操作日志」的筛选：契约 `adminListAuditLogs` 的 `target_type` 是自由文本，没写申诉记录的取值（旧稿 §7-21，仍未解决） | 链接只带 `target_id={appeal_id}`；没有查看全部日志权限的账号只看得到自己的记录，实现时在链接提示里注明（画板不另画） | 契约线 | 转契约线补（不问负责人）：`adminListAuditLogs` 写明申诉记录的 `target_type` 取值，页面据此给「查看操作日志」加类型筛选（没有查看全部日志权限的账号只看得到自己的记录，实现时在链接提示里注明）。 |
 | P-22 | 20902 仍处理中时多一句「处理人已变为…请确认后重新提交」（旧稿 §7-22） | 照画（AdmRiskAppealResolveStale） | 负责人 | 已按默认处理（Jev 0.91，待负责人看稿时可推翻） |
-| P-23 | 带动态码的撤销结案在结果未知后重试，上次的 `X-Step-Up-Token` 能否再用：契约 `adminStepUp` 把令牌有效期与可用次数留给服务端；后端主干的现行实现是业务成功才作废令牌、被拒或出错时释放（admin 权限守卫，测试 AC-B1-34h） | 重试原样带上次令牌；服务端回 10003 时再弹动态码 | 契约线 / 后端 | 转契约线补（不问负责人）：把后端现行行为写进契约 `adminStepUp`：二次验证令牌业务成功才作废，被拒或出错时释放、有效期内可再用（admin 权限守卫的实现；测试 AC-B1-34h 验证了成功后不可再用）。写明后画板把占位换成确定说法。与「内容 P-12」是同一件事。 |
+| P-23 | 带动态码的撤销结案在结果未知后重试，上次的 `X-Step-Up-Token` 能否再用：契约 `adminStepUp` 把令牌有效期与可用次数留给服务端；后端主干的现行实现是业务成功才作废令牌、被拒或出错时释放（admin 权限守卫，测试 AC-B1-34h） | 重试原样带上次令牌；服务端回 10003 时再弹动态码 | 契约线 / 后端 | 已写进契约（2026-11-16，CT-24zzl；服务端也不确定结果时不能再用，2026-11-25 CT-24zzv 补）。原处理：把后端现行行为写进契约 `adminStepUp`：二次验证令牌业务成功才作废，被拒或出错时释放、有效期内可再用（admin 权限守卫的实现；测试 AC-B1-34h 验证了成功后不可再用）。写明后画板把占位换成确定说法。与「内容 P-12」是同一件事。 |
 | P-24 | 订单申诉详情是否显示订单当前返利状态（作废 / 扣回）：`adminGetAppeal` 不返回订单的返利状态，撤销后走 R12 还是 R13 由结算模块按订单现状定 | 效果说明写成两种都适用的通用说法，不显示状态 | 负责人（要显示需契约线加字段） | 已按默认处理（Jev 0.91，待负责人看稿时可推翻） |
 | P-26 | 风控记录「关联对象」要不要显示成平台订单号：契约 `ref_id` 是对象编号（示例为 UUID），没说返回平台单号 | 按 `ref_type` + `ref_id` 原样显示，末 8 位 + 复制 | 契约线（要显示平台单号需补字段） | 转契约线补（不问负责人）：如要在风控记录里显示平台订单号，`risk_hits` 行需加平台单号字段；不加则维持显示对象编号。 |
 | P-25 | 「处理时限」把 `deadline_at`（次日 00:00）显示为前一日 24:00 | 照旧稿显示前一日 24:00 | 负责人 | 已按默认处理（Jev 0.94，待负责人看稿时可推翻） |

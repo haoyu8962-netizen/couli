@@ -53,7 +53,7 @@
 
 ## 7. 待定与不一致
 
-- 契约 `routes.json` 尚无 `InviteBackfill`（01 §4.2 有），待上游（契约线）。
+- 契约 `routes.json` 已有 `InviteBackfill`（可选参数 `source`，CT-22c，2026-10-22）。
 - 30401 文案：登录 v2 `LoginInviteFillError` 用了表 A 以外的句子，本页按表 A；两处统一待上游（改表 A 或改登录稿）。
 - 42901 / 30402 在 BR-INV-06 细则、BR-INV-09 正文的说法与表 A 不同；本页按表 A，待上游（08 内部同步）。
 - 表 C `invite.post_login.optional_hint` 写死天数，按 BR-TEXT-13 应由 `backfill_hours` 渲染（只影响登录来源），待上游。

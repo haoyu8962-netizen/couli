@@ -1,10 +1,10 @@
 # 会话交接模板
 
-用途：编排会话结束、上下文快满、或把工作移交给另一个会话时写。存 `rebate-private/ops-state/handoff/<YYYYMMDD-HHMM>.md`（私有库，不进公开仓库），每份不超过 40 行。规则见 `规划/11` §5.1、§5.2。
+用途：编排会话结束、上下文快满、或把工作移交给另一个会话时写。存 `rebate-private/ops-state/handoff/<YYYYMMDD-HHMM>.md`（私有库，不进公开仓库；目录还没建，`pnpm ops:handoff` 现写 `couli-runs/handoff/`，总入口是 `couli-runs/HANDOFF.md`），每份不超过 40 行。规则见 `规划/11` §5.1、§5.2。
 
 写之前先做三件事：
 
-1. 在途状态落盘：`couli-runs/state/` 同步到 `rebate-private/ops-state/`。
+1. 在途状态落盘：`couli-runs/state/`（私有库 `ops-state/` 建好后再同步过去）。
 2. 负责人本轮的答复已写入 `规划/11` §7.3 批准栏与 `ops/approvals.yaml` 并提交。
 3. 释放编排锁（或写明仍由哪个后台运行持有、预计何时结束）。
 

@@ -85,14 +85,14 @@
   - 字体：**补齐 M3 全部 15 个字体角色**（审计：只映射了 8 个，`CouliTheme.kt:137-147`），字阶取令牌。
   - 形状：`shapes` 取令牌圆角（审计：没传，用的是默认值）。
 - 页面读 `MaterialTheme`（审计：页面里读 `MaterialTheme` 为 0、直接读 `CouliColors` 822 处），迁移页面时逐步改。
-- 深色：跟随系统（已做，`CouliTheme.kt:25`）；深色色值进令牌唯一源（审计：仍是提案，`CouliThemeTokens.kt:12-17`）。
+- 深色：跟随系统（已做，`CouliTheme.kt:25`）；深色色值取令牌唯一源（已做，2026-11-06 起浅深两套都读生成的 `DesignTokens`）。
 - 层级：优先用 M3 色调层级表达层次，阴影只取令牌（审计：卡片一档阴影 2dp、透明度 0.06，`CouliFoundation.kt:80-81`、`:148-171`）。
 
 ## 7. 审计发现与迁移优先级（`c8eac4a`）
 
 | # | 问题 | 证据 | 优先级 | 承接 |
 | --- | --- | --- | --- | --- |
-| 1 | 底栏是一行 Row | `NavigationComponents.kt:255-315` | P0 | FU-AND-NAV-BAR-android |
+| 1 | 底栏是一行 Row | `NavigationComponents.kt:255-315` | P0 | FU-AND-NAV-BAR-android（2026-11-10 已换 M3 `NavigationBar`，`bbde9ea5`） |
 | 2 | G1 守卫方向相反（feature 不得直接用 13 个 M3 控件）；基线已过期；LINT-STYLE 计划还要把 Button 系列加入禁用 | `DesignSystemGuard.kt:6-31`、`tools/ci/design-system-required-baseline.txt` 第 12、14 行；DSX 计划 LINT-STYLE-android | P0 | FU-AND-G1-SYSTEM-CONTROLS |
 | 3 | NavBar 默认常开 BackHandler，没有预测性返回；导航无转场 | `NavigationComponents.kt:72`、`AppNavHost.kt:108` | P0 | 页面模板 |
 | 4 | 按钮与图标按钮用 Box 重画，页面调用 99 + 21 处 | `CouliButtons.kt:83-98`、`:309-321` | P1 | L2 冲刺（品牌按钮样式） |

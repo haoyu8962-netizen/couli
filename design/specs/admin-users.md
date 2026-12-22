@@ -15,7 +15,7 @@
 | 空 | AdmUsersStates.dc.html（9451306f33d4）第一段 | 条件无结果 | 同上，items 置空 |
 | 加载中 | 同上第二段 | 请求在途 | 本地：Table loading（骨架） |
 | 出错 | 同上第三段 | 网络 / 5xx / 解析失败 | 本地：Result + 【重试】，条件保留 |
-| 只有 lookup | 不适用（无画板） | 无 `user.list`、有 `user.lookup` | 列表不可浏览，只能按 UID / 完整手机号 / 订单号查单个（adminLookupUser） |
+| 只有 lookup | 不适用（无画板） | 无 `user.list`、有 `user.lookup` | 列表不可浏览，只能按 UID / 完整手机号查单个（adminLookupUser；按订单号查契约还没有） |
 | 无权限 | 不适用 | 两者都无 | 菜单隐藏；10403 |
 
 画板列表里的 UID、昵称、脱敏手机号、邀请码、余额均为样例数据；风控状态值为样例。
@@ -42,7 +42,7 @@
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | adminListUsers | 进入、查询、切页、重试 | 10001、10403、20001 |
-| adminLookupUser | 只有 lookup 时按单个标识查 | 同上；无结果返回空 |
+| adminLookupUser | 只有 lookup 时按单个标识查 | 同上；查不到为 20001（`data.fields` 指所填的 `uid` 或 `phone`） |
 | adminCreateExport | 点【导出】 | 10403（无 export） |
 
 ## 5. 权限点与开关（04 §11.1）
@@ -55,4 +55,4 @@
 
 ## 7. 待定与不一致
 
-- `user.lookup` 是否支持订单号：契约 CT-02j 待核（后台缺口审计 §6 待核 ①）；定前按 04 §11.1 的写法（UID、完整手机号、订单号）做输入校验。
+- `user.lookup` 是否支持订单号：已核（2026-12-22）：契约只收 `uid` 或完整手机号，按订单号查还没有；输入校验只放前两种。

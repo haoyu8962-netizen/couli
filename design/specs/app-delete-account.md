@@ -44,7 +44,7 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| getDeletion / requestDeletion / cancelDeletion（契约均 planned） | 进页 / 二次验证后 / 【撤回注销】 | requestDeletion：10003、20903、30412、30416；cancelDeletion：10007 |
+| getDeletion / requestDeletion / cancelDeletion（均已实现） | 进页 / 二次验证后 / 【撤回注销】 | requestDeletion：10003、20903、30412、30416、10010；cancelDeletion：10007 |
 | sendSmsCode、stepUp、createOauthAttempt | 二次验证 | 20002、20003、20004、50305 |
 | abandonIdempotencyKey | 待确认「放弃」 | 40901 |
 

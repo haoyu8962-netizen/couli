@@ -2,7 +2,7 @@
 
 > 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：「找回」页签停用，随代码清理下线。
 
-- 核对版本：规划提交 408f6d3（负责人 2026-10-18 后台第 1 批定稿「全部按推荐」，`docs/changes/20261018-后台第1批定稿.md`）；代码主干 16b6f5aa（rebate-platform 远端 main，2026-10-18 核对，后端详情、reveal 已 done；联盟授权、封禁冻结、调等级、改上级、直推名单、编辑会员信息、实名更正、副本导出待契约 / 任务；派发前再核对一次）
+- 核对版本：规划提交 408f6d3（负责人 2026-10-18 后台第 1 批定稿「全部按推荐」，`docs/changes/20261018-后台第1批定稿.md`）；代码主干 16b6f5aa（rebate-platform 远端 main，2026-10-18 核对，后端详情、reveal 已 done；其后（2026-12-22 核）联盟授权、封禁冻结的前后端已合并；编辑会员信息、实名更正、副本导出的后端已实现、页面未接；调等级、改上级、直推名单页面已做、接口仍 planned；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 1 批」
 - 路由：后台资源 `users/{id}`，六个页签 `?tab=overview|funds|orders|claims|withdrawals|risk`；从哪来：用户查询、一框搜、工作台卡、订单 / 提现详情里的 UID；去哪：调账与核销（调整余额）、余额流水、订单详情、找回审核、提现单详情、风控命中
 - 需求：01 F-ADM-04（含 2026-10-18 回写的直推名单、调等级、改上级）；规则只引编号：BR-ID-20 细则（联盟授权）、BR-INV-10、BR-ID-27 / 28、BR-FUND-24 细则「后台入口」；验收：AC-ADM-04（同号规则）、10 AC-S2-59、AC-S2-56（调账）、AC-S1-51-TB（重置授权）、AC-S1-157；任务：05 F1-07c/d、F1-07g
@@ -22,7 +22,7 @@
 | 调等级 | AdmUserLevelChange.dc.html（25f3d9e85add） | 点【调等级】 | adminChangeUserLevel（不做二次验证） |
 | 改上级（不可改 / 可改） | AdmUserInviterChange（a08a8e0fc0af）/ ChangeOk（d11959658e0f） | 点【改上级】；30409 时只显示原因 | adminChangeInviter（30409 / 30401 / 30403） |
 | 直推名单 | AdmUserInvitees.dc.html（2b26c632123f） | 点【查看直推名单】 | adminListInvitees · 分页 |
-| 调整余额 | AdmUserBalanceAdjust.dc.html（5934367b5692） | 点【调整余额】 | 同调账单 adminCreateAdjustment（短信档） |
+| 调整余额 | AdmUserBalanceAdjust.dc.html（5934367b5692） | 点【调整余额】 | 同调账单 adminCreateAdjustment（strict） |
 | 联盟授权重置 / 停用 | AdmUserUnionReset（b9024d6d5d84）/ AdmUserUnionDisable（df9a420a2c13） | 淘宝行【重置授权】；各行【停用返利】 | union-bindings reset / disable / enable |
 | 冻结 / 解冻 | AdmUserFreeze（b6d90526c83d）/ AdmUserUnfreeze（ac95f7172e1f） | 标题行【冻结】【解冻】 | 风控接口（`risk.freeze`） |
 | 客服代办入口（实名更正 / 编辑会员信息 / 个人信息副本） | AdmUserRealnameForm（8da59c8a8be0）/ AdmUserEdit（94d6b7574499）/ AdmUserDataExportList（f4a4f0e0b6fd）；旧稿 AdmUserRealnameFix（2ff7a14f7aea）、AdmUserDataExport（3daf610040fc）留作历史，被取代 | 点对应卡 | 对话框规格见 [admin-user-assist.md](admin-user-assist.md)（2026-11-01 定稿；入口改指与旧稿取代见其 §7 第 1–3 项），本页只登记入口 |

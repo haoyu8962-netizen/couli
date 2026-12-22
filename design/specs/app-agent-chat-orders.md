@@ -42,7 +42,7 @@
 | 收益卡 | `agent.earnings.summary` / `.history` / `.fallback` / `.unavailable` / `.applied_amount` / `.open_wallet` / `.open_records` |
 | 找回草稿卡 | `claim.guide.paid_date`、`claim.guide.caution`、`error.302xx`（同找回页） |
 | 客服、外壳 | `cs.wechat_unavailable`；`ai_label`、`agent.disclaimer.commission`、`clipboard.paste_hint.agent`（第 1 批外壳） |
-| 卡片标题等其余文字 | 08 无键（第 7 节） |
+| 卡片标题等其余文字 | `agent.card.*`、`agent.earnings.last_withdrawal`、`agent.order.title` |
 
 ## 4. 接口
 
@@ -63,7 +63,7 @@
 ## 7. 待定与不一致
 
 - 待上游（契约线，04 §8.3 / 03 §7.4）：找回接口必填付款日期（BR-ATTR-17），`claim_draft` 卡没有付款日期字段，`submit_action` 怎样带上用户选的 paid_date 未定义；`FindOrder` 路由 params 为空对象，「打开找回记录并定位这条申请」无法带上 claim_id。
-- 待上游（08 BR-TEXT-14 / BR-TEXT-22 补键）：收益卡「最近一笔提现」；auth_required 卡标题「登录后查订单」「绑定手机号后查订单」；找回草稿卡标题「找回这笔订单」、打开时间一行与「付款日期」输入；客服卡说明句。
+- 已解决（08 已补，见 §3）：收益卡「最近一笔提现」；auth_required 卡标题「登录后查订单」「绑定手机号后查订单」；找回草稿卡标题「找回这笔订单」、打开时间一行与「付款日期」输入；客服卡说明句。
 - 待上游（编排，BR-TEXT-16）：顶部「使用模型：通义千问（阿里云百炼）」是登记后的示例，登记前应为「内测模型」；两批画板写法一致，稿上改不改由编排定。
-- 待上游（契约线）：`agent.earnings.*`、`clipboard.paste_hint.agent` 已在 08，`contracts/texts.default.json` 尚未收录。
+- 已解决（契约线）：`agent.earnings.*`、`clipboard.paste_hint.agent` 已在 08，`contracts/texts.default.json` 也已收录。
 - 2026-11-05 商品详情 v3 定稿（`docs/changes/20261105-商品详情v3定稿.md`；负责人「列表卡也统一用这种平台标签」，订单卡在列）：订单卡（订单详情为商品区）标题前的平台标识改为实底文字标签（03 §10.2 `PlatformBadge` 标题标签形态，`platform.tag.*`，01 F-ORD-07），不再用 14px 官方图标；画板待同步。

@@ -11,18 +11,18 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 正常 · 淘宝有券（多图） | Product-v3.dc.html（4b85b00f807c） | 有券、单一金额、≥ 2 张图 | getProduct · 200 · ProductOk（详情专用字段待契约，04 §8.3） |
+| 正常 · 淘宝有券（多图） | Product-v3.dc.html（4b85b00f807c） | 有券、单一金额、≥ 2 张图 | getProduct · 200 · ProductOk（含详情专用字段，04 §8.3） |
 | 正常 · 拼多多有券（销量、店铺评分） | ProductPdd.dc.html（dc42309ca578） | 拼多多；销量与评分按平台开关 | 同上 |
 | 正常 · 京东无券（单张图） | ProductJd-v2.dc.html（2fba462d62ce） | 无券（售价）、只有 1 张图 | 同上（无券字段按 product_card 置空） |
-| 价格走势展开（含最常见价） | ProductPriceTrend-v3.dc.html（494eadcda58e） | 展开折叠模块 | getProductPriceTrend · 200（`mode_price_fen` 待契约） |
-| 反馈半屏 | ProductFeedbackSheet.dc.html（f71fb46cdf52） | 点反馈入口 | 商品反馈接口（待契约） |
+| 价格走势展开（含最常见价） | ProductPriceTrend-v3.dc.html（494eadcda58e） | 展开折叠模块 | getProductPriceTrend · 200（含 `mode_price_fen`） |
+| 反馈半屏 | ProductFeedbackSheet.dc.html（f71fb46cdf52） | 点反馈入口 | submitProductFeedback |
 | 深色 | ProductDark-v2.dc.html（40425246ea80） | 系统深色（00 D35） | 同浅色 |
 | 已收藏 / 收藏夹已满 / 走势暂无记录 | ProductFavorited-v2（55a6e05d2679）、ProductFavoriteFull（d07e9cef9302）、ProductPriceTrendEmpty-v2（61d19fabe9e3）沿用；背景是旧版详情，按 v3 骨架实现 | 收藏成功；超上限；记录不足 | addFavorite；20001（`20001.favorites_full`）；getProductPriceTrend（no_data） |
 | 无返利 | 不适用（无专用画板）；2026-12-06 补画：改进稿 `product-detail` · `first-norebate`、`first-norebate-requery`（私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`） | getProduct 返回 `rebate_basis=no_rebate`；2026-12-09 起包括深链、链接直达时联盟明确答这件商品不推广（报错码或表示不推广的字段，BR-PROD-05 ④，负责人 2026-12-09：从淘宝、京东复制没有返利的链接，转链失败要提示没有返利） | 只显示 `no_rebate.notice` 与【搜相似商品】，不显示主图、标题、价格、券与购买区，也没有底栏（BR-PRICE-08；这一句 2026-12-09 定保留，D-35 a）；取不到标题时按钮换成【用商品名搜索】，深链没有原文，搜索框留空（2026-12-09 代理默认，请负责人过目）；这个结论记进这次使用的商品状态，搜相似后改词也不再出这件商品。进页时有返利、点购买时才算出返利为 0 的不到这一屏，照常外跳（BR-PRICE-13，D-30） |
 | 拿不到金额（amount_unknown） | 不适用 | 不进详情 | —（拼多多直链降级卡没有 product_key，见 §7） |
 | 商品失效 | 不适用 | 进页即失效 | 30143；进页即下架 30141 见下面「已下架」行（2026-12-09 起不再有置灰写法）；已有 product_key 重解析、只是查询返回空时仍按 30143（BR-PROD-05 ②），联盟明确答不推广时不报 30143，走上面「无返利」行（2026-12-09） |
 | 沿用 v3 的各平台与默认态 | 改进稿 `product-detail` · `tb`、`coupon-end`、`pdd`、`pdd-plain`、`jd`、`multi`、`presale`、`beta`、`noshop`、`pdd-from`（同上目录） | 淘宝有券；券带结束时间（开关开）；拼多多开关开 / 都没开；京东无券；规格不确定；预售；内测期；进店开关没开；主价带「起」 | getProduct；开关见 §2 |
-| 进店开关打开后的分支 | 改进稿 `product-detail` · `shop-auth`、`shop-declined`、`shop-third`、`shop-blocked`、`shop-fail`（同上目录） | 进店开关打开后点【进店】：没授权、授权没完成、第 3 次起不再自动弹、返利被停用、转链失败 | 店铺转链（待契约）；10001、30101、30102、30111、30153 |
+| 进店开关打开后的分支 | 改进稿 `product-detail` · `shop-auth`、`shop-declined`、`shop-third`、`shop-blocked`、`shop-fail`（同上目录） | 进店开关打开后点【进店】：没授权、授权没完成、第 3 次起不再自动弹、返利被停用、转链失败 | openProductShop；10001、30101、30102、30111、30153 |
 | 主图与大图 | 改进稿 `product-detail` · `swiped`、`zoom`、`zoom3`、`img-failed`（同上目录） | 横滑；点主图全屏看大图；单张图取不到 | images[]；本地 |
 | 优惠说明半屏 | 改进稿 `product-detail` · `coupon`（同上目录） | 点券标签（D-01，负责人 2026-12-04 定） | 本地（读 getProduct 已返回的价格与券字段） |
 | 价格走势 | 改进稿 `product-detail` · `trend-loading`、`trend-empty`、`trend-failed`、`trend`（同上目录） | 展开走势后加载中、暂无记录、失败、正常（滚过主图后换白底导航条） | getProductPriceTrend |
@@ -39,7 +39,7 @@
 | --- | --- | --- | --- |
 | 主图 | `ProductGallery` | image、images[]（≤ 9） | 左右滑；≥ 2 张显示页码；图上只浮返回键。2026-12-06 改进稿：点主图进全屏大图（与分享共用的大图组件）：深色底、页码、左右滑、只看不提供保存，从第几张点进来就停在第几张，关闭后通栏停在刚看的那一张；大图底下的图名 `image.name.main` / `image.name.other_n`；单张图取不到时只这一格写 `image.load_failed` 与 `image.tap_retry`，点一下重取这张，价格、标题、购买照常 |
 | 页头 | 浮空返回圆钮 / 白底导航条 | — | 2026-12-06 改进稿：主图底边滚到导航条下沿时，顶上换成白底导航条（返回 +「商品详情」，与加载失败态同一条），浮空圆钮隐藏；滚回顶部恢复圆钮（Gemini 第 1 轮 s01 P0-1，第 2 轮 N-3 统一说法）。主图是深色时状态栏文字用浅色，往上滚后状态栏垫底色、文字换深色 |
-| 价格区 | `PriceTag`（详情形态） | final_price_fen、coupon_fen、coupon_end_at、is_presale；stale、age_sec、quoted_at；规格不确定与「¥x 起」的判定（BR-PROD-04，字段待契约，见 §7）；platform 与 `features.flags.jd_plus_note` | 主价 + 券标签那一行：依次为券标签（无券不显示）、预售标签与说明、规格限定语「规格以下单页为准」（规格无法确定时）、京东 PLUS 提示（只京东、开关 on），都没有时整行不显示，放不下时折行；联盟返回区间或确知最低规格价时主价带「起」、不另加规格限定语；报价降级时这一行下方显示取价提示（BR-PRICE-11）；位置与顺序见 08 BR-PRICE-04 细则「商品详情的券标签」。2026-12-06 改进稿（D-01，负责人 2026-12-04 定）：券标签末尾加小箭头，点开「优惠说明」半屏，三行依次是券前价、优惠券、券后，加一句自动带券的说明，行名按 BR-PRICE-04、05（有券时叫券前价，拼多多加「拼单」，负责人 2026-12-05 同意按 08 改画面），不接价格口径说明（BR-PRICE-03 细则），【知道了】白底描边；首屏仍只有一个大价格。2026-12-08（改进稿 `gaps.md` X-60，代理按默认定）：「优惠说明」半屏里优惠券那一行的减额照 BR-TEXT-10 的负数写法（ASCII「-」在「¥」前）；第 1 批定稿画板用的是 U+2212 减号，画板不改，开发按 08 |
+| 价格区 | `PriceTag`（详情形态） | final_price_fen、coupon_fen、coupon_end_at、is_presale；stale、age_sec、quoted_at；规格不确定与「¥x 起」的判定（`price_spec_hint`，BR-PROD-04）；platform 与 `features.flags.jd_plus_note` | 主价 + 券标签那一行：依次为券标签（无券不显示）、预售标签与说明、规格限定语「规格以下单页为准」（规格无法确定时）、京东 PLUS 提示（只京东、开关 on），都没有时整行不显示，放不下时折行；联盟返回区间或确知最低规格价时主价带「起」、不另加规格限定语；报价降级时这一行下方显示取价提示（BR-PRICE-11）；位置与顺序见 08 BR-PRICE-04 细则「商品详情的券标签」。2026-12-06 改进稿（D-01，负责人 2026-12-04 定）：券标签末尾加小箭头，点开「优惠说明」半屏，三行依次是券前价、优惠券、券后，加一句自动带券的说明，行名按 BR-PRICE-04、05（有券时叫券前价，拼多多加「拼单」，负责人 2026-12-05 同意按 08 改画面），不接价格口径说明（BR-PRICE-03 细则），【知道了】白底描边；首屏仍只有一个大价格。2026-12-08（改进稿 `gaps.md` X-60，代理按默认定）：「优惠说明」半屏里优惠券那一行的减额照 BR-TEXT-10 的负数写法（ASCII「-」在「¥」前）；第 1 批定稿画板用的是 U+2212 减号，画板不改，开发按 08 |
 | 标题 | `PlatformBadge`（标题标签）+ 标题 | platform、shop_type、title；sales_text（只拼多多） | 标签与标题同一段文字、两行省略；销量一行为空不显示 |
 | 店铺块 | `StoreCard` | shop_name、shop_logo、shop_scores[]、shop_entry | `shop_entry=true` 整块点击 → 店铺转链 → 外跳；头像：拼多多店铺 logo（`mall_img_url`，官方文档依据、未实测，为空用拼多多标识图），淘宝、京东平台标识图（官方文档：商品接口不给店铺 logo），天猫通用店铺图标；评分：拼多多三项等级，京东店铺等级原样数字，淘宝不放。2026-12-08（改进稿 `gaps.md` X-44，代理按默认定）：店铺推广链接也要转链，这个平台转链开关关闭时 `shop_entry` 推为 false、不出【进店】（BR-PRICE-21 细则「进店」） |
 | 价格走势 | `PriceTrendPanel` | price-trend（含 mode_price_fen） | 默认折叠、展开才请求；拼多多与无券换标题 |
@@ -69,8 +69,8 @@
 | --- | --- | --- |
 | getProduct | 进页、重试 | 30141、30143；深链、链接直达时联盟明确答不推广按 BR-PROD-05 ④ 出「这件商品暂无返利」，不报 30141、30143（回 200 + `rebate_basis=no_rebate` 还是回 30148 待契约线定，见 04 §6.3；两种都按 BR-PRICE-08 显示，2026-12-09） |
 | getProductPriceTrend | 展开价格走势 | — |
-| 店铺转链 `POST /v1/products/{product_key}/shop/open`（待契约） | 点【进店】 | 10001、30101、30102、30111（拉起 AuthSheet；关闭或授权失败只给【重试】，不给【仍去购买（无返利）】，08 BR-ID-18 例外）；30153（只给【联系客服】，不外跳；2026-12-06 改进稿 `shop-blocked`）；不能进店的码待契约 |
-| 商品反馈 `POST /v1/products/{product_key}/feedback`（待契约） | 点【提交】 | 20001、42901 |
+| openProductShop（`POST /v1/products/{product_key}/shop/open`） | 点【进店】 | 10001、30101、30102、30111（拉起 AuthSheet；关闭或授权失败只给【重试】，不给【仍去购买（无返利）】，08 BR-ID-18 例外）；30153（只给【联系客服】，不外跳；2026-12-06 改进稿 `shop-blocked`）；不能进店为 30146（`data.reason` 为 `shop_entry_disabled` / `shop_unavailable`） |
+| submitProductFeedback（`POST /v1/products/{product_key}/feedback`） | 点【提交】 | 20001、30144、30145、42901、10405 |
 | addFavorite / removeFavorite | 点【收藏】 | 20001、10405 |
 | openLink | 点购买（见 app-product-buy） | 同该规格 |
 
@@ -87,13 +87,13 @@
 
 ## 7. 待定与不一致
 
-- 待上游：详情专用字段、`mode_price_fen`、店铺转链与商品反馈两个接口、新文案键都还没进契约（04 §6.3、§8.3；`texts.default.json`）；天猫标识图暂缺（06 Q-E7）；反馈的后台查看页与权限点待规划（变更记录 §7），上线前补齐。四种平台标签色与图上控件的半透明底已登记进令牌源（`color.platform.tag.*`、`color.overlay.on-image`，令牌 v0.5.0），反馈记录的留存与注销处理已登记 08 BR-ID-30、BR-ID-28（措辞待法务，06 Q-F1）（同日审查后）。
-- 待上游（同日审查后补）：规格无法确定与「¥x 起」的判定字段 04 §8.3 `product_card` 还没有（BR-PROD-04 已确认、早于 v3 的缺口），由契约线补，客户端不自己判断规格；`jd.plus_note` 与开关 `detail.jd_plus_note.enabled` 待进契约。设计稿 README 0.2 字段显隐表缺规格限定语与京东 PLUS 提示两行，以本规格 §2 与 08 BR-PRICE-04 细则为准，下次改稿补。
+- 原缺口已补（2026-11-06～08，契约与后端都已合并）：详情专用字段、`mode_price_fen`、店铺转链与商品反馈两个接口、v3 的文案键；2026-12-06 起新增的 `coupon.detail.*`、`image.*` 与 `error.30148` 还没进文案字典（04 §6.3、§8.3；`texts.default.json`）；天猫标识图暂缺（06 Q-E7）；反馈的后台查看接口与权限点 `feedback.view` 已有（04 §6.6、§11.1），后台页面还没做，上线前补齐。四种平台标签色与图上控件的半透明底已登记进令牌源（`color.platform.tag.*`、`color.overlay.on-image`，令牌 v0.5.0），反馈记录的留存与注销处理已登记 08 BR-ID-30、BR-ID-28（措辞待法务，06 Q-F1）（同日审查后）。
+- 字段与开关都已进契约（`price_spec_hint`、`features.flags.jd_plus_note`），原缺口：规格无法确定与「¥x 起」的判定字段 04 §8.3 `product_card` 还没有（BR-PROD-04 已确认、早于 v3 的缺口），由契约线补，客户端不自己判断规格；`jd.plus_note` 与开关 `detail.jd_plus_note.enabled` 待进契约。设计稿 README 0.2 字段显隐表缺规格限定语与京东 PLUS 提示两行，以本规格 §2 与 08 BR-PRICE-04 细则为准，下次改稿补。
 - 待 09：拼多多 sales_tip 原样格式与 desc / serv / lgst 取值、mall_img_url 是否有值与能否直接展示、京东 shopLevel 满分与 goods.query 权限、三平台券结束时间字段的含义与时区（开关 `detail.coupon_end.enabled.<platform>` 默认关，关时券标签只显示「¥y 券」）、多图张数、三平台店铺推广链接能否带上用户归因（09 §6 U-90、U-92，CAP-TB-06）；验证前对应开关保持关。
 - 画板设计说明里留有早轮写法（两行主按钮「领券购买 / 预估返」、「购买 预估返」中间留空格、口径小字三句等），以画面与 README R12、R13 为准：主按钮一行「购买预估返 ¥x」，详情不显示口径小字。
 - 画板 Product-v3 设计说明中的「拼多多拿不到金额：购买可返利」示例，以及设计稿 README 0.2 底栏行拼多多列的「购买 可返利」，都不适用于商品详情：amount_unknown 是拼多多直链降级卡（开关 `pdd.direct_convert.enabled`，默认关），没有 product_key，进不了详情（04 §8.3、08 BR-PRICE-08、BR-TEXT-14 `rebate_amount_unknown`）；`btn.buy.rebate_unknown` 只用在这类卡自己的购买按钮上，详情页不实现这个状态（§1「拿不到金额」行）。
 - 2026-12-06 改进稿（[变更记录](../../docs/changes/20261206-App界面二次改进稿回写.md)）：已下架的购买区照定稿 `ProductOffShelf-v3`，与 08 原写「购买按钮保留、不可点」不一致的那一句已在 BR-PRICE-14、BR-PRICE-08 细则改写，下架态详情可从下架卡主体点进（X-21）；收藏提示照定稿，08 `favorite.added` 已改（X-22，负责人 2026-12-06 确认）；「优惠说明」行名与尾句按 08 改画面、不改 08（D-01）。§1 原「已收藏 / 收藏夹已满 / 走势暂无记录」行的旧背景与「无返利」「已下架」无专用画板的说法，已由改进稿按 v3 骨架补齐。（已下架照定稿 `ProductOffShelf-v3` 这一半 2026-12-09 作废，见 §1「已下架」「详情里点购买时买不了」两行。）
-- 「优惠说明」半屏按 D-01 只用平台接口已返回的价格与券金额，不新增口径，字段形状以 04 §8.3 `product_card` 为准；大图图名只分主图和其余商品图（接口只给地址，BR-ATTR-10 细则）；待上游（契约）：店铺转链不能进店的错误码仍未定。
+- 「优惠说明」半屏按 D-01 只用平台接口已返回的价格与券金额，不新增口径，字段形状以 04 §8.3 `product_card` 为准；大图图名只分主图和其余商品图（接口只给地址，BR-ATTR-10 细则）；店铺转链不能进店的错误码为 30146（08 BR-TEXT-14、13 §13.11）。
 - 2026-12-08 App 界面改进稿第 3 批回写（[变更记录](../../docs/changes/20261208-App界面第3批回写.md)）：详情本身没有重出画板。第 3 批借用详情时补的两种形态写在 §1 末两行与 §2 底栏：转链暂停 `not_launched` 的底栏（X-43；原型借第 1 批详情现成的「转链暂停」写法换按钮字，08 和规格原来都没单写）、游客形态与 `login_required` 主按钮（X-38；第 1 批没有这一形态的详情稿，按 §2 文字实现）；转链开关关闭时不出【进店】（X-44）与「优惠说明」减额写法（X-60）是代理按默认定的。AI 推荐卡 ⓘ 里加的佣金披露（D-27 选 B）只在 AI 卡上，从 AI 卡点进的详情不加（X-45）。
 - 2026-12-09 商品卡去掉无返利、下架、失效几种状态（负责人 2026-12-08 在共用组件「商品卡」画板上批注，2026-12-09 定 D-30「正常跳转」、D-31～D-35 按推荐；[2026-12-09 变更记录](../../docs/changes/20261209-商品卡去掉无返利下架失效状态.md)）：进页就已下架不出灰色详情，只出一句与【搜相似商品】（D-31）；点购买时下架或京东 30121 整页只留标题和一句话（BR-PRICE-14，D-35 c）；点购买时返利为 0 照常外跳（BR-PRICE-13，D-30），按钮与预估返不变（代理默认（按 D-30「正常跳转」推出），请负责人过目）；「这件商品暂无返利」那一屏保留（D-35 a）。商品详情画板已按这一版改（`product-detail` · `off`、`buy-stop`）。
 - 2026-12-09 粘贴外部链接转链失败要提示没有返利（负责人 2026-12-09 补充的逻辑，[变更记录](../../docs/changes/20261209-粘贴外部链接转链失败提示没有返利.md)）：从粘贴、搜索框链接、深链进入的详情是外部链接，进页时联盟明确答不推广按 BR-PROD-05 ④ 出「这件商品暂无返利」（§1「无返利」行），只是查询返回空、已有 product_key 重解析的仍按 30143；「商品已下架」只在单义下架信号时出现；点购买时 30148 按 BR-PRICE-08 细则「搜相似商品」第 5 种（§1「详情里点购买时买不了」行）。从自家商品流进来的详情点购买时收到 30148 同已下架排法、说「这件商品暂无返利」（D-36 选 A，负责人 2026-12-17 定）；以 no_rebate 身份发起的购买（点了【仍去购买（无返利）】）遇到不推广，按 BR-PRICE-08 跳不带推广参数的商品页，不出这一屏（见 [app-product-buy.md](app-product-buy.md)）。商品详情画板按这一版改了 `first-norebate`、`off`、`load-failed`、`buy-stop` 的说明，没有新增状态。

@@ -53,7 +53,7 @@ class SyncOinkDocsTests(unittest.TestCase):
             "plan/08-rules/13-naming.md": ["共 262 项", "规范名"],
             "plan/05-milestones-tasks.md": ["任何决策被推翻，先改本文再派任务。", "平台能力只引用 09 的 CAP 编号"],
             "plan/09-platform-capabilities/_index.md": ["来源：四路研究代理"],
-            "decisions/guides/brand-integration.md": ["本文中的三端接入位置是规划位置"],
+            "decisions/guides/brand-integration.md": ["三端、H5 与后台已在各自代码仓库接入令牌"],
             "plan/12-diagrams.md": ["**可用范围", "不得作为开发依据的待定节点", "**状态**：生效"],
         }
         for opts in cases:

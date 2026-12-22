@@ -1,6 +1,6 @@
 # 余额流水查询与导出记录 ledger / exports（管理后台）
 
-- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，尚无后台财务契约；派发前再核对一次）
+- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，其后契约与页面都已合并（正式接口名见 §4）；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `ledger`（菜单「资金 / 余额流水」）、`exports`（导出记录，各列表页【导出记录】共用入口，04 §6.6 `exports`）；从哪来：侧栏、用户详情「余额与流水」页签、调账 / 核销成功条【查看凭证】、各列表页【导出记录】；去哪：用户详情、关联单据（提现单、调账单、订单）
 - 需求：01 F-ADM-08（余额流水查询与导出）、F-ADM-03（导出任务）；规则只引编号：BR-FUND-13（单一余额与子户）、BR-FUND-14（冻结与已提现变动）、BR-FUND-15（流水类型与映射）、BR-FUND-16（凭证）、BR-TEXT-19（用户侧流水名，仅对照）、BR-ID-42 后台导出任务（异步、签名链接有效期、重试与取消、脱敏；2026-10-19 自 BR-ID-34 细则拆出）、BR-ID-30（留存）；验收：AC-ADM-08、10 AC-S2-111、AC-S2-59、AC-S2-33、AC-S1-157；任务：05 F1-08g（流水与导出）、F1-07g（用户详情页签复用）
@@ -42,7 +42,7 @@
 | 错误提示 | BR-TEXT-14（10403、20001、40401） |
 | 其余（导出说明、页脚说明） | 08 无键，用画板文案，登记 admin.ledger.* / admin.exports.* |
 
-## 4. 接口（operationId 为暂拟，由 CT-24 `ledger` / `exports` 分配）
+## 4. 接口（契约已合并；下载为 `adminDownloadExport`，其余下表即正式名）
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 | adminGetUserFundSummary | 查询命中后 | 20001（用户不存在，照仓库惯例，D10-1057） |
 | adminCreateExport | 【导出当前筛选】 | 10403 |
 | adminListExports | 进入导出记录、切页签、筛选 | 10403 |
-| adminGetExportDownloadUrl | 【下载】 | 已过期 / 已取消（按 `contracts/error-codes.yaml`）；每次写审计 |
+| adminDownloadExport | 【下载】 | 已过期 / 已取消（按 `contracts/error-codes.yaml`）；每次写审计 |
 | adminRetryExport | 【重试】【重新导出】 | 状态不允许重试 |
 
 ## 5. 权限点与开关（04 §11.1）

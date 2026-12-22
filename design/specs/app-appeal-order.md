@@ -34,15 +34,15 @@
 | 位置 | 字典键 |
 | --- | --- |
 | 原因 | `order_reason.BLACKLIST.title`（BR-TEXT-05） |
-| 页面说明句、进度说明句 | 08 无键（画板措辞，第 7 节） |
-| 提交失败 | `error.20001`、`error.30701`、`error.10405` |
+| 页面说明句、进度说明句 | `appeal.form.desc.order`、`appeal.progress.*` |
+| 提交失败 | `error.20001`、`error.30701`、`error.10405`、`error.30418` |
 
 ## 4. 接口
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | getOrder | 进页取申诉对象摘要 | 30701 |
-| submitAppeal | 【提交申诉】（target_type=order） | 20001、30701、10405 |
+| submitAppeal | 【提交申诉】（target_type=order） | 20001、30701、10405、30418 |
 | listAppeals | 进页判断有无处理中的申诉、看进度 | 无业务码 |
 
 ## 5. 权限点与开关
@@ -55,6 +55,6 @@
 
 ## 7. 待定与不一致
 
-- 待上游（08 BR-TEXT-14 补键）：AppealOrder、AppealProgressOrder-v2 的说明句为画板措辞，无字典键。
-- 待上游（契约线）：同一订单申诉次数用完后再提交时 submitAppeal 的返回码未列入 x-error-codes（BR-ID-36 细则「维持后再申诉」）。
-- 待上游（契约线）：`Appeal` 路由同时承载账户申诉与订单申诉，`routes.json` 的 params 为空对象，从订单详情进入时怎样带上是哪一笔订单（target_type、order_id）未定义。
+- 已解决（08 已补 `appeal.form.*`、`appeal.progress.*`）：AppealOrder、AppealProgressOrder-v2 的说明句为画板措辞，无字典键。
+- 已解决（30418，CT-26e，2026-10-23）：同一订单申诉次数用完后再提交时 submitAppeal 的返回码未列入 x-error-codes（BR-ID-36 细则「维持后再申诉」）。
+- 已解决（`Appeal` 已有可选参数 `order_id`：带上是订单申诉，不带是账户申诉；CT-26zi，2026-11-09）：`Appeal` 路由同时承载账户申诉与订单申诉，`routes.json` 的 params 为空对象，从订单详情进入时怎样带上是哪一笔订单（target_type、order_id）未定义。

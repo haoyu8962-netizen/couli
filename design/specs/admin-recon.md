@@ -1,6 +1,6 @@
 # 对账任务与差错单 recon（管理后台）
 
-- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，尚无后台财务契约；派发前再核对一次）
+- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，其后差错单契约与页面都已合并（正式接口名见 §4；对账任务、月末检查仍没有接口）；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `recon`（菜单「资金 / 对账与差错」，页签「对账任务」）、`recon-diffs`（页签「差错单」）、`recon-diffs/{id}`（处理抽屉）；从哪来：侧栏、工作台「未关闭差错单」卡、月结账单详情、提现单详情（风险标签「有对账差错」）；去哪：调账页（[admin-adjustments.md](admin-adjustments.md)）、订单详情、提现单详情、支付单收款对账（R4，F1-13）
 - 需求：01 F-ADM-08（对账与差错单部分）；规则只引编号：BR-FUND-19（日终校验、余额缓存自动更正、账务自检异常）、BR-FUND-20（联盟回款 R1 确认）、BR-FUND-22（平台恢复 / 申诉恢复差错单，ADMIN_RESTORE）、BR-FUND-23（月末三项核对）、BR-FUND-24（人工调账；⑨ 对外差错单与调账，2026-11-21 方案 B）、BR-FUND-09 细则「联盟对账差错单的处理」、BR-WDR-23（通道对账 R2 与提现冻结；细则「确有多付」）、BR-WDR-05（差错单关闭随单解除冻结）、BR-PAY-07（R4 在支付单页处理）；验收：AC-ADM-08、10 AC-S2-30、AC-S2-48、AC-S2-49、AC-S2-50、AC-S2-93、AC-S2-95、AC-S2-114、AC-S1-157；任务：05 F1-08e（方案 B 入口改造为代码仓库台账 F1-08ee，依赖 05 B2-17）
@@ -45,7 +45,7 @@
 | 错误提示 | BR-TEXT-14（10403、20001、step-up 失效、40401） |
 | 其余（金额列说明、R4 提示、适用范围说明） | 08 无键，用画板文案，登记 admin.recon.* |
 
-## 4. 接口（operationId 为暂拟，由 CT-24 `recon` / `recon-diffs` / `withdraw-holds` 分配）
+## 4. 接口（差错单契约已合并，正式名：列表 / 详情 `listAdminReconDiffs` / `getAdminReconDiff`、恢复 `restoreAdminReconDiff`、关闭 `closeAdminReconDiff`、核销 `writeOffAdminReconDiff`、重算余额缓存 `recalcBalanceAdminReconDiff`；对账任务、手动触发 R1、月末检查还没有接口）
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |

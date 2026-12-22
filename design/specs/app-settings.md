@@ -56,6 +56,6 @@
 
 ## 7. 待定与不一致
 
-- 撤回注销后的轻提示借用站内信 DELETION_PROGRESS cancelled 原句，08 无轻提示键，待上游（BR-TEXT-14 补键）。
-- 契约 `texts.default.json` 尚无 `settings.clipboard_auto*`、`clipboard.consent.*`、`settings.logout.*`，待契约线同步。
-- 2026-12-08 App 界面改进稿第 3 批回写（[变更记录](../../docs/changes/20261208-App界面第3批回写.md)）：剪贴板开关一行补鸿蒙永久拒绝后的引导（§2、§3，X-53）。设置页这一轮没有画板，引导在这一行里的具体落位与样式没有画，开发时按鸿蒙设置页的系统写法定、验收时补看；契约 `texts.default.json` 是否已有 `perm.clipboard.denied_forever`、`perm.go_settings`，派发前到契约仓核对。
+- 撤回注销后的轻提示用 `deletion.withdrawn_toast`（08 BR-TEXT-14 表 C 已登记，与站内信 DELETION_PROGRESS cancelled 同句）。
+- 契约 `texts.default.json` 已收录 `settings.clipboard_auto*`、`clipboard.consent.*`、`settings.logout.*`。
+- 2026-12-08 App 界面改进稿第 3 批回写（[变更记录](../../docs/changes/20261208-App界面第3批回写.md)）：剪贴板开关一行补鸿蒙永久拒绝后的引导（§2、§3，X-53）。设置页这一轮没有画板，引导在这一行里的具体落位与样式没有画，开发时按鸿蒙设置页的系统写法定、验收时补看；契约 `texts.default.json` 已有 `perm.clipboard.denied_forever`、`perm.go_settings`。

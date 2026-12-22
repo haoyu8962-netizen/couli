@@ -94,7 +94,7 @@
 
 | # | 问题 | 证据 | 优先级 | 承接 |
 | --- | --- | --- | --- | --- |
-| 1 | 底栏自绘，系统标签栏被隐藏 | `A/Shell/ShellViews.swift:63-89`、`DS/Navigation.swift:81-146` | P0 | D10-826 |
+| 1 | 底栏自绘，系统标签栏被隐藏 | `A/Shell/ShellViews.swift:63-89`、`DS/Navigation.swift:81-146` | P0 | D10-826（2026-11-10 已换系统 `TabView`，`5df98ae`） |
 | 2 | 20 个页面藏了系统返回键，边缘侧滑一并失效 | 如 `A/Wallet/WalletRouteViews.swift:55-56`、`A/Search/SearchRouteViews.swift:14-15`、`F/Web/WebScreens.swift:86-87`；团队注释见 `F/Me/SettingsScreen.swift:322` | P0 | DS-02-iOS-3 |
 | 3 | 单一导航栈，进二级页标签栏消失 | `A/RootView.swift:144-150` | P0（评估） | 随底栏 |
 | 4 | 自写弹层引擎：弹窗 19、半屏 9（只 1 个能下滑关闭）、面板 3、轻提示 19；系统 `.alert` / `.confirmationDialog` 为 0；弹层盖不住系统导航栏，页面只好在弹层出现时藏返回键 | `DS/Modals.swift:20-362`、`F/Purchase/PurchaseOverlay.swift:53`、`F/Me/SettingsScreen.swift:99` | P1 | DS-02-iOS-3 |

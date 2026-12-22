@@ -25,7 +25,7 @@
 | 输入中 · 前缀匹配 | 改进稿 `search-input` · `typing`、`typing-hot`、`typing-none`（同上目录） | 输入框有字 | 本地：本机搜索历史与已下发的热词做前缀匹配，不发请求（01 F-PROD-03，X-1） |
 | 粘贴与识别 | 改进稿 `search-input` · `pasted`、`parsing`、`parse-failed`、`parse-unsupported`、`parse-norebate`、`parse-notpromoted`、`parse-pdd-fail`、`parse-platoff`、`parse-off`（同上目录；`parse-notpromoted`、`parse-pdd-fail`、`parse-platoff` 2026-12-09 补） | 粘贴链接或口令后点【搜索】 | parseInput；识别成功直达 `ProductDetail`；30132、30131；识别到无返利（`rebate_basis=no_rebate`；2026-12-09 起联盟答不可推广也按这一种，BR-PROD-05 ④，取不到标题时按钮换【用商品名搜索】是代理默认，请负责人过目）；识别到已下架（30141，2026-12-09 起只出一句与【搜相似商品】、不进详情，D-31；只在单义下架信号时出现，眼下三家都拿不到单义信号，实际很少出现）；30132 含我方权限或口径不够（不说没有返利，D-37 选 A，负责人 2026-12-17 定）；拼多多链接抽不出商品编号时 `pdd.parse_failed`；平台处在暂不支持返利时只出 `platform_no_rebate`（代理默认，请负责人过目） |
 | 改词与搜索历史 | 改进稿 `search-results` · `edit`、`edit-cleared`（同上目录） | 结果页点搜索框或框内清除键 | 本地（输入页盖在结果页上，结果原样保留） |
-| 带运营位 | 改进稿 `search-results` · `promo`（同上目录） | 后台给 `page_key=search` 配了置顶位 | 运营位下发（字段待契约，见 §7） |
+| 带运营位 | 改进稿 `search-results` · `promo`（同上目录） | 后台给 `page_key=search` 配了置顶位 | 运营位下发（`page_key=search` 的 `search_top`，见 §7） |
 | 排序与筛选 | 改进稿 `search-results` · `sort`、`sorted`、`sales`、`coupon`、`price`、`price-error`、`priced`、`filter-long`（同上目录） | 打开排序菜单、只看有券、价格半屏、填错、条件生效、条件很长 | searchProducts（`sort`、`has_coupon`、`price_min_fen` / `price_max_fen`）；填错时不请求 |
 | 单卡说明半屏 | 改进稿 `search-results` · `info`、`info-general`（同上目录） | 点卡上 ⓘ（有券、无券两种） | 本地 |
 | 加载、空、出错 | 改进稿 `search-results` · `loading`、`empty`、`empty-filtered`、`empty-filtered-jd`、`error`、`net`（同上目录） | 请求在途；没有筛选 / 有筛选时无结果；联盟失败；断网 | searchProducts；50304；断网 |
@@ -83,7 +83,7 @@
 
 2026-12-06 改进稿两张画板的能力前提（都没有验证，不写成对用户的承诺；稿上按开关打开的样子画）：
 - 平台切换出现哪几家由 `search.enabled.<platform>` 决定，要等那个平台的搜索能力实测通过才打开（默认关）。
-- 「搜索发现」热词的下发字段契约里还没有，补齐前只显示、只匹配搜索历史（§7）。
+- 「搜索发现」热词由 getSearchHotWords 下发（服务端 2026-10-30 已实现）；没配热词时只显示、只匹配搜索历史。
 - 从列表或识别直达的详情里的【进店】、拼多多销量与店铺评分：开关与前提同 app-product-detail §2（`shop.entry.enabled.<platform>`、`detail.sales.enabled.<platform>`、`detail.shop_scores.enabled.<platform>`，默认关，BR-PRICE-21 细则「进店」）。
 - 拼多多卡上的「规格以下单页为准」：拼多多搜索、推荐的价格在实测前都按规格不确定下发（09 拼多多 §4.6）。
 - 预售标签、按总价写的售价与预估返：要等 CAP-TB-02、CAP-JD-02、CAP-PDD-02 实测确认联盟返回预售标识和总价；只拿到定金时按价格异常处理，搜索与推荐里不出卡（BR-PRICE-22、BR-PRICE-01）。
@@ -102,8 +102,8 @@
 
 ## 7. 待定与不一致
 
-- 待上游（契约）：搜索热词、关键词直达（F-PROD-03）在契约里还没有下发字段，补齐前输入页「搜索发现」不实现数据，只留历史。
-- 2026-11-20 运营位后台可配（[变更记录](../../docs/changes/20261120-运营位后台可配.md)）：输入框默认词改由服务端下发、未下发时仍用 `search.placeholder`；结果页顶部加一个置顶位（`page_key=search` 的一个 section，不混入自然结果、不改排序，没有配置时与现在一致）；热词与直达有后台编辑页（01 F-PROD-03、F-PROD-16，规则 08 BR-TEXT-28～30，任务 APP-21 / HM-16）。画板没有画置顶位，样式按 banner 卡，待设计补画；字段名待契约线 CT-27。2026-12-06：改进稿 `search-results` · `promo` 已补画位置与推广标识（§2「运营位」行），字段名仍待契约线 CT-27。
+- 已解决（getSearchHotWords，服务端 2026-10-30 已实现）。原写：搜索热词、关键词直达（F-PROD-03）在契约里还没有下发字段，补齐前输入页「搜索发现」不实现数据，只留历史。
+- 2026-11-20 运营位后台可配（[变更记录](../../docs/changes/20261120-运营位后台可配.md)）：输入框默认词改由服务端下发、未下发时仍用 `search.placeholder`；结果页顶部加一个置顶位（`page_key=search` 的一个 section，不混入自然结果、不改排序，没有配置时与现在一致）；热词与直达有后台编辑页（01 F-PROD-03、F-PROD-16，规则 08 BR-TEXT-28～30，任务 APP-21 / HM-16）。画板没有画置顶位，样式按 banner 卡，待设计补画；字段名待契约线 CT-27。2026-12-06：改进稿 `search-results` · `promo` 已补画位置与推广标识（§2「运营位」行）；字段名已随契约 CT-27 定（`search_top`、`default_word`，2026-11-22），服务端与后台增改接口还没做（B1-36）。
 - ~~待上游（契约）：`texts.default.json` 暂无 `search.placeholder`、`price_basis*` 键。~~ 2026-11-04 核：代码主干契约已含这两组键，关闭。
 - 2026-11-05 商品详情 v3 定稿带出的组件改动（`docs/changes/20261105-商品详情v3定稿.md`；负责人「列表卡也统一用这种平台标签」，并定这类改动按规划好的组件为标准）：卡片标题前的平台标识改为实底文字标签（03 §10.2 `PlatformBadge` 标题标签形态，`platform.tag.*`），当时的购买按钮用共享默认文案（自 2026-12-16 起，搜索卡片按本页 §2 与 BR-TEXT-12 第 4 批规则），卡上不显示「预估返后」（BR-PRICE-09）；券前行等其余写法等列表卡改版时按组件规范统一；列表底部口径句与卡上 i 图标照旧（BR-PRICE-03；列表卡改版时按组件规范复核，变更记录 §7）。本页画板仍是旧写法，按组件实现，画板待同步。2026-12-06：改进稿 `search-results` 已按新卡画（券前行去掉 D-10、购买按钮浅橙底 D-15、口径底部一次、卡上只留 ⓘ），画板同步完成，以 §2「搜索结果」行为准。
 - 2026-12-06 改进稿屏幕上有、08 还没有键的字（不在改进稿 §9.2 登记范围，回写时没有建键，待编排定要不要补）：价格两边都填时的写法（价格按钮与「当前筛选」里如「¥20–50」）、价格半屏标题「价格区间」与【重置】【确定】、输入页「搜索历史」「清空」「搜索发现」「试试这样搜」。实现时先按 08 已有的通用按钮键与定稿原词，不自造键名。
