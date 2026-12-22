@@ -1,6 +1,6 @@
 # 协议版本 agreements（管理后台）· 设计规格
 
-- 状态：规格先行（fe 起草，编排 D10-3511 / D10-3513 核过；2026-11-27）。画板 2026-12-03 已出，等负责人定稿；定稿后补文件名与 sha256。2026-12-18 按编排 D10-4202 改：最低有效版本谁来填、发布确认框写影响、劳务协议发布后还差一步、法务确认日期不晚于今天、类型名字典键；这几处与画板不同的以本规格为准。
+- 状态：规格先行（fe 起草，编排 D10-3511 / D10-3513 核过；2026-11-27）。画板 2026-12-03 已出，等负责人定稿；定稿后补文件名与 sha256。2026-12-18 按编排 D10-4202 改：最低有效版本谁来填、发布确认框写影响、劳务协议发布后还差一步、法务确认日期不晚于今天、类型名字典键；这几处与画板不同的以本规格为准。2026-12-22 负责人定劳务协议由管理后台远程下发（`docs/changes/20261222-劳务协议后台远程下发.md`，BR-WDR-31）：D10-4202 ④「发布后还差一步」作废，§1.3 的发布确认、成功与字段被拒、版本已变、配置缺几行同步；劳务协议先由代码任务 F1-08czf 做成单独一页「内容管理 / 劳务协议」（未合并），本页仍等负责人定稿。
 - 核对版本：规划仓库 SPEC_REF f1d6a935d8d8（规划/01 F-ADM-14 行、04 §6.2 / §6.6 / §10.1 / §11.2 `content.agreement`、08 BR-ID-12、BR-WDR-31、BR-ID-34）；契约 rebate-platform origin/main c2cd08ff9 `contracts/openapi.yaml` 的 adminListAgreements（:19056）、adminPublishAgreementVersion（:19135）、adminGetAgreementVersion（:19249）与 schema AgreementType、AdminAgreementVersion、AdminAgreementVersionDetail、AdminAgreementPublishRequest；服务端同一提交 `apps/api/src/modules/content/application/agreement-admin.ts`（F1-02p）、`domain/agreements/index.ts` validateAgreementPublish、`domain/article-body/index.ts`（正文白名单）、`specs/permissions.yaml`。主干 apps/admin 没有页面调 `/admin/v1/agreements`（只在 `resources/index.ts:67` 有「内容」菜单组，权限 any(content.article, content.agreement)）。
 - 路由：后台资源 `agreements`（菜单「内容 / 协议版本」）；`agreements/{type}`（该类型的历史版本与正文，抽屉或子页由画板定）；发布表单为该类型页上的抽屉，不另设路由。从哪来：侧栏；去哪：无。
 - 需求：01 F-ADM-14（协议部分：Tiptap 富文本、版本化、劳务协议「需重签」、发布需权限点、每次发布记法务确认、不做二次验证）；规则只引编号：BR-ID-12、BR-WDR-31、BR-ID-34。
@@ -47,14 +47,14 @@
 | 状态 | 什么时候出现 | 处理 |
 | --- | --- | --- |
 | 填写 | 【发布新版本】/【发布第 1 版】 | 上表 |
-| 发布确认 | 点【发布】 | 确认框列出：类型、新版本号、最低有效版本（与当前版对比）、需重签、法务确认人与日期；提示「发布后不能修改或删除」；另写一句对用户的影响（D10-4202 ⑤）——隐私政策、用户协议：会成为新版本，支持重新同意的 App 版本下次打开时请用户重新同意；劳务协议：在配置中心改完 4 项后生效、谁要重签；两份公示清单：用户不需要同意。按钮【返回修改】【确认发布】 |
+| 发布确认 | 点【发布】 | 确认框列出：类型、新版本号、最低有效版本（与当前版对比）、需重签、法务确认人与日期；提示「发布后不能修改或删除」；另写一句对用户的影响（D10-4202 ⑤）——隐私政策、用户协议：会成为新版本，支持重新同意的 App 版本下次打开时请用户重新同意；劳务协议：发布后 App 立即读到这一版、谁要重签；两份公示清单：用户不需要同意。按钮【返回修改】【确认发布】 |
 | 发布中 | 请求在途 | 表单只读、按钮转圈，连点只发一次 |
-| 成功 | 200 | 关抽屉、提示「已发布第 N 版」，以响应刷新该类型行（响应即新版本，含 `url`）。labor_agreement 不关抽屉，换成「第 N 版已发布，还差一步才生效」：发布不改签约与提现所读的配置，列出 `legal.labor_agreement.version`、`text_url`、`text_sha256`、`resign_from_version` 四项应填的值（取自响应）、复制按钮与配置中心入口（D10-4202 ④） |
-| 字段被拒 20001 | `data.fields` 列出所有不过的字段（title / body / min_version / requires_resign / legal_confirmed_by / legal_confirm_note / legal_confirmed_on） | 各字段旁提示，不关抽屉、可改后再交；`requires_resign` 被拒说明前端算式与服务端不一致，给通用句并记日志（不让人手改） |
-| 版本已变 20902 | `data.resource=agreement`（别人刚发布了新版） | 提示「该协议已有新版本」，重读该类型当前版；表单内容保留，expected_version 更新为新值、新版本号随之 +1，min_version 下限按新当前版重核，用户确认后再交 |
+| 成功 | 200 | 关抽屉、提示「已发布第 N 版」，以响应刷新该类型行（响应即新版本，含 `url`）。labor_agreement 同样关抽屉，提示写明 App 现在读到的就是这一版；四项配置由发布写入，不需要去配置中心（BR-WDR-31，2026-12-22） |
+| 字段被拒 20001 | `data.fields` 列出所有不过的字段（title / body / min_version / requires_resign / legal_confirmed_by / legal_confirm_note / legal_confirmed_on） | 各字段旁提示，不关抽屉、可改后再交；`requires_resign` 被拒说明前端算式与服务端不一致，给通用句并记日志（不让人手改）。labor_agreement 另有：正文含图片、没有文字或太长 → body；最低有效版本低于配置中心已调高的重签起始版本 → min_version（BR-WDR-31） |
+| 版本已变 20902 | `data.resource=agreement`（别人刚发布了新版） | 提示「该协议已有新版本」，重读该类型当前版；表单内容保留，expected_version 更新为新值、新版本号随之 +1，min_version 下限按新当前版重核，用户确认后再交。重读后版本没变，说明配置里的版本号已不低于新版本号：提示联系技术处理，不反复重交（BR-WDR-31） |
 | 无权限 10403 | 权限被撤 | 提示，不能再交 |
 | 未登录 10001 | 会话过期 | 全局重新登录，表单内容不保留 |
-| 服务端配置缺 50001 | 服务端 h5_base_url 未配或不是 https（agreement-admin.ts 注释） | 通用失败提示 + trace 末 6 位，可重试 |
+| 服务端配置缺 50001 | 服务端 h5_base_url 未配或不是 https（agreement-admin.ts 注释）；labor_agreement 另有 API 公网地址未配（BR-WDR-31） | 通用失败提示 + trace 末 6 位，可重试 |
 | 限流 42901 / 429 | — | 稍后再试 |
 | 无响应（断网、超时、5xx） | — | 结果未知：不自动重发；重读该类型当前版——最新版本号已是 expected_version + 1 且标题一致 → 按已发布处理；仍是原版本 → 解锁可再交（同一 expected_version，CAS 保证不会发两次） |
 
