@@ -2,7 +2,7 @@
 
 - 核对版本：规划提交 32a9765；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次，对不上的写进第 7 节）
 - 定稿：负责人 2026-10-21「全部定稿吧 先开发 后面在微调」（[变更记录](../../docs/changes/20261021-App内高保真第3批定稿.md)）；画板在 `couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-me/v1/png/`），不入公开仓库，完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 3 批定稿」；逐张改动与依据见 `review-me/v1/README.md` §3
-- 路由：`WebPage`（auth none，入口 in_app / push，不能由深链打开，参数 `url` 只接受 `bridge_origins` 内的 https）；所有 kind=h5 的路由（`Messages`、`InviteShare`、`Help`、`Notice`、`Rules`、`Agreement`、`Ledger`、`FindOrder`、`Earnings`）都在本容器里打开；通用加载失败 / 断网两张供收藏夹、消息、帮助、找回记录等页面共用
+- 路由：`WebPage`（auth none，入口 in_app / push，不能由深链打开，参数 `url` 只接受 `bridge_origins` 内的 https）；所有 kind=h5 的路由（`Messages`、`InviteShare`、`Help`、`Notice`、`Rules`、`Agreement`、`Ledger`、`FindOrder`（2026-12-18 起停用，打开它一律改进 `Help`，00 D14）、`Earnings`）都在本容器里打开；通用加载失败 / 断网两张供收藏夹、消息、帮助、找回记录等页面共用
 - 需求：01 §4.2 `WebPage` 行；F-H5-02、F-H5-04、F-CFG-08；规则只引编号：BR-ID-10 细则「路由入口矩阵」、BR-ID-32、03 §5（容器与桥）、03 §8.3（页面级开关与维护页）；验收：AC-H5-04（同号规则）、AC-S1-82、AC-S1-157、AC-S1-185；任务：APP-04、HM-03、F1-01
 - 可参考的已合并页面：`apps/h5/src/components/retry/**`、`apps/h5/src/components/base/ErrorState.tsx`（H5 内的重试页）
 - 是否资金或归属页面：否

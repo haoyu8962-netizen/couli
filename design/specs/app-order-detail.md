@@ -1,5 +1,7 @@
 # 订单详情 OrderDetail（App 原生）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：原因区不再出【去找回】，页尾固定一行「订单帮助」，点开进 `Help`。iOS 已按此实现。
+
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」。App 界面二次改进稿（2026-12-04 定稿，2026-12-06 回写，`docs/changes/20261206-App界面二次改进稿回写.md`）画板 `pages/order-detail` 在私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`，不入公开仓库；本规格里写「改进稿」的行和条目以它为准
 - 路由：`OrderDetail`（native，auth login，参数 `order_id` 必填，入口 in_app / push）；从哪来：订单列表、余额流水、Agent 订单卡【查看订单】、推送；去哪：`ProductDetail`（查看商品）、`FindOrder` / `Appeal`（原因码动作）、`Ledger`（查看流水）、`AgentChat`（问问 AI，带订单 context）、企业微信客服（原因码动作，及「入账核对中」说明后的【联系客服】）、比价说明半屏与帮助文章（「查看说明」）

@@ -1,5 +1,7 @@
 # 订单列表 OrderList（App 原生）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：本页的「未跟单？去找回」都改成「订单帮助」，点开进 `Help`；置顶、同步卡里出入口、一屏只留一个的条件不变。`claims.enabled` 关闭时的置灰与 `error.30206` 不再需要。iOS 的入口文字和去向已改，一屏只留一个还没做。
+
 - 核对版本：规划提交 32a9765（负责人 2026-10-21 定稿 App 内高保真第 2 批，`docs/changes/20261021-App内高保真第2批定稿.md`）；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-money/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 2 批定稿」；画板名为 `Orders*`。App 界面二次改进稿（2026-12-04 定稿，2026-12-06 回写，`docs/changes/20261206-App界面二次改进稿回写.md`）画板 `pages/order-list` 在私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`，不入公开仓库；本规格里写「改进稿」的行和条目以它为准，与定稿画板不一样的地方逐条写在各节
 - 路由：`OrderList`（native，auth login，参数可选 `scope`=self / share，入口 in_app / push，`agent_guide`）；从哪来：Tab 或「我的」宫格、钱包「订单」、推送、Agent 引导卡、收益看板「查看订单」（带筛选条件，待上游，第 7 节）；去哪：`OrderDetail`（order_id）、`FindOrder`（「未跟单？去找回」）

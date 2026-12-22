@@ -1,5 +1,7 @@
 # 用户详情 users/{id}（管理后台）
 
+> 2026-12-18 起不做订单找回（[变更记录](../../docs/changes/20261218-不做订单找回改为订单帮助.md)）：「找回」页签停用，随代码清理下线。
+
 - 核对版本：规划提交 408f6d3（负责人 2026-10-18 后台第 1 批定稿「全部按推荐」，`docs/changes/20261018-后台第1批定稿.md`）；代码主干 16b6f5aa（rebate-platform 远端 main，2026-10-18 核对，后端详情、reveal 已 done；联盟授权、封禁冻结、调等级、改上级、直推名单、编辑会员信息、实名更正、副本导出待契约 / 任务；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 1 批」
 - 路由：后台资源 `users/{id}`，六个页签 `?tab=overview|funds|orders|claims|withdrawals|risk`；从哪来：用户查询、一框搜、工作台卡、订单 / 提现详情里的 UID；去哪：调账与核销（调整余额）、余额流水、订单详情、找回审核、提现单详情、风控命中
