@@ -47,21 +47,21 @@
 | 位置 | 字典键 |
 | --- | --- |
 | 批次状态、结算方式 | BR-TEXT-25 `admin_dict.settle_batch.status.*`、`settle_mode.*` |
-| 月结账单状态（出账中 / 已出账 / 待结算 / 结算中 / 已结算） | BR-FUND-04 细则「月结账单状态」派生；BR-TEXT-25 无行，契约线补 |
-| 批次明细结果（已入账 / 跳过 / 暂缓 / 未处理）、一致性校验列名 | BR-TEXT-25 无行，契约线补；差错单类型取 `recon_diff_type.*` |
+| 月结账单状态（出账中 / 已出账 / 待结算 / 结算中 / 已结算） | BR-FUND-04 细则「月结账单状态」派生；中文名取 BR-TEXT-25 `settle_bill.status` |
+| 批次明细结果（已入账 / 跳过 / 暂缓 / 未处理）、一致性校验列名 | 明细结果取后台字典 `settle_batch_item.result`（08 BR-TEXT-25 已补行），列名仍无键、用画板文案；差错单类型取 `recon_diff_type.*` |
 | 金额、时间 | BR-TEXT-10、BR-TEXT-11、BR-TEXT-21（收益类金额列口径编码） |
-| 错误提示 | BR-TEXT-14（10403、20001、step-up 失效） |
+| 错误提示 | BR-TEXT-14（10403、20001、20902） |
 | 其余（口径说明、适用条件、模板说明） | 08 无键，用画板文案，登记 admin.settle_bills.* |
 
 ## 4. 接口（契约已合并；正式名：`listAdminSettleBills` / `getAdminSettleBill`、`confirmAdminSettleBill`、`rejectAdminSettleBatch` / `cancelAdminSettleBatchSchedule` / `resumeAdminSettleBatch`、`createAdminSettleSupplementBatches`（没有单独的预校验接口）、`listAdminSettleBatchItems`；结算明细上传的两个接口还没有）
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| adminListSettleBills / adminGetSettleBill | 进入、筛选、写操作后刷新 | 10001、10403、40401 |
+| adminListSettleBills / adminGetSettleBill | 进入、筛选、写操作后刷新 | 10001、10403、20001 |
 | adminConfirmSettleBatches | 确认立即 / 定时 | 一致性校验未通过不能确认（F1-08d 验收）、定时时刻不合法（20001）、开关关闭（SB 守卫） |
 | adminRejectSettleBatches / adminCancelSchedule / adminResumeSettleBatch | 驳回（必填原因）/ 撤销定时 / 继续执行 | 状态不允许（SB3、SB4、SB8 守卫） |
 | createAdminSettleSupplementBatches | 发起补充批次（一次调用里校验并生成，没有单独的预校验） | 无可纳入数据（`batch_ids` 为空，不报错）；20001（平台入账开关关闭、账单未就绪、还有待确认批次，看 `data.reason`）；10403 |
-| adminListSettleBatchItems | 【明细】 | 40401 |
+| adminListSettleBatchItems | 【明细】 | 20001 |
 | adminValidateSettleStatement / adminImportSettleStatement | 上传校验 / 导入 | 20001（逐行原因）；账单已开始生成后拒绝 |
 
 ## 5. 权限点与开关（04 §11.2 / §10.2）
@@ -75,7 +75,7 @@
 ## 7. 待定与不一致
 
 - 联盟结算明细上传只做后端接口，前端页面延后到 P1（01 F-ADM-08 §4-9、05 F1-08d）：三张上传画板本期不实现，只作接口形状与 P1 参考；来源表的【上传结算明细】按钮本期不渲染。
-- 月结账单状态与批次明细结果的后台中文名不在 BR-TEXT-25：契约线补行；画板名为示意。
+- 月结账单状态与批次明细结果的后台中文名已进后台字典与 08 BR-TEXT-25（2026-12-22 补行）；画板名为示意。
 - 一致性校验结果的列「状态不符」对应差错单类型沿用 BR-FUND-09（BR-FUND-04 细则表），具体 `recon_diff_type` 取值由契约线对齐。
 - 画板样例把「确认一次覆盖本账单全部待确认批次」写成固定做法，与 BR-FUND-04「超出拆多批，随账单一次确认」一致；按批次单独确认不提供。
 - 补充批次预校验的分类（差错单已处理 / 维权关闭 / hold 解除 / 结算数据后到）为稿面分组，契约没有对应字段，现在的页面不显示这一分组（2026-12-22 核对）；不自定枚举。

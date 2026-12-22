@@ -31,7 +31,7 @@
 | --- | --- |
 | 复制诊断信息 | BR-TEXT-14 表 C `about.copy_diagnostics` / `.done` |
 | AI 公示 | 配置 `agent.filing_text`（BR-TEXT-16） |
-| 「App 备案号」「生成式 AI 服务公示」标题、诊断说明句 | 08 无键，用画板文案，待回写 |
+| 「App 备案号」「生成式 AI 服务公示」标题、诊断说明句 | `about.filing_no.label`、`about.ai_filing.title`、`about.copy_diagnostics.desc` |
 
 ## 4. 接口
 

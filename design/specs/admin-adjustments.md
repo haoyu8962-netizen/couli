@@ -3,7 +3,7 @@
 - 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，契约与页面其后都已合并；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」；用户详情【调整余额】抽屉 AdmUserBalanceAdjust.dc.html（5934367b5692）已在第 1 批登记
 - 路由：后台资源 `adjustments`（菜单「资金 / 调账与核销」，页签「调账单」）、`bad-debt-writeoffs`（页签「坏账核销」）；从哪来：侧栏、差错单处理【追回】（打开系统预填的追回单，2026-11-21 方案 B；原【去调账】取消）、用户详情【调整余额】（[admin-user-detail.md](admin-user-detail.md)）；去哪：用户详情、差错单、凭证（余额流水）
-- 需求：01 F-ADM-08（调账、坏账核销）、F-ADM-04（调整余额入口）；规则只引编号：BR-FUND-24（①–⑨ 流程与原因码、红冲整笔、后台入口一步提交——负责人 2026-10-18 第 2 批定稿 ② 确认；⑨ 对外差错单与调账——负责人 2026-11-21 方案 B）、BR-WDR-23 细则「确有多付」、BR-FUND-16（凭证唯一键）、BR-FUND-12（坏账核销候选与批准）、BR-FUND-10 / 11（负余额）、BR-ID-28（注销 ACCOUNT_CLOSED 预填单）、BR-ID-34（短信档）、BR-TEXT-19（用户侧流水文案）、BR-TEXT-09 / 23（站内信）；验收：AC-ADM-08、10 AC-S2-56、AC-S2-114、AC-S2-47、AC-S2-101、AC-S2-106、AC-S2-46、AC-S2-59、AC-S1-157；任务：05 F1-08f
+- 需求：01 F-ADM-08（调账、坏账核销）、F-ADM-04（调整余额入口）；规则只引编号：BR-FUND-24（①–⑨ 流程与原因码、红冲整笔、后台入口一步提交——负责人 2026-10-18 第 2 批定稿 ② 确认；⑨ 对外差错单与调账——负责人 2026-11-21 方案 B）、BR-WDR-23 细则「确有多付」、BR-FUND-16（凭证唯一键）、BR-FUND-12（坏账核销候选与批准）、BR-FUND-10 / 11（负余额）、BR-ID-28（注销 ACCOUNT_CLOSED 预填单）、BR-ID-34（strict）、BR-TEXT-19（用户侧流水文案）、BR-TEXT-09 / 23（站内信）；验收：AC-ADM-08、10 AC-S2-56、AC-S2-114、AC-S2-47、AC-S2-101、AC-S2-106、AC-S2-46、AC-S2-59、AC-S1-157；任务：05 F1-08f
 - 可参考的已合并页面：`apps/admin/src/pages/admins/**`（抽屉表单与确认对话框）
 - 是否资金或归属页面：是
 
@@ -41,7 +41,7 @@
 | 位置 | 字典键 |
 | --- | --- |
 | 调账单状态、核销候选状态 | BR-TEXT-25 `admin_dict.admin_adjustments.status.*`、`bad_debt_writeoff.status.*`（已红冲是标记不是状态，BR-TEXT-25 备注） |
-| 调账原因码后台中文名 | BR-FUND-24 ② 的编码；后台中文名 BR-TEXT-25 无行，契约线补（画板名为示意）；用户侧流水名与说明只按 BR-TEXT-19 |
+| 调账原因码后台中文名 | BR-FUND-24 ② 的编码；后台中文名取 BR-TEXT-25 `admin_adjust_sub_type` 行（字典键 `admin_dict.admin_adjustments.sub_type.*`）；用户侧流水名与说明只按 BR-TEXT-19 |
 | 站内信 | BR-TEXT-09 / BR-TEXT-23 模板（调减发、调增不另发，按模板规则） |
 | 金额、时间 | BR-TEXT-10、BR-TEXT-11 |
 | 错误提示 | BR-TEXT-14（10003、10403、20001、重复红冲 20902） |
@@ -51,7 +51,7 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| adminListAdjustments / adminGetAdjustment | 进入、筛选、【详情】 | 10001、10403、40401 |
+| adminListAdjustments / adminGetAdjustment | 进入、筛选、【详情】 | 10001、10403、20001 |
 | adminCreateAdjustment | 【提交并生效】、红冲提交（都是一步提交并批准） | 缺 strict 验证凭证为 10003（BR-ID-34）；关联单据为空、RESTORE 不可人工选（20001）；关联单据含联盟对账或通道对账差错单被拒（20001，`data.fields=[refs]`、`data.reason=adjust_ref_invalid`，BR-FUND-24 ⑨ 细则，2026-11-21 Jev 判定）；关联的差错单已不在待处理 / 处理中 → 20902（`data.resource=recon_diff`）；同一原单第二次红冲 → 20902（`data.resource=admin_adjustment`） |
 | adminApproveAdjustment | 【批准并短信验证】 | 同上；状态已变；追回单所关联的差错单已不在待处理 / 处理中 → 20902（`data.resource=recon_diff`，BR-FUND-24 ⑨） |
 | adminRejectAdjustment | 驳回系统预填单（必填原因） | 20001；状态已变 |
@@ -71,4 +71,4 @@
 - 画板状态名「待批」与 BR-TEXT-25「待批准」不一致：实现按 BR-TEXT-25，画板待改。
 - 画板核销拦截态写了配置键名与默认值：以 BR-FUND-12 与 08 §14.6 决-11 登记为准，前端不写死。
 - 重复红冲的接口拒绝码已由契约定为 20902（`data.resource=admin_adjustment`；原登记见 BR-FUND-24 细则，规划/06「2026-10-05 设计审查待确认」）。
-- 调账原因码后台中文名契约线补行后，画板与前端同步取字典。
+- 调账原因码后台中文名已补，画板与前端取字典。

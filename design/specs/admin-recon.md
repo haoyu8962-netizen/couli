@@ -3,7 +3,7 @@
 - 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，其后差错单契约与页面都已合并（正式接口名见 §4；对账任务、月末检查仍没有接口）；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `recon`（菜单「资金 / 对账与差错」，页签「对账任务」）、`recon-diffs`（页签「差错单」）、`recon-diffs/{id}`（处理抽屉）；从哪来：侧栏、工作台「未关闭差错单」卡、月结账单详情、提现单详情（风险标签「有对账差错」）；去哪：调账页（[admin-adjustments.md](admin-adjustments.md)）、订单详情、提现单详情、支付单收款对账（R4，F1-13）
-- 需求：01 F-ADM-08（对账与差错单部分）；规则只引编号：BR-FUND-19（日终校验、余额缓存自动更正、账务自检异常）、BR-FUND-20（联盟回款 R1 确认）、BR-FUND-22（平台恢复 / 申诉恢复差错单，ADMIN_RESTORE）、BR-FUND-23（月末三项核对）、BR-FUND-24（人工调账；⑨ 对外差错单与调账，2026-11-21 方案 B）、BR-FUND-09 细则「联盟对账差错单的处理」、BR-WDR-23（通道对账 R2 与提现冻结；细则「确有多付」）、BR-WDR-05（差错单关闭随单解除冻结）、BR-PAY-07（R4 在支付单页处理）；验收：AC-ADM-08、10 AC-S2-30、AC-S2-48、AC-S2-49、AC-S2-50、AC-S2-93、AC-S2-95、AC-S2-114、AC-S1-157；任务：05 F1-08e（方案 B 入口改造为代码仓库台账 F1-08ee，依赖 05 B2-17）
+- 需求：01 F-ADM-08（对账与差错单部分）；规则只引编号：BR-FUND-19（日终校验、余额缓存自动更正、账务自检异常）、BR-FUND-20（联盟回款 R1 确认）、BR-FUND-22（平台恢复 / 申诉恢复差错单，ADMIN_RESTORE）、BR-FUND-23（月末三项核对）、BR-FUND-24（人工调账；⑨ 对外差错单与调账，2026-11-21 方案 B）、BR-FUND-09 细则「联盟对账差错单的处理」、BR-WDR-23（通道对账 R2 与提现冻结；细则「确有多付」）、BR-WDR-05（差错单关闭随单解除冻结）、BR-PAY-07（R4 在支付单页处理）；验收：AC-ADM-08、10 AC-S2-30、AC-S2-48、AC-S2-49、AC-S2-50、AC-S2-93、AC-S2-95、AC-S2-114、AC-S1-157；任务：05 F1-08e（方案 B 入口改造为代码仓库台账 F1-08ef，取代作废的 F1-08ee，依赖 05 B2-17）
 - 可参考的已合并页面：`apps/admin/src/pages/admins/**`
 - 是否资金或归属页面：是（恢复、调账、关闭差错单改变资金与冻结）
 
@@ -40,19 +40,19 @@
 | --- | --- |
 | 差错单类型、来源、状态 | BR-TEXT-25 `admin_dict.recon_diff_type.*`、`recon_diffs.source.*`、`recon_diff_status.*`（已有行直接用） |
 | 对账任务状态（已完成 / 有差异 / 等待账单 / 运行中）、恢复方式 | BR-TEXT-25 无行，契约线补；补齐前显示编码 |
-| 调账原因码（抽屉里的流水类型行） | BR-FUND-24 ②；后台中文名契约线补（见 [admin-adjustments.md](admin-adjustments.md) §3） |
+| 调账原因码（抽屉里的流水类型行） | BR-FUND-24 ②；后台中文名已补（见 [admin-adjustments.md](admin-adjustments.md) §3） |
 | 金额、时间 | BR-TEXT-10、BR-TEXT-11、BR-TEXT-21 |
-| 错误提示 | BR-TEXT-14（10403、20001、step-up 失效、40401） |
+| 错误提示 | BR-TEXT-14（10403、20001、step-up 失效） |
 | 其余（金额列说明、R4 提示、适用范围说明） | 08 无键，用画板文案，登记 admin.recon.* |
 
 ## 4. 接口（差错单契约已合并，正式名：列表 / 详情 `listAdminReconDiffs` / `getAdminReconDiff`、恢复 `restoreAdminReconDiff`、关闭 `closeAdminReconDiff`、核销 `writeOffAdminReconDiff`、重算余额缓存 `recalcBalanceAdminReconDiff`；对账任务、手动触发 R1、月末检查还没有接口）
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| adminListReconRuns / adminGetReconRun | 进入、筛选、【明细】 | 10001、10403、40401 |
+| adminListReconRuns / adminGetReconRun | 进入、筛选、【明细】 | 10001、10403、20001 |
 | adminTriggerRecon（R1） | 【手动触发 R1 联盟对账】 | 已有运行中任务；10403 |
 | adminGetMonthEndCheck | 进入任务页签 | 10403 |
-| adminListReconDiffs / adminGetReconDiff | 切页签、筛选、【处理】 | 10403、40401 |
+| adminListReconDiffs / adminGetReconDiff | 切页签、筛选、【处理】 | 10403、20001 |
 | adminRestoreOrders（ADMIN_RESTORE） | 【确认恢复】 | platform_status 为失效不得恢复（R12 守卫）；10403 |
 | adminApproveAdjustment（调账接口，见 [admin-adjustments.md](admin-adjustments.md) §4） | 【追回】对话框里批准系统预填的追回单（2026-11-21） | 二次验证按 BR-ID-34（BR-FUND-24；以契约标记 / 服务端返回为准，2026-11-27 同步）；差错单已不在待处理 / 处理中 → 20902（`data.resource=recon_diff`，BR-FUND-24 ⑨）；调账单状态已变 |
 | adminRejectAdjustment（调账接口，见 [admin-adjustments.md](admin-adjustments.md) §4） | 【追回】对话框里驳回系统预填的追回单（2026-11-21；必填原因、不做二次验证，BR-FUND-24 细则「驳回与撤回不需二次验证」，2026-11-27 同步） | 原因为空（20001）；10403；调账单状态已变 |
@@ -72,7 +72,7 @@
 ## 7. 待定与不一致
 
 - 画板差错单类型名（通道对账差异 / 日终账务差异 / 账单金额不一致 / 已作废订单被平台恢复）与 BR-TEXT-25 `recon_diff_type`（通道对账不一致 / 账实不符 / 月结金额不一致 / 平台恢复）不一致：实现按 BR-TEXT-25，画板待改名（提现线改名同一轮）。
-- 「差额 = 对方 − 我方已记」与正负号说明为稿面约定；字段名与计算方向由契约线定，画板只作列说明。
+- 差额按契约取 `diff_fen` = `expected_fen`（我方已记）− `actual_fen`（对方），与画板写的「对方 − 我方已记」方向相反；实现按契约，画板只作列说明。
 - 画板只画了申诉恢复一种处理流程；调账、核销、关闭的抽屉操作区按本规格 §2 末行与 F1-08e 实现，补画板时核对（重算不做按钮，2026-11-20）。
 - 2026-11-20 负责人决定（`docs/changes/20261120-账务自检自动更正与差错单分类.md`）：BR-FUND-19 的账务自检异常（类型仍是 `ledger_mismatch`）在本页单列一栏、不进财务待办，分栏方式与栏名由工程定，画板没有画；余额缓存被系统自动更正的记录怎样在本页查看也由工程定。本规格 §2、§4、§5、§6 已按该决定同步，画板不动。
 - 对外差错单的处理入口（负责人 2026-11-21 方案 B，编排裁定 D10-2317 ②，`docs/changes/20261121-对外差错单方案B.md`；更正 D10-2219 的【去调账】口径，D10-2219 又更正 D10-2206）：差错单上不再出【去调账】。联盟对账不一致（`union_mismatch`）：状态为待处理或处理中时出【去订单详情】与【按单号手动同步】（`order.view`），订单级处理完以【已关闭（不处理）】结案并写处理结果；各子类走哪条订单级路径见 BR-FUND-09 细则「联盟对账差错单的处理」。通道对账不一致（`channel_mismatch`）：只在该差错单有系统预填的待批追回单（确有多付）时出【追回】（持 `fund.adjust`），打开调账规格的批准对话框，用户、金额、原因码、关联单据都只读，【批准】（二次验证按 BR-ID-34、BR-FUND-24，以契约标记 / 服务端返回为准，2026-11-27 同步，原写【批准并短信验证】）或【驳回】（必填原因、不做二次验证，BR-FUND-24 细则「驳回与撤回不需二次验证」，2026-11-27 同步）；没有预填单的不出调账入口（确有多付的情形只在 BR-WDR-23 细则维护）；内部记已付而通道没付或少付的属系统异常，只告警给工程，本页不给财务处理按钮（负责人 2026-11-21，BR-WDR-23 细则）。批准成功后差错单显示「已调账」，提现冻结仍在，提示到提现冻结记录处解除（`risk.freeze`，二次验证按 BR-ID-34、BR-WDR-05，以契约标记 / 服务端返回为准，2026-11-27 同步）。服务端对关联这两类差错单的人工调账一律拒绝（20001，`data.reason=adjust_ref_invalid`），前端不提供带差错单的新建入口。账务自检异常（`ledger_mismatch`）与其余类型照旧不出调账入口。原写法「`union_mismatch` 预填原因 RECON_FIX，`channel_mismatch` 原因必选、只给 RECON_FIX 与 PAYOUT_RECOVERY 两项；用户与金额不预填，差错单详情补上用户后再改为预填并锁定（D10-2204）」作废；预填单的用户取自登记时匹配到的提现单（差错单的关联单据可能是提现单，也可能是账单行的通道单号），不再依赖差错单详情补用户字段（FU-RECON-DIFF-DETAIL-USER-ID 只剩展示用途）。

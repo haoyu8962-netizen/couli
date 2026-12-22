@@ -2,7 +2,7 @@
 
 2026-11-07 · 状态：生效 · 先读[总则](README.md)。本文只写 iOS 怎么落地。工程：`rebate-ios`（SwiftUI，部署目标 iOS 16.0）。API 的确切签名与可用版本以 Apple 官方文档为准；标「以官方文档为准」的，实现前先查。
 
-路径简写（相对 `rebate-ios` 仓库根）：`DS/` = `Packages/DesignSystem/Sources/DesignSystem/Components/`，`F/` = `Packages/Features/Sources/`，`A/` = `App/Sources/`。审计基于提交 `93c3662`（之后 DS-02-iOS-1 已合并 `a2f5bdf`：令牌锁 v0.5.1、深色改读生成物）。
+路径简写（相对 `rebate-ios` 仓库根）：`DS/` = `Packages/DesignSystem/Sources/DesignSystem/Components/`，`F/` = `Packages/Features/Sources/`，`A/` = `App/Sources/`。审计基于提交 `93c3662`（之后 DS-02-iOS-1 已合并 `a2f5bdf`：令牌当时锁 v0.5.1（现在锁的提交看 `contract.lock`）、深色改读生成物）。
 
 ---
 

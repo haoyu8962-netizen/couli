@@ -72,17 +72,17 @@
 | 2 | 购买流程是自画遮罩加假半屏，不能拖拽关闭、没有系统转场 | `E/trade/TradeOverlay.ets:495-500`、`:639-660` | P0 | 改 `bindSheet` |
 | 3 | 关闭回弹：「我的」二级页、登录、绑手机 `EdgeEffect.None`；26 处关滚动条 | `F:me/MeKit.ets:127`、`F:auth/LoginView.ets:1069`、`F:auth/BindPhoneView.ets:1095` | P0（改动小） | 守卫拦 `EdgeEffect.None` |
 | 4 | 弹窗 22 处自画面板，系统确认框 0；隐私、权限、更新提示是根页面 Stack 覆盖层 | `DS/components/Overlays.ets:60-254`、`E/pages/RootPage.ets:338-344` | P1 | 改系统弹窗 |
-| 5 | 按压态、触感、动画都为 0；Tab 切换时长 0、内容硬切 | 见 §2–§4 | P1 | 统一入口 |
+| 5 | 按压态、触感、动画都为 0；Tab 切换时长 0、内容硬切 | 见 §2–§4 | P1 | 统一入口（2026-11-10 已合并，`09d945f`；业务页还没直接调用） |
 | 6 | 生产页面自绘开关、分段、搜索框、半屏把手 | `F:me/PrivacyAboutCsParts.ets:44-83`、`F:me/SettingsParts.ets:266-299`、`F:orders/OrderListView.ets:392-418`、`F:search/SearchView.ets:640`、`F:me/MeKit.ets:433` | P1 | 页面翻新 |
 | 7 | 约 20 屏是 Scroll + Column，没有 swipeAction、吸顶分组、cachedCount | 业务代码 34 处 Scroll | P2 | 列表页模板 |
-| 8 | 骨架无微光且只 3 页在用，其余页加载转圈；商品图无占位渐显 | `DS/components/ProductCard.ets:723-735`、`F:wallet/WalletView.ets:299`、`F:orders/OrderDetailView.ets:538` | P2 | L2 冲刺 |
-| 9 | 通用图标用 Path 自绘（业务 79 处），SymbolGlyph 15 处 | `DS/components/CouliIcon.ets:65-94` | P2 | 图标统一 |
+| 8 | 骨架无微光且只 3 页在用，其余页加载转圈；商品图无占位渐显 | `DS/components/ProductCard.ets:723-735`、`F:wallet/WalletView.ets:299`、`F:orders/OrderDetailView.ets:538` | P2 | L2 冲刺（骨架组件 2026-11-10 已带微光，`85731b6`） |
+| 9 | 通用图标用 Path 自绘（业务 79 处），SymbolGlyph 15 处 | `DS/components/CouliIcon.ets:65-94` | P2 | 图标统一（2026-11-10 已合并：`CouliIcon` 34 个通用名改用系统符号，`500af69`） |
 | 10 | 目录与生产不一致：AgentConsentSheet 标 bindSheet、生产是居中自定义弹窗；AuthSheet、JumpTip 生产是页面内自绘弹层 | `CAT:202-205`、`F:agent/AgentConsentDialog.ets:165-172`、`E/trade/TradeOverlay.ets:495-500` | P2 | 目录改正 |
 | 11 | 组件库 27 个系统控件封装里 20 个只在目录出现；各 feature 另有约 60 个本地自绘组件 | — | P2 | 页面翻新时收口 |
 
 ## 7. 被锁住的东西与解锁方式
 
 - **目录标记**：`CAT` 的 KIND 标记按实际实现改正，系统控件的条目改为系统样例，只为 L2 业务组件保留完整状态矩阵。
-- **样式检查**：LINT-STYLE-harmony 只管禁写死样式（D10-901 ①）。禁自绘系统控件、拦 `EdgeEffect.None` 与 `hideTitleBar(true)` 归组件冲刺第 0 步 FU-HM-G1-SYSTEM-CONTROLS：独立脚本 + 独立基线，确需的走白名单，同步把冻结收窄到实际依赖的业务组件（D10-901 ②、D10-951，2026-11-08）。
+- **样式检查**：LINT-STYLE-harmony 只管禁写死样式（D10-901 ①）。禁自绘系统控件、拦 `EdgeEffect.None` 与 `hideTitleBar(true)` 归组件冲刺第 0 步 FU-HM-G1-SYSTEM-CONTROLS（2026-11-09 已合并，`107d8e1`）：独立脚本 + 独立基线，确需的走白名单，同步把冻结收窄到实际依赖的业务组件（D10-901 ②、D10-951，2026-11-08）。
 - **截图比对**（03 §11 的 hdc 截图，像素差 ≤1%）：只作本端回归基线；换系统组件按批次重出。
-- **BottomTabBarStyle 的 Symbol 支持**：已核实支持（2026-11-07，API 12 起有 `TabBarSymbol`），底栏切到 `BottomTabBarStyle`，见 §1 底栏行（D10-909）。
+- **BottomTabBarStyle 的 Symbol 支持**：已核实支持（2026-11-07，API 12 起有 `TabBarSymbol`），底栏 2026-11-09 已切到 `BottomTabBarStyle`（`6984b58`），见 §1 底栏行（D10-909）。

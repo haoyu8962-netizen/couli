@@ -1,6 +1,6 @@
 # 关键页线框
 
-2026-10-04 起不再逐页确认线框，全部页面改在高保真稿上确认（`design/README.md` 第 15 项，[变更记录](../../docs/changes/20261005-出图范围补登.md)）。7 页线框已出稿，在分支 `design/key-page-wireframes`（未合并），只作高保真稿的内容来源。下面是原安排，保留作历史。
+2026-10-04 起不再逐页确认线框，全部页面改在高保真稿上确认（`design/README.md` 第 15 项，[变更记录](../../docs/changes/20261005-出图范围补登.md)）。7 页线框已出稿，在本机分支 `design/key-page-wireframes`（未合并，远端没有），只作高保真稿的内容来源。下面是原安排，保留作历史。
 
 没有设计师时，由 Claude 按品牌色与参考截图出线框和三端截图，你逐页确认（06 Q-E5）。7 个关键页：
 
@@ -18,12 +18,12 @@
 
 ## 管理后台第 2 批三页 · 线框说明（2026-11-15，待定稿）
 
-负责人 2026-11-15「安排出稿」。这三页后端接口已上线、前端未做，缺的是定稿的设计稿。下面三份是线框说明（Markdown）：写清页面上有什么、每个操作调哪个接口、各状态怎么显示、文案出处与待定清单，作为高保真画板的内容来源。它们**不是开发规格**；负责人在设计画布上看稿、说「定稿」之后，再整理成 `design/specs/admin-*.md` 并在 `design/README.md` 登记画板清单与 sha256。
+负责人 2026-11-15「安排出稿」。这三页后端接口代码已合并（未部署生产）、前端未做，缺的是定稿的设计稿。下面三份是线框说明（Markdown）：写清页面上有什么、每个操作调哪个接口、各状态怎么显示、文案出处与待定清单，作为高保真画板的内容来源。它们**不是开发规格**；负责人在设计画布上看稿、说「定稿」之后，再整理成 `design/specs/admin-*.md` 并在 `design/README.md` 登记画板清单与 sha256。
 
 | 页面 | 需求 | 线框说明 | 画板 | 状态 |
 | --- | --- | --- | --- | --- |
 | 风控 · 申诉处理页签 | F-ADM-18 | [admin-risk-appeals-v20261115.md](admin-risk-appeals-v20261115.md) | `AdmRiskAppeal*`，35 张 | 待负责人看稿 |
-| 内容管理 · 文章与协议 | F-ADM-14 | [admin-content-v20261115.md](admin-content-v20261115.md) | `AdmContent*` 23 张、`AdmAgreement*` 18 张 | 待负责人看稿 |
+| 内容管理 · 文章与协议 | F-ADM-14 | [admin-content-v20261115.md](admin-content-v20261115.md) | `AdmContent*` 23 张、`AdmAgreement*` 18 张（协议页 2026-12-03 已按规格重画成 23 张，取代这 18 张） | 待负责人看稿；协议页另有规格 [admin-agreements.md](../specs/admin-agreements.md)（2026-11-27） |
 | 商品池 | F-ADM-10 | [admin-product-pool-v20261115.md](admin-product-pool-v20261115.md) | `AdmPool*`，70 张（2026-11-15 补标签后） | 待负责人看稿 |
 
 - 契约基线：代码仓库 `rebate-platform` 主干 `a0d03c585`（2026-11-14）的 `contracts/openapi.yaml`。

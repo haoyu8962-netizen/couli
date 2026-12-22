@@ -30,14 +30,14 @@
 | --- | --- |
 | 已关闭提示条 | BR-TEXT-14 表 D `perm.push.denied_forever` |
 | 【去设置】 | 表 D `perm.go_settings` |
-| 服务类推送说明句、iOS 未申请时的提示句 | 08 无键，用画板文案，待回写 |
+| 服务类推送说明句、iOS 未申请时的提示句 | 表 C `notify_settings.service_push.desc`、表 D `perm.push.not_asked_hint` |
 
 ## 4. 接口
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| getNotificationSettings（契约 planned） | 进页 | 10001 |
-| updateNotificationSettings（planned） | 切换开关 | 20001、10405 |
+| getNotificationSettings | 进页 | 10001 |
+| updateNotificationSettings | 切换开关 | 20001、10405 |
 
 ## 5. 权限点与开关
 
@@ -51,4 +51,4 @@
 
 ## 7. 待定与不一致
 
-- BR-ID-13 细则「通知设置页里同样给去系统设置的入口」在 iOS 从未申请过时走不通；本页按「首次申请只在待跟单卡」画中性提示（`NotifySettingsNotAsked`），请在 BR-ID-13 细则补一句，待上游。
+- BR-ID-13 细则「通知设置页里同样给去系统设置的入口」在 iOS 从未申请过时走不通；本页按「首次申请只在待跟单卡」画中性提示（`NotifySettingsNotAsked`），BR-ID-13 细则已补（2026-10-21）。

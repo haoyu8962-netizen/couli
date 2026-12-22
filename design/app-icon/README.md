@@ -45,4 +45,4 @@ Apple 建议图标简洁、主体居中、边缘清楚；重要特征在各外�
 
 最低支持版本保持 **iOS 16**。若采用 `.icon`，需验证当前 Xcode 为旧系统生成的兼容图标；Apple 文档说明 `.icon` 会替代已有 AppIcon 资产，并为旧版本生成图像，若希望旧系统继续显示已有旧图标，应继续使用资产目录，而不是假设加入 `.icon` 后仍保留原图标。[Xcode 图标兼容说明 · Overview / Important](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)。2026-10-01 已核对同一官方文档的[可读取 JSON](https://developer.apple.com/tutorials/data/documentation/xcode/creating-your-app-icon-using-icon-composer.json)，其中明确说明旧系统保留已有图标时继续使用资产目录。
 
-深色 App 图标用于系统外观适配，不表示产品 MVP 启用深色界面。完成素材检查也不等于完成真机验收或获得 Apple 审核通过。
+深色 App 图标用于系统外观适配，与界面是否跟随系统深色（规划/00 D35）是两件事。完成素材检查也不等于完成真机验收或获得 Apple 审核通过。

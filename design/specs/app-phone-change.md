@@ -37,8 +37,8 @@
 | 倒计时、求助入口 | BR-TEXT-14 表 C `login.code.countdown`、`login.code.help_entry` |
 | 待确认卡 | 表 C `pending_confirm.title`、`.phone_change.desc` / `.action`、`.abandon`、`.abandon.confirm` / `.ok` / `.cancel`、`.abandon_busy`、`.abandoned`、`.already_done`、`.cannot_confirm`、`.retry_later` |
 | 被拦 | 表 C `phone_change.risk_blocked.desc`、`cs.appeal_entry`；表 A `error.44001` |
-| 错误 | 表 A `error.10003`、`.20002`、`.20003`、`.20903`、`.30411`、`.30414` |
-| 步骤名、各说明句、二次验证摘要、成功页说明句 | 08 无键，用画板文案，待回写 |
+| 错误 | 表 A `error.10003`、`.20002`、`.20003`、`.20903`、`.30414`；30411 用表 B 的场景子键 `error.30411.phone_change` |
+| 步骤名、各说明句、二次验证摘要、成功页说明句 | `phone_change.*`、`step_up.summary.phone_change` |
 
 ## 4. 接口
 
@@ -57,5 +57,5 @@
 
 - 换号开关关闭时的 30414（2026-11-20 同步；BR-ID-05、BR-ID-06 细则，04 §6.1，编排裁定 D10-2189）：二次验证发码（`POST /v1/auth/sms-codes` purpose=step_up、action=phone_change）、二次验证（`POST /v1/auth/step-up` action=phone_change）与换号提交（`POST /v1/me/phone`）三处都可能返回，服务端实现任务 B1-20b；本页任一处收到都进「暂不支持自助更换」状态（画板不变）。开关的判定只在服务端；`/v1/config` 的 `features.account.phone_change_enabled` 是只作展示的客户端副本，缺键与为 false 时设置页怎样处理见 BR-ID-06 细则。本规格 2026-10-21 写的「不下发客户端、30414 只能在第 2 步提交时得到」已被 2026-10-22 CT-26e 与本次同步取代。界面行为随 B1-20b 与 APP-13a-2 落地。
 - 自助换号成功后的会话（2026-11-20 同步；BR-ID-06 细则，编排裁定 D10-2192）：该账号其他设备的会话失效，当前设备保留、不需要重新登录；成功页不提示「请重新登录」，【完成】照旧回 `Settings`。其他设备的被动退出按 BR-ID-07，随 B1-20b 与 APP-13a-2 落地。新号等于当前号时 bindPhone 返回 20001（`data.fields=[phone]`，BR-ID-06 细则，编排裁定 D10-2216），画板没有画，提示方式随 APP-13a-2 落地。
-- 换手机号遇到 30411「…可退出后用手机号登录」不贴切，建议加子键，待上游（08）。
+- 换手机号遇到 30411「…可退出后用手机号登录」不贴切，用子键 `error.30411.phone_change`（08 已补，2026-10-21）。
 - 跨批：二次验证格子规格（第 2 批 `WithdrawStepUp-v2` 与本页不同）、44001 弹窗按钮主次（第 2 批相反）、待确认卡「提交时间」过去时间写法 BR-TEXT-11 未列，随各批定稿统一，待上游。

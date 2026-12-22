@@ -60,14 +60,14 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory design
 
 | 工程位置 | 接入方式 |
 | --- | --- |
-| `rebate-platform/contracts/design-tokens.json` | 接收当前令牌源的固定版本快照，不手工维护另一套数值；保留令牌版本与规划仓库 `SPEC_REF` 的来源关系 |
+| `rebate-platform/contracts/design-tokens.json` | 接收当前令牌源的固定版本快照，不手工维护另一套数值；令牌版本与来源提交记在同仓的 `contracts/README.md` |
 | `rebate-platform/packages/ui-tokens/scripts/generate.ts`、三个原生仓库各自的 `tools/codegen/gen.py` | 按锁定版本产出各端令牌资源，并查生成物漂移 |
 | `rebate-platform/packages/ui-tokens` | 输出 H5 / 后台消费的 CSS 变量与 Tailwind 预设，供 `apps/h5` 等工程使用 |
 | `rebate-ios/Packages/DesignSystem/` | 将固定契约版本映射到 SwiftUI 颜色、文本样式、间距和组件；字号响应 Dynamic Type |
 | `rebate-android/core/designsystem/` | 将同版令牌映射到 Compose 主题、尺寸与字体单位，并核对字号缩放 |
 | `rebate-harmony/common/designsystem/` | 将同版令牌映射到 ArkUI 资源与常量，并核对字号缩放 |
 
-原生工程按现有 `contract.lock` 锁定契约版本；契约发布与 `SPEC_REF` 的规则见前端架构 §2 及 [开发协作 §5](../规划/11_开发协作与自主推进.md)。本仓库同步脚本目前只生成品牌展示页所需的 CSS / JS，不声称已实现 Swift、Kotlin、ArkTS 或 Tailwind 生成器。
+原生工程按现有 `contract.lock` 锁定契约版本；契约发布与 `SPEC_REF` 的规则见前端架构 §2 及 [开发协作 §5](../规划/11_开发协作与自主推进.md)。本仓库同步脚本目前只生成品牌展示页所需的 CSS / JS，Swift、Kotlin、ArkTS 与 Tailwind 的生成器在各代码仓库（见上表）。
 
 资产也按固定版本随各端构建交付；Logo SVG 的路径引用不等于平台工程已能直接加载该格式。具体资源转换、密度、缓存与打包在真实工程中实现和验证，不在此创建空工程冒充接入。
 
@@ -75,7 +75,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory design
 
 Logo 用于页面和品牌传播，系统 App 图标有独立的背景、留白、图层和平台资源要求。使用 [Logo 规范](../design/logo/README.md) 选择横版、竖版或图形；系统启动器使用 [App 图标规范](../design/app-icon/README.md) 中的对应素材，不能把横版 Logo 当作系统图标，也不能将展示页的模拟圆角写回提交源文件。
 
-UI 跟随系统深色（规划/00 D35，接法见 §7）；App 图标的 dark / tinted 构图独立于 UI 主题，不是「App 内已支持深色」的证据。分层源素材和 Icon Composer 导入记录不代表已交付 `.icon` 文件、三端工程资源、系统材质效果或真机验收。当前完成与待验证范围以 App 图标规范为准。
+UI 跟随系统深色（规划/00 D35，接法见 §7）；App 图标的 dark / tinted 构图独立于 UI 主题，不是「App 内已支持深色」的证据。分层源素材和 Icon Composer 导入记录不代表已交付 `.icon` 文件、系统材质效果或真机验收；三端工程的图标资源已接入（BRAND-01，2026-10-19，代码已合并）。当前完成与待验证范围以 App 图标规范为准。
 
 ## 6. 语义和可访问性
 
@@ -90,7 +90,7 @@ UI 跟随系统深色（规划/00 D35，接法见 §7）；App 图标的 dark / 
 
 ## 7. 深色接入
 
-令牌 v0.4.0 起（2026-10-18，规划/00 D35），每个颜色令牌与 `shadow.card` / `shadow.floating` 在唯一源里带 `value`（浅）与 `dark`（深）两个值（`shadow.none` 与尺寸类不带 `dark`，读不到时回退 `value`）；语义令牌名只有一套，组件只引用令牌名、不写死色值、不判断主题，业务代码不感知主题。本节只写接法与指针，各端的实现由规划/05 DS-02 交付，**不代表原生工程已完成**。
+令牌 v0.4.0 起（2026-10-18，规划/00 D35），每个颜色令牌与 `shadow.card` / `shadow.floating` 在唯一源里带 `value`（浅）与 `dark`（深）两个值（`shadow.none` 与尺寸类不带 `dark`，读不到时回退 `value`）；语义令牌名只有一套，组件只引用令牌名、不写死色值、不判断主题，业务代码不感知主题。本节只写接法与指针，各端的实现由规划/05 DS-02 交付，三端、H5 与后台代码都已读浅、深两套取值（2026-12-22 核对；iOS 整 App 仍锁浅色，等 DSX-127），**不代表已真机验收**。
 
 | 消费端 | 接法 | 指针 |
 | --- | --- | --- |
@@ -99,6 +99,6 @@ UI 跟随系统深色（规划/00 D35，接法见 §7）；App 图标的 dark / 
 | iOS | 令牌颜色不进 Asset Catalog：`gen.py` 生成 `DesignTokens.colors`（`value`）与 `colorsDark`（`dark`），视图经 `CouliColor` 按令牌名取动态颜色；正式包现锁浅色，等 DSX-127 | 规划/03 §3.4、[令牌规范](../design/tokens/README.md#浅--深两套取值与各端消费) |
 | Android | Compose 两套 ColorScheme 取自生成的 Kotlin 令牌；`values/`、`values-night/` 只放窗口底色，`values/` 另有启动图标底色 | 同上 |
 | 鸿蒙 | `resources/base/element/color.json` 与 `resources/dark/element/color.json` 同名资源；八位色与 Android 一样换成 `#AARRGGBB` | 同上 |
-| 契约快照 | `contracts/design-tokens.json` 接收含 `dark` 字段的固定版本快照，生成器从同一快照产出以上资源 | 规划/03 §10.1 |
+| 契约快照 | `contracts/design-tokens.json` 是含 `dark` 字段的固定版本快照，供 H5 与后台生成；三个原生仓库不经它，由各自的 `contract.lock` 直接锁本仓库的令牌源 | 规划/03 §10.1 |
 
 验收：组件两态截图（规划/03 §10.2），关键页深色可读与对比度（规划/10 AC-S1-185），对比度数值记录在 [配色规范 §3.2](../design/colors/colors.md#32-深色2026-10-18)。

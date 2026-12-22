@@ -63,7 +63,7 @@ flowchart LR
 | 主题引入方式 | Hugo Module 固定 `github.com/pgsty/oink@v1.8.0` | 官方推荐，由 `go.sum` 锁定校验和，不把主题源码混入仓库 |
 | 同步策略 | `scripts/sync-oink-docs.py` 生成到本机 `.gitignore` 排除的子目录 | 保证业务规则只在 `规划/` 维护一处，同时支持相对 `.md` 链接重写与反向链接图谱 |
 | 镜像来源 | 镜像本机工作树，每次同步拿它与规划仓库远端主干比较 | 本机落后时三个分区首页提示「本站镜像落后远端主干 N 个提交」；单页源文件在远端主干上有更新版本、含未合入改动或远端还没有这份文件时，页首各有提示（front matter 带 `mirror_drift` / `unmerged_source`）；被 `.gitignore` 排除的本机专有资料另有一条说明；本机没有远端主干的提交、比较不了时，每一页页首都写「无法核对」（`source_unverified`） |
-| 开发线总览 | `scripts/sync-dev-lanes.py` 生成 `site/content/devlog/lanes.md`，每次同步都重新生成 | 会变的状态（基线、冻结名单、在途 PR、各线进度、文档体检）由脚本从台账、在途状态与远端主干生成，手写页只给链接 |
+| 开发线总览 | `scripts/sync-dev-lanes.py` 生成 `site/content/devlog/lanes.md` 和负责人看的 `site/content/devlog/now.md`，每次同步都重新生成 | 会变的状态（基线、冻结名单、在途 PR、各线进度、文档体检）由脚本从台账、在途状态与远端主干生成，手写页只给链接 |
 | 手写页校验 | `scripts/check-devlog.py`，由 `--check` 调用 | 把过时状态、缺强制区、断链、公开库红线交给脚本判，而不是靠人读 |
 | 变更记录收录窗口 | 最新一份变更记录的日期往前 14 天，另加四份置顶，以及带日期的页面还链着的旧记录 | 置顶名单手写在脚本里：`20261114-提现免二次验证`、`20261202-首单闭环聚焦与冻结`、`20261203-后台运营增强排期`、`20261205-生产内测起单机`（后两份是验收台账当依据的）。带日期的页面记当天的事、之后不重写，所以它们链着的旧记录也留下（2026-12-22 起），免得窗口一移就断链。常驻页面链到没有置顶的记录时，`check-devlog.py` 会提醒 |
 | 品牌一致性 | 复用 `design/` 的环尾 Logo、App 图标与深橙强调色 `#A83B1F` / `#F0956B` | 与 `brand.config.json` 视觉统一，且满足 OINK 对比度校验 |
@@ -116,7 +116,7 @@ python3 scripts/sync-dev-lanes.py
 
 ## 已知限制 {#limitations}
 
-- **哪些入库、哪些不入库**：`site/` 下的手写页面（`devlog/`、`context/`、`AGENTS.md`）、站点配置与布局，以及 `scripts/sync-oink-docs.py`、`scripts/sync-dev-lanes.py`、`scripts/check-devlog.py` 和三份测试，2026-12-10 起随规划仓库提交。同步生成的 `content/plan/`、`content/decisions/`、`content/design/`、`content/devlog/lanes.md`、`data/mirror.json` 与构建产物由 `.gitignore` 排除。应用安装包研究资料（`devlog/apk-practice.md`、`static/apk-practice/` 与 `docs/guides/apk-practice/`）按负责人 2026-12-10 的决定只留本机：同样由 `.gitignore` 排除，本机站点照常能看，页首标「本机专有资料」。
+- **哪些入库、哪些不入库**：`site/` 下的手写页面（`devlog/`、`context/`、`AGENTS.md`）、站点配置与布局，以及 `scripts/sync-oink-docs.py`、`scripts/sync-dev-lanes.py`、`scripts/check-devlog.py` 和三份测试，2026-12-10 起随规划仓库提交。同步生成的 `content/plan/`、`content/decisions/`、`content/design/`、`content/devlog/lanes.md`、`content/devlog/now.md`、`data/mirror.json` 与构建产物由 `.gitignore` 排除。应用安装包研究资料（`devlog/apk-practice.md`、`static/apk-practice/` 与 `docs/guides/apk-practice/`）按负责人 2026-12-10 的决定只留本机：同样由 `.gitignore` 排除，本机站点照常能看，页首标「本机专有资料」。
 - **编辑与历史菜单按远端主干上核实过的路径显示**。镜像的来源尚未合并或无法核实时，页面带 `unmerged_source` 或 `source_unverified`，不显示这两项操作。手写页只有列在 `data/mirror.json` 的 `native_on_remote` 清单中才显示。远端清单暂时不可读时，预览会重试。不同收录范围的常驻预览需要分开目录，临时构建结束后，原预览会恢复自己的页面和总览。
 - **侧栏的根要各栏目自己声明**：五个栏目首页的 front matter 都带 `sidebar_root_for: self`（`plan/`、`decisions/`、`design/` 由同步脚本写入，`devlog/`、`context/` 手写）。少了它，那个栏目的页面左侧显示的是全站目录（五个栏目并列），不再是本栏目的目录树。新增一级栏目时记得加。不属于任何栏目的文档页现在只有 `/agents/`：`hugo.yml` 写了 `docs_sidebar_root: home`，它左侧显示全站目录；不写这一项，主题会退回到 `docs_section` 指的「规划与规则」。主题在全站目录上方仍会放一个标着第一个栏目名字的切换框，`project.css` 第 11 条把它收了起来。
 - **横向滚动的表靠两处提示**：正文栏放不下的表在表内横向滚动。macOS 平时不显示滚动条，所以 `project.css` 第 10 条让这类表下面一直显示一条细滚动条（Chrome、Safari、Edge 有效；Firefox 仍按系统设置，可能不显示），并给右上角的「展开表格」按钮加上「展开」两个字。很长的表滚动条在表的最下面，表头那里能看到的提示只有按钮和被截住的那一列。

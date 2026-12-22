@@ -40,7 +40,7 @@
 | registerDevice | 同意之后 | 20001 |
 | recordConsent | 设备注册成功后补报 | 20001、10401、10402、10405 |
 
-同意前只允许 getConfig 与协议文本（getAgreements / getAgreementVersion），不初始化 SDK、不生成设备 ID（BR-ID-11）。
+同意前只允许 getConfig 与协议文本（getAgreements / getAgreementVersion，正文用 getArticle 按文章编号与版本读，匿名可读、不带设备标识），不初始化 SDK、不生成设备 ID（BR-ID-11）。
 
 ## 5. 权限点与开关
 

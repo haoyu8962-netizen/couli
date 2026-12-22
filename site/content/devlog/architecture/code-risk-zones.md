@@ -9,7 +9,7 @@ search_keywords: [风险分区, 红黄绿区, risk-map, protected-paths, REVIEW,
 ---
 
 > [!IMPORTANT] 结论先行（只读映射，不另造冲突真源）
-> 1. **唯一机器真源在代码仓**：`rebate-platform` 已经通过 `ops/risk-map.yaml`（`RV0 / RV1 / RV2`，默认失败关闭为 `RV2`）、`tools/guard/protected-paths.json`（三类受保护路径）与 `REVIEW.md` 实施机械门禁；三端原生仓各自已具备 34–36 行精简 `AGENTS.md` 与 `tools/ci/` 守卫。
+> 1. **唯一机器真源在代码仓**：`rebate-platform` 已经通过 `ops/risk-map.yaml`（`RV0 / RV1 / RV2`，默认失败关闭为 `RV2`）、`tools/guard/protected-paths.json`（三类受保护路径）与 `REVIEW.md` 实施机械门禁；三端原生仓各自已具备 35–37 行精简 `AGENTS.md` 与 `tools/ci/` 守卫。
 > 2. **本页定位**：供负责人在伴生文档站 1 分钟看清「哪些目录 Agent 可直接改、哪些必须先审方案与补测、哪些属红线强门禁」，**绝不在代码仓额外新建 `docs/agent-zones.md` 制造双口径冲突**。
 > 3. **无新增待拍板项**。
 

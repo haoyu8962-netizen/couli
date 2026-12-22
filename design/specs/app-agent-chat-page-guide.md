@@ -52,4 +52,4 @@
 
 ## 7. 待定与不一致
 
-- 契约 `texts.default.json` 尚无 `agent.guide.*`，待契约线同步。
+- 契约 `texts.default.json` 已收录 `agent.guide.*`。
