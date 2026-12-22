@@ -11,7 +11,7 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 隐私政策正文页 | Agreement-v2.dc.html（c92e846afcf1） | 打开任一协议类型（样例为隐私政策） | getAgreements / getAgreementVersion · 200（version、url、text_sha256）；正文待法务提供 |
+| 隐私政策正文页 | Agreement-v2.dc.html（c92e846afcf1） | 打开任一协议类型（样例为隐私政策） | getAgreementVersion · 200（version、article_id、article_version、published_at）→ getArticle · 200（标题与正文，按该 article_version 读）；正文待法务提供 |
 | 深色 | AgreementDark.dc.html（0c3db43f27f0） | 系统深色 | 同上 |
 | 断网 | 不适用（无画板） | 无网络 | 显示安装包内的副本（画板设计说明，BR-ID-11） |
 | 不存在的版本 | 不适用（无画板，用通用失败态） | 30701 | StateLoadFailed.dc.html（51a3fe3f7729） |
@@ -34,8 +34,8 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| getAgreements | 进页（取当前版本） | — |
-| getAgreementVersion | 带 `version` 打开 | 30701 |
+| getAgreementVersion | 进页；不带 `version` 取当前有效版本，带 `version` 取那一版 | 30701 |
+| getArticle | 拿到文章编号与版本后读标题和正文 | 30701 |
 
 ## 5. 权限点与开关
 
@@ -48,3 +48,4 @@
 ## 7. 待定与不一致
 
 - 隐私政策、用户协议正文待法务提供（06 Q-F1 / Q-F14），待上游。
+- 返回 30701 时第 1 节写的是通用失败态，已合并的 H5 页显示「协议暂未发布」空态、没有【重试】（2026-12-22 核对）；以哪个为准待定。

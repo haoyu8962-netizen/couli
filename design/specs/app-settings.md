@@ -39,7 +39,7 @@
 | 清除缓存、退出登录 | 表 C `settings.clear_cache` / `.size` / `.confirm` / `.confirm_ok` / `.confirm_cancel` / `.done`；`settings.logout` / `.confirm` / `.confirm_ok` / `.confirm_cancel` |
 | 基本模式 | 表 D `privacy.basic_mode.notice` / `.enable` |
 | 昵称错误 | 表 A `error.30415`；表 B `error.20001.nickname_sensitive` |
-| 分组名与行名、「已重新显示下单须知」「未绑定」、游客提示与【去登录】、协议半屏标题、「昵称已修改」与昵称说明句、撤回注销轻提示 | 08 无键，用画板文案，待回写 |
+| 分组名与行名、「已重新显示下单须知」「未绑定」、游客提示与【去登录】、协议半屏标题、「昵称已修改」与昵称说明句、撤回注销轻提示 | `settings.*`（「授权管理」行用 `auth_manage.title`）；撤回注销轻提示 `deletion.withdrawn_toast` |
 
 ## 4. 接口
 

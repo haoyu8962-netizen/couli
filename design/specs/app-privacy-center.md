@@ -36,7 +36,7 @@
 | 撤回同意确认 | 表 D `privacy.withdraw.confirm.title` / `.body` 与按钮 |
 | 基本模式 | 表 D `privacy.basic_mode.notice` / `.enable` |
 | 强更入口 | 表 C `app_update.privacy_policy` |
-| 个性化说明、通知用途（现为 `perm.push.card_hint` 截短）、两份清单正式名称 | 08 无键或待法务，用画板文案，待回写 |
+| 个性化说明、通知用途、两份清单正式名称 | `privacy.personalization.desc`、`privacy.system_permissions.push.desc`、`privacy.list.*`（正式名称待法务） |
 
 ## 4. 接口
 

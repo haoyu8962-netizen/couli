@@ -98,4 +98,4 @@
 - 待上游（08 BR-TEXT-14 补键）：「预计到账」说明正文、微信零钱单笔上限句、引导按钮【去绑定收款账号】【去签署劳务协议】【查看提现规则】为画板措辞；表 B 缺 `30303.payee_daily_count`。（2026-12-06 核对：这几项 08 已登记，分别是 `withdraw.net_note.*`、`withdraw.method_max_line.wechat`、`withdraw.go_*`、`30303.payee_daily_count`；【去实名认证】同日补 `withdraw.go_real_name`。）
 - 2026-12-06 改进稿：「提交后不能自行撤销，如需撤销请联系客服」是定稿原有的句子（规则见 BR-WDR-10），08 BR-TEXT-14 里还没有键，待上游补键。
 - 2026-12-06 改进稿：契约增项「提现规则接口带下各项限制值（最低额、步长、单笔上限、当天和当月剩余次数），钱包与『我的』进页就调」待上游（契约线）承接（D-11、X-6，负责人 2026-12-04 定；规划/04 §6.4 已标注）；和本节第一项「getWithdrawRules 没有限制值」是同一个缺口，本页常驻限额说明与输入时标红都依赖它。
-- 待上游（契约线）：`withdraw.risk_blocked.desc`、`cs.appeal_entry`、`login.code.countdown` 已在 08，`contracts/texts.default.json` 尚未收录。
+- 已解决（契约线）：`withdraw.risk_blocked.desc`、`cs.appeal_entry`、`login.code.countdown` 已在 08，`contracts/texts.default.json` 也已收录（CT-16f，2026-10-22）。

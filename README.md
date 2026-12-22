@@ -2,7 +2,7 @@
 
 <img src="design/logo/source/logo-horizontal.svg" width="280" alt="凑狸 Logo">
 
-凑狸的规划与设计仓库。当前项目采用第二版「环尾」品牌方案，包含 Logo、语义配色、设计令牌和可交互展示页。后端已在独立的 `rebate-platform` 仓库开发；实际完成度以代码主干、工程台账与验收证据为准。
+凑狸的规划与设计仓库。当前项目采用第二版「环尾」品牌方案，包含 Logo、语义配色、设计令牌和可交互展示页。后端、H5 与管理后台在独立的 `rebate-platform` 仓库开发，三端原生在各自的仓库开发；实际完成度以代码主干、工程台账与验收证据为准。
 
 ## 品牌入口
 
@@ -15,9 +15,9 @@
 | Logo PNG | [design/logo/export/](design/logo/export/) | 2048px 宽的透明底导出 |
 | 系统 App 图标 | [design/app-icon/](design/app-icon/) | 方形底图、透明分层与外观构图；系统接入说明在目录内 |
 | 语义配色 | [design/colors/colors.md](design/colors/colors.md) | 主行动、价格、待定、成功、警告、错误的边界与对比度 |
-| 设计令牌唯一数值源 | [design/tokens/design-tokens.json](design/tokens/design-tokens.json) | 80 个颜色、字体、间距、圆角、阴影与交互令牌 |
+| 设计令牌唯一数值源 | [design/tokens/design-tokens.json](design/tokens/design-tokens.json) | 颜色、字体、间距、圆角、阴影、焦点、交互、动效与组件令牌；版本与个数见 [令牌说明](design/tokens/README.md) |
 | H5 样式 | [design/tokens/variables.css](design/tokens/variables.css) | 自动生成的 CSS 变量与基础控件样式 |
-| 跨端接入指南 | [docs/brand-integration.md](docs/brand-integration.md) | 现有页面用法、修改流程与未来各工程接入位置 |
+| 跨端接入指南 | [docs/brand-integration.md](docs/brand-integration.md) | 现有页面用法、修改流程与各工程接入位置 |
 
 ## 生成、校验与预览
 

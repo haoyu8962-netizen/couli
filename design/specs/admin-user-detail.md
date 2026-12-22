@@ -14,9 +14,9 @@
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
 | 概览 | AdmUserDetail.dc.html（9edaafbf53de） | 打开详情 | adminGetUser · 200 · example |
-| 余额与流水 / 订单 / 找回 / 提现 页签 | AdmUserDetailFunds（a72b6fac4adf）/ Orders（d5e89652cdc3）/ Claims（fde6951e2079）/ Withdrawals（f70467f25563，空态）/ WithdrawalsList（5a6004982698，有数据） | 切页签 | adminListLedger / adminListOrders / adminListClaims / adminListWithdrawals（带 user_id）· 200 |
+| 余额与流水 / 订单 / 找回 / 提现 页签 | AdmUserDetailFunds（a72b6fac4adf）/ Orders（d5e89652cdc3）/ Claims（fde6951e2079）/ Withdrawals（f70467f25563，空态）/ WithdrawalsList（5a6004982698，有数据） | 切页签 | adminListLedgerEntries / adminListOrders / adminListClaims / listAdminWithdrawals（带 user_id）· 200 |
 | 页签加载中 / 出错 | AdmUserDetailTabStates.dc.html（6b5efc1bc7b5） | 请求在途 / 失败 | 本地 |
-| 风控命中 | AdmUserDetailRisk.dc.html（aceaa8f09efc） | 切页签 | adminListRiskHits（user_id）；画板上的规则编号（R-REG-01、R-ORD-01 / 03、R-WDR-02、R-CLM-01）、处置与阈值均为样例，不是 08 BR-RISK 的取值 |
+| 风控命中 | AdmUserDetailRisk.dc.html（aceaa8f09efc） | 切页签 | 契约还没有按用户查风控命中的接口；画板上的规则编号（R-REG-01、R-ORD-01 / 03、R-WDR-02、R-CLM-01）、处置与阈值均为样例，不是 08 BR-RISK 的取值 |
 | 无操作权限 | AdmUserDetailNoPerm.dc.html（a98e98ea4642） | 只有 user.lookup / order.view | 按权限点隐藏六类按钮 |
 | 注销处理中 / 已注销 | AdmUserDetailDeleting（40c95a087965）/ Deleted（44ff3d591c2a） | `deletion_status ∈ processing / done` | adminGetUser（状态字段） |
 | 调等级 | AdmUserLevelChange.dc.html（25f3d9e85add） | 点【调等级】 | adminChangeUserLevel（不做二次验证） |
@@ -54,9 +54,9 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| adminGetUser | 进入、操作后刷新 | 10001、10403、40401 |
-| adminRevealUser | 【查看】 | 10003（step-up）、10403 |
-| adminListLedger / Orders / Claims / Withdrawals / RiskHits | 切页签、切页 | 10403（缺对应权限；只持 user.lookup 时内部字段置空而非 10403，见 §5） |
+| adminGetUser | 进入、操作后刷新 | 10001、10403、20001 |
+| adminRevealUserField | 【查看】 | 10003（step-up）、10403 |
+| adminListLedgerEntries / adminListOrders / adminListClaims / listAdminWithdrawals（风控命中还没有接口） | 切页签、切页 | 10403（缺对应权限；只持 user.lookup 时内部字段置空而非 10403，见 §5） |
 | adminListInvitees | 直推名单 | 10403 |
 | adminChangeUserLevel | 调等级提交 | 20001（不做二次验证，不再有 10003） |
 | adminChangeInviter | 改上级提交 | 30409、30401、30403（不做二次验证，不再有 10003） |
@@ -76,6 +76,6 @@
 - 调账抽屉原稿余额与概览余额为不同时点的样例，实现以接口为准。
 - 直推名单字段按 04 §6.6 `users/{id}/invitees`（不含会员口径字段，BR-INV-23 本期不展示）。
 - 注销中 / 已注销保留哪些字段按 BR-ID-28，稿只示意。
-- 调等级的升降级条件在 08 BR-INV，稿不显示；接口与错误码待契约线。
+- 调等级的升降级条件在 08 BR-INV，稿不显示；接口与错误码契约已定（CT-24e，2026-10-21），服务端仍 planned。
 - 京东 / 拼多多停用 / 恢复返利的完成态未另画，复用 AdmUserUnionDisable 确认稿，平台分支文案由实现按 BR-ID-20 取（Codex 第 1 轮 #27）。
 - 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。调等级、改上级不做二次验证；查看完整手机号与证件号是 sudo，调整余额是 strict；§1 画板表里的动态码字样是画板记录。

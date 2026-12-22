@@ -35,7 +35,7 @@
 | --- | --- |
 | 结果与状态说明 | BR-TEXT-23 模板（unbanned、unfrozen、申诉结果） |
 | 错误 | BR-TEXT-14 表 A `error.20001`、`error.30701`、`error.30418`、`error.50001` |
-| 申诉页各句、结果页「接下来可以」各条 | 08 无键，用画板文案，待回写 |
+| 申诉页各句、结果页「接下来可以」各条 | `appeal.form.*`、`appeal.progress.*`、`appeal.result.*` |
 
 ## 4. 接口
 
@@ -57,4 +57,4 @@
 ## 7. 待定与不一致
 
 - 同一处罚的已申诉次数与第 4 次被拒的码与文案已定：30418、`error.30418`；次数与能否再申诉取 listAppeals 的 `attempt_no`、`can_resubmit`。
-- 申诉中原处罚类型的返回见 [app-risk-notice.md](app-risk-notice.md) §7，待上游。
+- 申诉中原处罚类型的返回见 [app-risk-notice.md](app-risk-notice.md) §7，契约已补 `prev_risk_state`。

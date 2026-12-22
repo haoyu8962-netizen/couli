@@ -50,7 +50,7 @@ class SyncOinkDocsTests(unittest.TestCase):
             "plan/08-rules/10-id.md": ["R5", "R8", "R9", "BR-FUND-01"],
             "plan/08-rules/11-inv.md": ["订单状态统一按 BR-FUND-01", "CLAWED_BACK"],
             "plan/08-rules/12-text.md": ["订单状态写法", "display_status"],
-            "plan/08-rules/13-naming.md": ["共 262 项", "规范名"],
+            "plan/08-rules/13-naming.md": ["共 265 项", "规范名"],
             "plan/05-milestones-tasks.md": ["任何决策被推翻，先改本文再派任务。", "平台能力只引用 09 的 CAP 编号"],
             "plan/09-platform-capabilities/_index.md": ["来源：四路研究代理"],
             "decisions/guides/brand-integration.md": ["三端、H5 与后台已在各自代码仓库接入令牌"],

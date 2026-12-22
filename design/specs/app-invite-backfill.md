@@ -38,7 +38,7 @@
 | 标题 | BR-TEXT-14 表 C `invite.post_login.title` |
 | 成功轻提示 | 表 C `invite.bound_toast` |
 | 错误行 | 表 A `error.30401`、`.30402`、`.30403`、`.30404`、`.30408`、`.30409`、`.42901`、`.50001` |
-| 输入占位「6 位邀请码」、粘贴未识别 | 08 无键（BR-INV-04 正文有句），用画板文案，待回写 |
+| 输入占位「6 位邀请码」、粘贴未识别 | 表 C `invite.backfill.placeholder`、`invite.paste_not_found` |
 
 ## 4. 接口
 
@@ -54,7 +54,7 @@
 ## 7. 待定与不一致
 
 - 契约 `routes.json` 已有 `InviteBackfill`（可选参数 `source`，CT-22c，2026-10-22）。
-- 30401 文案：登录 v2 `LoginInviteFillError` 用了表 A 以外的句子，本页按表 A；两处统一待上游（改表 A 或改登录稿）。
-- 42901 / 30402 在 BR-INV-06 细则、BR-INV-09 正文的说法与表 A 不同；本页按表 A，待上游（08 内部同步）。
-- 表 C `invite.post_login.optional_hint` 写死天数，按 BR-TEXT-13 应由 `backfill_hours` 渲染（只影响登录来源），待上游。
-- 契约 `texts.default.json` 尚无 `invite.post_login.title`、`invite.bound_toast`，待契约线同步。
+- 30401 文案：登录 v2 `LoginInviteFillError` 用了表 A 以外的句子，本页按表 A；已定以表 A 为准，登录画板照改（W-10，2026-10-21）。
+- 42901 / 30402 在 BR-INV-06 细则、BR-INV-09 正文的说法与表 A 不同；本页按表 A；08 已改为引用表 A（2026-10-21，W-09）。
+- 表 C `invite.post_login.optional_hint` 已改由 `backfill_hours` 渲染（只影响登录来源，2026-10-21）。
+- 契约 `texts.default.json` 已收录 `invite.post_login.title`、`invite.bound_toast`。

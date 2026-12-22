@@ -44,7 +44,7 @@
 | 位置 | 字典键 |
 | --- | --- |
 | 提现状态、审核方式 | BR-TEXT-25 `admin_dict.withdrawal_status.*`、`withdrawals.review_mode.*` |
-| 批次类型 `payout_batches.kind`、成员结果、`hold_reason`、尝试类型与结果、通道子状态、处置判定 | BR-TEXT-25 无行；契约线随 CT-24 补行，补齐前显示编码（支付宝状态值待 09 实测） |
+| 批次类型 `payout_batches.kind`、成员结果、`hold_reason`、尝试类型与结果、通道子状态、处置判定 | `hold_reason` 已有后台字典 `withdrawal_hold_reason`；其余仍无行，补齐前显示编码（支付宝状态值待 09 实测） |
 | 用户侧显示（抽屉里的「用户侧显示」行） | BR-TEXT-06、BR-TEXT-07 |
 | 金额、时间 | BR-TEXT-10、BR-TEXT-11 |
 | 错误提示 | BR-TEXT-14（10403、20001、整批拒绝原因） |
@@ -60,8 +60,8 @@
 | adminUpdateSwitch（`payout.queue_paused`、`payout.channel_paused.<channel>`） | 解除暂停 | 10403 |
 | adminQueryPayoutResult | 【立即查询】【查询通道结果】 | 通道错误按 BR-WDR-28 记录为凭证 |
 | adminResolveUnknownPayout | 处置判定 | 凭证缺失、条件不满足（BR-WDR-15） |
-| adminListPayoutAttempts | 【打款记录】 | 40401 |
-| W 录入操作（withdraw 另定名，原暂拟 adminCreateCashEntry） | 余额录入 | 20001（取数时间校验）、10403 |
+| adminListPayoutAttempts | 【打款记录】 | 20001 |
+| adminCreatePayoutWatermark | 余额录入 | 20001（取数时间校验）、10403 |
 
 ## 5. 权限点与开关（04 §11.2 / §10.2）
 
@@ -74,7 +74,7 @@
 ## 7. 待定与不一致
 
 - 支付宝转账与查询的响应码、状态值、受理码（含微信 WAIT_USER_CONFIRM 等）在 09 CAP 实测前均为占位（BR-WDR-22、BR-WDR-28、BR-WDR-33 ⑦）；画板写「待实测 / 待验证」，实现用编码显示，不得写成事实。
-- `payout_batches.kind`、`hold_reason`、尝试结果、通道子状态的后台中文名不在 BR-TEXT-25：契约线补行（随 CT-24 `payout-batches`），画板名为示意。
+- `payout_batches.kind`、尝试结果、通道子状态的后台中文名仍没有（`hold_reason` 已补），画板名为示意。
 - 画板【解除暂停】标「短信」：2026-11-23 起解除暂停不做二次验证（04 §11.2）。
 - 已暂停批次表的「W9 退回」行操作与微信零钱卡的在途口径由 BR-WDR-08 / BR-WDR-33 与 B2-14 定；画板只作字段说明。
 - 决定 ③（负责人 2026-10-18）：打款延迟不另加主动通知，用户侧仍只按 BR-WDR-26 超时一次通知；画板「用户侧不提示余额不足」与之一致。

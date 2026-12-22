@@ -184,7 +184,7 @@ staging 接拼多多 live（approvals 43）后，B1-04zzf（rebate-platform 旧 
 
 ### 4.6 2026-11-06 价格对应的规格：文档核对（未实测）
 
-用途：商品卡与详情的价格规格提示 `price_spec_hint`（04 §8.3；取值按 08 BR-PROD-04，列表卡在实现单 S-19 补齐判定前一律给 null）要从 `spec_uncertain` 收窄为 `price_from`，须有文档写明价格对应哪个规格或是最低规格价。本节只回答拼多多文档有没有这样的字段（编排 D10-725 ③，落位按 D10-728）。证据类型「文档已查、未实测」，不是对用户的承诺；主表状态不变。淘宝、京东见 [2_TB §2.12](2_TB_淘宝.md#212-2026-11-06-价格对应的规格文档核对未实测)、[3_JD §3.7](3_JD_京东.md#37-2026-11-06-价格对应的规格文档核对未实测)。
+用途：商品卡与详情的价格规格提示 `price_spec_hint`（04 §8.3；取值按 08 BR-PROD-04，列表卡在实现单 S-19 补齐判定前一律给 null；S-19 后来已做完，现行取值见 04 §8.3）要从 `spec_uncertain` 收窄为 `price_from`，须有文档写明价格对应哪个规格或是最低规格价。本节只回答拼多多文档有没有这样的字段（编排 D10-725 ③，落位按 D10-728）。证据类型「文档已查、未实测」，不是对用户的承诺；主表状态不变。淘宝、京东见 [2_TB §2.12](2_TB_淘宝.md#212-2026-11-06-价格对应的规格文档核对未实测)、[3_JD §3.7](3_JD_京东.md#37-2026-11-06-价格对应的规格文档核对未实测)。
 
 来源（拼多多开放平台官方文档，须登录查看；私有资料库已存镜像，原文不进本仓库）：https://open.pinduoduo.com/application/document/api?id=pdd.ddk.goods.detail 、https://open.pinduoduo.com/application/document/api?id=pdd.ddk.goods.search 、https://open.pinduoduo.com/application/document/api?id=pdd.ddk.goods.recommend.get （页面更新 2026-06-09）、https://open.pinduoduo.com/application/document/api?id=pdd.ddk.goods.promotion.url.generate （页面更新 2026-07-17）、多多客入驻与使用指南 https://open.pinduoduo.com/application/document/browse?idStr=4EB34D3DDCBC83EB （以上获取 2026-10-02）。
 
