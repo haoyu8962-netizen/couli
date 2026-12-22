@@ -66,7 +66,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 品牌素材交付目录，清单与截止日期在 `design/README.md`，每个子目录的 README 写明格式和尺寸。文件名用英文小写加短横线；多版本加日期后缀，旧版移入 `_archive/`。任何素材不得包含淘宝、天猫、京东、拼多多、美团等平台商标或近似元素（平台来源小图标只放 `icons/platform/`）。设计令牌（`tokens/`）和线框（`wireframes/`）由 Claude 根据 `colors/colors.md` 与 `references/` 生成。
 
-根目录 `brand.config.json` 统一登记资源路径与颜色角色；数值唯一源为 `design/tokens/design-tokens.json`。`design/tokens/foundations.css` 维护基础控件样式，`scripts/sync-brand.py` 生成 `design/tokens/variables.css` 与 `design/brand/brand-config.js`，不要手改这两份生成物。修改后运行 `python3 scripts/sync-brand.py` 和 `python3 scripts/sync-brand.py --check`，并验证受影响的预览界面。三端与 H5 后续接入见 `docs/brand-integration.md`，不能把预览已接入写成原生工程已完成。
+根目录 `brand.config.json` 统一登记资源路径与颜色角色；数值唯一源为 `design/tokens/design-tokens.json`。`design/tokens/foundations.css` 维护基础控件样式，`scripts/sync-brand.py` 生成 `design/tokens/variables.css` 与 `design/brand/brand-config.js`，不要手改这两份生成物。修改后运行 `python3 scripts/sync-brand.py` 和 `python3 scripts/sync-brand.py --check`，并验证受影响的预览界面。三端、H5 与后台已按固定版本接入设计令牌（三端 `contract.lock`、代码仓库 `packages/ui-tokens`），接法见 `docs/brand-integration.md`；令牌已接入不等于原生工程已完成。
 
 ## 反馈循环与文档约束（2026-12-04 负责人确认，2026-12-16 改为「负责人只看一页」）
 

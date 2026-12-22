@@ -188,7 +188,7 @@ V-PK-1、V-PK-2 在各平台能否通过，取决于 BR-PROD-03 的 S0 验证结
 
 **测试**：每平台 ≥30 条真实样本 fixture，断言同一商品在搜索、详情、解析、订单各 fixture 中派生结果相同；用属性测试断言函数确定性（同输入同输出）；边界样例包括淘宝原串以 `-` 结尾、含 `/`、长度为 125。
 
-**接口路径**：本条与 BR-PROD-11 中的输入解析接口统一写作 `POST /v1/inputs/parse`（剪贴板、搜索框、分享扩展、Agent 共用）；规划/04、规划/01 中的 `POST /v1/clipboard/parse` 读作同一接口，改名由 规划/04 同步。按 C-14 默认处理，待代理（决策人为代理可自定）确认。
+**接口路径**：本条与 BR-PROD-11 中的输入解析接口统一写作 `POST /v1/inputs/parse`（剪贴板、搜索框、分享扩展、Agent 共用）；规划/04、规划/01 中的 `POST /v1/clipboard/parse` 读作同一接口，改名由 规划/04 同步（已同步）。按 C-14 统一，已处理，不需再确认。
 
 #### BR-PROD-04 细则 · 规格/SKU 与数量粒度
 
@@ -440,7 +440,7 @@ INSERT … ON CONFLICT (app_id, product_key) DO UPDATE SET …
 | 令牌中是 tb:K1，请求的 product_key 是 tb:K2 | 20001 |
 | app1 签发的令牌用于 app2 的请求 | 忽略令牌 |
 
-**接口路径**：解析结果携带 item_ref 的接口为 `POST /v1/inputs/parse`（原写 `/v1/clipboard/parse`，同一接口）。按 C-14 默认处理，待代理（决策人为代理可自定）确认。
+**接口路径**：解析结果携带 item_ref 的接口为 `POST /v1/inputs/parse`（原写 `/v1/clipboard/parse`，同一接口）。按 C-14 统一，已处理，不需再确认。
 
 ### 2.3 本主题未决问题
 

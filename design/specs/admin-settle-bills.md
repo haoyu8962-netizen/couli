@@ -1,6 +1,6 @@
 # 月结账单 settle-bills（管理后台）
 
-- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，尚无后台财务契约；派发前再核对一次）
+- 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，其后契约与页面都已合并（正式接口名见 §4）；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `settle-bills`（菜单「资金 / 月结账单」）、`settle-bills/{month}`（详情）、批次明细 `settle-batches/{id}`；从哪来：侧栏、工作台「待确认月结」卡；去哪：差错单列表（[admin-recon.md](admin-recon.md)）、订单详情、紧急开关页（结算总开关）
 - 需求：01 F-ADM-08（月结部分）；规则只引编号：BR-FUND-04（③–⑫ 流程、月结账单状态、结算批次迁移表 SB1–SB10、补充批次、上传备用）、BR-FUND-05（入账金额）、BR-FUND-09（结算记录版本）、BR-FUND-01 R5a / BR-CALC-13（受益人补记项）、BR-FUND-20（入账开关）；验收：AC-ADM-08（同号规则）、10 AC-S2-01-TB、AC-S2-03、AC-S2-11、AC-S2-51、AC-S2-57、AC-S2-59、AC-S1-157；任务：05 F1-08d
@@ -15,9 +15,9 @@
 | 详情（已出账） | AdmSettleBillDetail.dc.html（c766301d6bf3） | 存在待确认批次 | adminGetSettleBill · 200 |
 | 确认结算对话框 | AdmSettleBillConfirm.dc.html（dfebec713b0d） | 点【确认立即执行】【定时执行】 | adminConfirmSettleBatches |
 | 详情（结算中 / 部分完成）+ 批次明细 | AdmSettleBillRunning.dc.html（a4d5fb91ef65） | 批次 EXECUTING / PARTIAL（结算总开关关闭时） | adminGetSettleBill + adminListSettleBatchItems |
-| 发起补充批次 | AdmSettleSupplementLaunch.dc.html（8731cb75bdee） | 点【发起补充批次】 | adminPreviewSupplementBatch（预校验）→ adminCreateSupplementBatch |
+| 发起补充批次 | AdmSettleSupplementLaunch.dc.html（8731cb75bdee） | 点【发起补充批次】 | createAdminSettleSupplementBatches（一次调用，没有单独的预校验接口） |
 | 补充批次已生成 | AdmSettleSupplementCreated.dc.html（7844c37629af） | 生成成功 | 成功 Alert + 刷新详情 |
-| 补充批次无可纳入数据 | AdmSettleSupplementEmpty.dc.html（6d39a05b8946） | 预校验结果为空 | 预校验返回空；不生成空批次 |
+| 补充批次无可纳入数据 | AdmSettleSupplementEmpty.dc.html（6d39a05b8946） | 没有可纳入的数据 | createAdminSettleSupplementBatches 返回的 `batch_ids` 为空；不生成空批次 |
 | 上传结算明细（校验未通过） | AdmSettleStatementUpload.dc.html（331dd97d20d0） | 「上传」来源平台点【上传结算明细】 | 本地逐行校验 + adminValidateSettleStatement |
 | 上传结算明细（可导入） | AdmSettleStatementUploadReady.dc.html（b53fdb9a9337） | 全部行通过 | adminImportSettleStatement |
 | 结算明细已导入 | AdmSettleStatementUploaded.dc.html（48a198222690） | 导入成功 | 成功 Alert；来源表状态「已上传」 |
@@ -39,7 +39,7 @@
 | 结算批次 | Table：批次号、平台、类型（首批 / 补充）、子订单数（+ 补记项数）、联盟结算佣金、批次状态、结算方式（定时含时刻）、确认人、操作【明细】【继续执行】【撤销定时】+ Button【发起补充批次】 | `settle_batch.status`、`settle_mode`、`scheduled_at` | 继续执行 / 撤销定时按 SB3、SB8（不做二次验证） |
 | 批次明细 | Table：子订单 / 补记项、类型、受益人、入账金额、结果、原因；进度文字 | 批次成员 | 只读 |
 | 确认结算对话框 | Modal：摘要 + Radio（立即执行 / 定时执行）+ DatePicker 执行时间（校验说明）；不弹二次验证 | `settle_mode`、`scheduled_at` | 定时时刻限制按 BR-FUND-04 ⑥⑦ |
-| 发起补充批次对话框 | Modal：适用条件说明、范围 Checkbox（按平台；入账开关关闭的平台不可选）、预校验结果 Table（来源 × 平台 × 金额、已在批次中的不重复、受益人补记项）、将生成批次数、后果说明 + Button【生成补充批次】（不弹二次验证）；空结果态列出未纳入原因与去处理的链接 | BR-FUND-04 ⑧⑫ | 预校验为空时禁用生成 |
+| 发起补充批次对话框 | Modal：适用条件说明、范围 Checkbox（按平台；入账开关关闭的平台不可选）、预校验结果 Table（来源 × 平台 × 金额、已在批次中的不重复、受益人补记项）、将生成批次数、后果说明 + Button【生成补充批次】（不弹二次验证）；空结果态列出未纳入原因与去处理的链接 | BR-FUND-04 ⑧⑫ | 预校验为空时禁用生成（画板与原设计；契约没有单独的预校验接口，后台现在是选好平台直接提交，没有可纳入的数据时提示并不生成，2026-12-22 核对） |
 | 上传结算明细对话框 | Modal：Select 平台（只列 upload 来源）、Select 账期、【下载模板】、Upload、逐行校验结果 Table（行号、子订单号、结算佣金、结算时间、原因）、【下载未通过的行】、通过 / 未通过计数、【确认导入】 | BR-FUND-04 ③ upload 来源、BR-FUND-09 | 有未通过行整份不导入；重新上传记新结算记录 |
 
 ## 3. 文案键
@@ -53,14 +53,14 @@
 | 错误提示 | BR-TEXT-14（10403、20001、step-up 失效） |
 | 其余（口径说明、适用条件、模板说明） | 08 无键，用画板文案，登记 admin.settle_bills.* |
 
-## 4. 接口（operationId 为暂拟，由 CT-24 `settle-bills` / `settle-batches` 分配）
+## 4. 接口（契约已合并；正式名：`listAdminSettleBills` / `getAdminSettleBill`、`confirmAdminSettleBill`、`rejectAdminSettleBatch` / `cancelAdminSettleBatchSchedule` / `resumeAdminSettleBatch`、`createAdminSettleSupplementBatches`（没有单独的预校验接口）、`listAdminSettleBatchItems`；结算明细上传的两个接口还没有）
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | adminListSettleBills / adminGetSettleBill | 进入、筛选、写操作后刷新 | 10001、10403、40401 |
 | adminConfirmSettleBatches | 确认立即 / 定时 | 一致性校验未通过不能确认（F1-08d 验收）、定时时刻不合法（20001）、开关关闭（SB 守卫） |
 | adminRejectSettleBatches / adminCancelSchedule / adminResumeSettleBatch | 驳回（必填原因）/ 撤销定时 / 继续执行 | 状态不允许（SB3、SB4、SB8 守卫） |
-| adminPreviewSupplementBatch / adminCreateSupplementBatch | 发起补充批次（预校验 / 生成） | 无可纳入数据（返回空，不报错）；10403 |
+| createAdminSettleSupplementBatches | 发起补充批次（一次调用里校验并生成，没有单独的预校验） | 无可纳入数据（`batch_ids` 为空，不报错）；20001（平台入账开关关闭、账单未就绪、还有待确认批次，看 `data.reason`）；10403 |
 | adminListSettleBatchItems | 【明细】 | 40401 |
 | adminValidateSettleStatement / adminImportSettleStatement | 上传校验 / 导入 | 20001（逐行原因）；账单已开始生成后拒绝 |
 
@@ -78,5 +78,5 @@
 - 月结账单状态与批次明细结果的后台中文名不在 BR-TEXT-25：契约线补行；画板名为示意。
 - 一致性校验结果的列「状态不符」对应差错单类型沿用 BR-FUND-09（BR-FUND-04 细则表），具体 `recon_diff_type` 取值由契约线对齐。
 - 画板样例把「确认一次覆盖本账单全部待确认批次」写成固定做法，与 BR-FUND-04「超出拆多批，随账单一次确认」一致；按批次单独确认不提供。
-- 补充批次预校验的分类（差错单已处理 / 维权关闭 / hold 解除 / 结算数据后到）为稿面分组，字段由契约线定；不自定枚举。
+- 补充批次预校验的分类（差错单已处理 / 维权关闭 / hold 解除 / 结算数据后到）为稿面分组，契约没有对应字段，现在的页面不显示这一分组（2026-12-22 核对）；不自定枚举。
 - 2026-12-03 摘要同步（`docs/changes/20261203-后台运营增强排期.md` §3，第 ① 类）：二次验证档位改与 BR-ID-34 三档（2026-11-23）、04 §11.2 一致。`settle.bill` 的五个写操作都不做二次验证；画板上的动态码弹窗不实现。

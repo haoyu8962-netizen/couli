@@ -35,7 +35,7 @@
 | 倒计时、求助入口 | 表 C `login.code.countdown`、`login.code.help_entry` |
 | 并入弹窗正文 | 表 B `error.30411.mergeable` |
 | 错误 | 表 A `error.20002`、`.20003`、`.30411`、`.44001`、`.42901` |
-| 「已绑定手机号」轻提示、并入弹窗标题与「并入到 / 手机号账号 {phone}」 | 08 无键，用画板文案，待回写 |
+| 「已绑定手机号」轻提示、并入弹窗标题与「并入到 / 手机号账号 {phone}」 | `bind_phone.bound_toast`、`bind_phone.merge.*` |
 
 ## 4. 接口
 
@@ -43,7 +43,7 @@
 | --- | --- | --- |
 | sendSmsCode | 【获取验证码】、重新获取 | 20001、44001、44003、42901、10405 |
 | bindPhone | 6 格输满 | 20001、20002、20003、30411、44001、10405 |
-| mergeAccount（契约 planned） | 并入弹窗【并入】 | 20001、30411、50001、10405 |
+| mergeAccount | 并入弹窗【并入】 | 20001、30411、50001、10405、10010（手机号账号待加验；不打开 `Reverify`，见 BR-ID-06 细则「待加验账号」） |
 | getMe | 成功后 | — |
 
 ## 6. 稿上没画、实现要做的
@@ -52,6 +52,6 @@
 
 ## 7. 待定与不一致
 
-- 首次绑定遇到 44001 的正文：`phone_change.risk_blocked.desc` 的「当前手机号不变」不适用，08 无专用键，待上游（BR-TEXT-14 补键）。
+- 首次绑定遇到 44001 的正文：`phone_change.risk_blocked.desc` 的「当前手机号不变」不适用，已有专用键 `bind_phone.risk_blocked.desc`（2026-10-21）。
 - 登录 v2 稿上 `.merge_hint` 的改写句漏了找回申请与目标账号条件（BR-ID-06），本页用 08 原文；登录稿同步待上游。
-- 契约 `texts.default.json` 尚无 `invite.bind_phone_guide.benefit` / `.merge_hint`、`login.code.*`，待契约线同步。
+- 契约 `texts.default.json` 已收录 `invite.bind_phone_guide.benefit` / `.merge_hint`、`login.code.*`。

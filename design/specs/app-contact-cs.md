@@ -28,7 +28,7 @@
 | --- | --- |
 | 未装微信说明 | BR-TEXT-14 表 C `cs.wechat_unavailable` |
 | 按钮与复制成功 | 表 C `cs.copy_link`、`cs.go_help`、`cs.copy_link.done` |
-| 打不开时标题与说明、安全提示句 | 08 无键（安全提示句建议 `cs.no_code_notice`），用画板文案，待回写 |
+| 打不开时标题与说明、安全提示句 | `cs.open_failed.*`、`cs.no_code_notice` |
 
 ## 4. 接口
 
@@ -48,6 +48,6 @@
 
 ## 7. 待定与不一致
 
-- 表 C `cs.copy_link` / `cs.go_help` 的用途写「只在未安装微信的提示里出现」，打不开时的半屏也用，需扩大用途，待上游（BR-TEXT-14）。
+- 表 C `cs.copy_link` / `cs.go_help` 的用途写「只在未安装微信的提示里出现」，打不开时的半屏也用，08 已于 2026-10-21 扩大用途（已解决）。
 - 基本模式下的「联系客服」（微信 SDK 未初始化）处理未定，见 [app-help.md](app-help.md) §7。
-- 契约 `texts.default.json` 尚无 `cs.copy_link.done`，待契约线同步；企业微信、微信官方图标待负责人提供（`design/icons/platform/README.md`）。
+- 契约 `texts.default.json` 已收录 `cs.copy_link.done`；企业微信、微信官方图标待负责人提供（`design/icons/platform/README.md`）。

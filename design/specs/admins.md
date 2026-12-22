@@ -44,6 +44,6 @@
 
 ## 7. 待定与不一致
 
-- 画板「名称」列、「最近登录（时间 + IP）」列：契约 AdminAccount 没有 display_name / last_login 字段——暂不实现，等契约补字段（转 admin 后端线）。
+- 画板「名称」列、「最近登录（时间 + IP）」列：契约 AdminAccount 已有 `display_name`（CT-02u，2026-10-19），页面还没显示；last_login 仍没有，等契约补字段。
 - 画板筛选条（账号或名称、类型、状态 + 查询 / 重置）：契约 adminListAdmins 没有筛选参数——暂不实现，同上。
-- 画板【新建账号】、操作列（权限设置 / 停用 / 启用、超管「不可修改」）：契约写明「Creating, disabling and ticking permission points come with a later task」——本任务不做，另立任务（画板 AdmAdminCreate*、AdmAdminPermissions*、AdmAdminDisable 已有）。
+- 画板【新建账号】、操作列（权限设置 / 停用 / 启用、超管「不可修改」）：契约与后端的写接口都已实现（CT-24o、B1-34h/i/k，2026-10-23、24），页面仍只读，另立任务（画板 AdmAdminCreate*、AdmAdminPermissions*、AdmAdminDisable 已有）。

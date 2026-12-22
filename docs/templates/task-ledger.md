@@ -1,11 +1,11 @@
 # 任务台账格式
 
-用途：`rebate-platform/ops/tasks/<编号>.yaml`，一任务一文件，覆盖四个代码仓库；每个文件不超过 40 行。规则见 `规划/11` §2.1。
+用途：`rebate-platform/ops/tasks/<编号>.yaml`，一任务一文件（格式支持四个代码仓库，目前只登 `rebate-platform` 的任务）；每个文件不超过 40 行。规则见 `规划/11` §2.1。
 
 - 编号沿用 `规划/05` §3 的原编号和原含义；拆分加小写字母后缀。入账脚本校验编号前缀在 `SPEC_REF` 版本的 05 里存在。
 - 入库的 `status` 只有 `todo` 和 `done`；`done` 在本任务自己的 PR 里改。
 - 在途状态不进仓库，存 `couli-runs/state/<编号>.json`（见下文）。
-- `done` 满 30 天移到 `ops/tasks/archive/<年月>/`。
+- 不归档：台账文件入库后不移动、不删除（规划/11 §2.1，2026-11-07）。
 
 ## 1. 入库字段
 
@@ -27,7 +27,7 @@
 | `tester` | 是 | `codex` / `claude` / `none` | 规则 / 验收测试作者。App UI 写 `claude`，实现交 GPT / Codex，新 Claude 会话评审。其余有测试作者的默认 `codex`（实现前先写、先红）；不需要规则测试的任务（文档、台账等）保持 `none`；三端的快照与模拟器冒烟随同线写；资金与归属必须与 `impl` 不同。2026-10-05 前入账的任务按真实作者记（规划/11 §1.1 过渡规则） |
 | `accept` | 是 | 命令或测试 ID 列表 | 完成判定 |
 | `status` | 是 | `todo` / `done` | |
-| `red_exempt` | 否（只在先红整份入列时用） | 条目列表，每条 `file`（测试文件路径）、`test`（用例全名）、`reason`（≥ 10 字）；不支持按文件或通配放行 | 先红检查（代码仓库 `tools/guard/red-check`）把「测试体未变、只因读到 `test_paths` 内改动的夹具 / 数据文件」的用例整份入列时，在此逐条声明可以不红；声明的用例测试体必须与主干一致，新增 / 改动 / 其他原因入列的用例照旧必须先红，全部声明视为失败。证据文件须带 `spec_test_review.red_exempt_confirmed: true`（规则测试评审逐条确认）。该段不计入任务文件行数上限，单独限 ≤ 50 条（CT-06r / CT-06t，2026-10-19；2026-10-24 编排裁定 D10-344 由 20 提到 50，豁免仍须规则测试评审方在证据里确认） |
+| `red_exempt` | 否（只在先红整份入列时用） | 条目列表，每条 `file`（测试文件路径）、`test`（用例全名）、`reason`（≥ 10 字）；不支持按文件或通配放行 | 先红检查（代码仓库 `tools/guard/red-check`）把「测试体未变、只因读到 `test_paths` 内改动的夹具 / 数据文件」的用例整份入列时，在此逐条声明可以不红；声明的用例测试体必须与主干一致，新增 / 改动 / 其他原因入列的用例照旧必须先红，全部声明视为失败。证据文件须带 `spec_test_review.red_exempt_confirmed: true`（规则测试评审逐条确认）。该段不计入任务文件行数上限，另限 ≤ 300 条、与 `modify_existing` 合计（CT-06r / CT-06t，2026-10-19；编排裁定 D10-344 由 20 提到 50，D10-624 提到 300；豁免仍须规则测试评审方在证据里确认） |
 | `pr` | 否 | PR 号 | 合并时填 |
 
 风险级不写在台账里：由 `tools/guard/risk-of-paths.ts` 按 `paths` 和 `ops/risk-map.yaml` 算出。
@@ -49,9 +49,9 @@ paths:
   - "apps/api/src/modules/ledger/**"
 test_paths:
   - "test/spec/ledger/**"
-reuse:
-  - "packages/money（金额运算，不用 number）"
-  - "platform/idempotency（幂等执行，不自写去重）"
+# reuse 段等代码仓库的复用门禁合并后再写，现在写了解析器会报未知字段：
+#   - "packages/money（金额运算，不用 number）"
+#   - "platform/idempotency（幂等执行，不自写去重）"
 impl: claude
 tester: codex
 accept:
@@ -69,12 +69,12 @@ pr: null
 
 ## 3. 在途状态（不入库）
 
-`couli-runs/state/<编号>.json`，先写临时文件再改名；每天同步到 `rebate-private/ops-state/`。
+`couli-runs/state/<编号>.json`，先写临时文件再改名；私有库 `ops-state/` 建好后再每天同步过去（2026-12-22 还没建）。
 
 | 字段 | 说明 |
 | --- | --- |
 | `state` | `ready` / `spec` / `doing` / `verify` / `review` / `longrun` / `pr` / `blocked` / `ask` / `stale` |
-| `attempts` | 按阶段分开的已用次数：`test`（写测试，默认 Codex）、`impl`（主实现，默认 Opus）、`impl_fallback`（换家实现）、`spec_review`、`code_review`；派发前加一（规划/11 §2.5）。规划/11 §1.1 的 App UI 及历史例外子任务里 `test` 是 Claude、`impl` 是 Codex，执行者以 `runs` 的代理为准 |
+| `attempts` | 按阶段分开的已用次数：`test`（写测试，默认 Codex）、`impl`（主实现，默认 Opus）、`handover`（换家实现）、`spec-test`（规则测试评审）、`code`（代码评审）；派发前加一（规划/11 §2.5）。规划/11 §1.1 的 App UI 及历史例外子任务里 `test` 是 Claude、`impl` 是 Codex，执行者以 `runs` 的代理为准 |
 | `opus_failures` | Opus 无产出、超时、容量错误的次数（连续与累计各记一个数）；连续 3 次或累计 5 次即按规划/11 §2.5 换家，RV2 则 `blocked` |
 | `runs` | 每次运行的阶段、代理（`codex` / `claude`）、模型、起止时间、结果文件路径；验证运行另记 `mode`（`container` / `ci` / `host`） |
 | `spec_commit` | 规则测试提交号；此后规则测试不得改动 |

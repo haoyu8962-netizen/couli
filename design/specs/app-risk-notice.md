@@ -52,8 +52,8 @@
 
 ## 7. 待定与不一致
 
-- `RiskInfo.state=appealing` 时契约没有返回原处罚（prev_risk_state），申诉中的封禁与冻结两种写法无法区分（冻结不定期时 frozen_until 也为空），待上游（契约线 / 04）。
-- `BannedUpheld` / 「第 3 次被维持」要按同一处罚统计已申诉次数，契约 listAppeals 未给计数或处罚分组，待上游（契约线）；第 4 次申诉被拒的码与文案未分配（BR-ID-36）。
+- 已解决（契约已加 `prev_risk_state`，CT-26e，2026-10-23）。原写：`RiskInfo.state=appealing` 时契约没有返回原处罚（prev_risk_state），申诉中的封禁与冻结两种写法无法区分（冻结不定期时 frozen_until 也为空），待上游（契约线 / 04）。
+- 已解决（listAppeals 有 `attempt_no`、`can_resubmit`，第 4 次为 30418，CT-26e，2026-10-23）。原写：`BannedUpheld` / 「第 3 次被维持」要按同一处罚统计已申诉次数，契约 listAppeals 未给计数或处罚分组，待上游（契约线）；第 4 次申诉被拒的码与文案未分配（BR-ID-36）。
 - 冻结且申诉中到期：08 未写，画板按到期照常恢复、申诉照常结案画，待上游（编排 / Jev）。
 - 画板设计说明写在途提现「数据来自 GET /v1/me」，按 BR-ID-31 细则应取 `GET /v1/withdrawals`；契约 listWithdrawals 描述未写 10006 白名单，待契约线核对。
 - flow-map §20.3 ②3「处理到终态后这一行显示结果」与 BR-ID-31 细则（只显示未到终态的单）不符，本页按 08，待上游（设计文档回写）。

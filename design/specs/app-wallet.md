@@ -55,7 +55,7 @@
 | 金额名称（可提现余额、预估收益、其中已收货、暂缓入账、最早预计、冻结中、已提现、待抵扣） | BR-TEXT-01 术语；键未建，建键时用 `wallet.` 前缀（BR-TEXT-12 细则） |
 | 问号说明 | `wallet.help.estimated`、`wallet.help.frozen`、`wallet.help.pending_paused` |
 | 置灰说明、轻提示 | `error.30302`、`error.30306`、`error.30303.account_frozen` |
-| 风控提示条 | BR-TEXT-01 钱包汇总口径的暂停提示（模板以该条为准）+ `risk_reason.<category>`、到期时间附句（BR-TEXT-23 细则）；第二行无键（第 7 节） |
+| 风控提示条 | BR-TEXT-01 钱包汇总口径的暂停提示（模板以该条为准）+ `risk_reason.<category>`、到期时间附句（BR-TEXT-23 细则）；第二行 `wallet.risk_paused.sub` |
 | 金额隐藏、断网 | `amount_mask.hide` / `amount_mask.show`、`net.stale_data`；黄条后的【重试】`state.retry`，等待时按钮字 `state.loading`（2026-12-06）；没有旧数据的断网 `net.unavailable` / `.desc` |
 | 「还差哪一步」一行（2026-12-06，D-11） | 原因句取 BR-TEXT-14 表 A、表 B 原文（`error.30304`、`error.30305`、`error.30307`、`error.10004`、`error.30303.<reason>` 等）；按钮 `withdraw.go_real_name`（新键）、`withdraw.go_payout_account`、`withdraw.go_labor_agreement`；30303 self_purchase_required 配 `favorites.go_home`，30307 配【修改收款账号】（BR-TEXT-08 入口词）；余额不到最低额只写 `error.30303.below_min`、不带按钮；见表 C `withdraw.go_*` 一行 |
 | 新用户的预估卡（2026-12-06） | `wallet.estimate.empty_hint` + `favorites.go_home` |
@@ -89,7 +89,7 @@
 
 ## 7. 待定与不一致
 
-- 待上游（08 BR-TEXT-14 补键）：风控提示条第二行「浏览、购物照常。点这里查看说明或申诉」、WalletStates ④ 月份处「结算进度」标签为画板措辞，无字典键。
+- 已解决（`wallet.risk_paused.sub`、`wallet.estimate.progress_label`）：风控提示条第二行「浏览、购物照常。点这里查看说明或申诉」、WalletStates ④ 月份处「结算进度」标签为画板措辞，无字典键。
 - 待上游（08 BR-TEXT-23 / 契约线）：提现冻结记录（withdraw_holds）引起的暂停用什么原因文案未写；risk_paused_reason 只是原因键，客户端据什么区分「可点进 RiskNotice」与「不可点」未定义。
-- 待上游（契约线）：`wallet.help.*` 已在 08 表 C，`contracts/texts.default.json` 尚未收录。
+- 已解决（契约线）：`wallet.help.*` 已在 08 表 C，`contracts/texts.default.json` 也已收录。
 - 待上游（契约线）：「还差哪一步」要钱包进页就调 getWithdrawRules，并由它带下各项限制值（最低额、步长、单笔上限、当天和当月剩余次数）；现在只在点【提现】时调、返回里也没有这些值（D-11、X-6，负责人 2026-12-04 定；规划/04 §6.4 已标注，待平台仓承接）。契约补齐前这一行不能按设计显示。

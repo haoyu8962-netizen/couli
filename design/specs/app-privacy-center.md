@@ -43,7 +43,7 @@
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | recordConsent | 撤回同意、切换个性化 | 20001、10401、10402、10405 |
-| getAgreementVersion / listArticles（清单正文 H5） | 打开清单 | 30701 |
+| getAgreementVersion、getArticle（清单正文 H5） | 打开清单 | 30701 |
 
 ## 5. 权限点与开关
 
@@ -55,6 +55,6 @@
 
 ## 7. 待定与不一致
 
-- 个人信息收集清单的正文承载：`routes.json` `Agreement.type` 只有 `agreement`、`privacy`、`sdk_list`、`labor_agreement`，没有收集清单，待上游（契约线 / 04）。
+- 个人信息收集清单的正文承载：`routes.json` `Agreement.type` 只有 `agreement`、`privacy`、`sdk_list`、`labor_agreement`，没有收集清单。已解决：2026-10-22 加了 `collect_list`（CT-26a），正文按 `GET /v1/agreements/{type}` 取得文章再读。
 - 清单待法务定稿时补：阿里云号码认证 SDK（仅 iOS、Android）、支付宝支付 SDK（收款开启后）、服务端向联盟共享的归因标识、推送令牌与「浏览、搜索、点击记录用于个性化推荐」（03 §3.5），待上游。
 - 第三方共享清单另补**阿里云短信服务**（2026-10-24，编排）：服务端经阿里云短信接口发送验证码（主通道，00 供应商选型 9-30），提供给阿里云的是手机号与短信正文（含验证码）；客户端不集成任何短信 SDK，所以写在「服务端共享」一类、不进 SDK 清单。启用备用通道时同样补该服务商。

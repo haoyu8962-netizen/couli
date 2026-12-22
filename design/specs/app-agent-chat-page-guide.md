@@ -38,7 +38,7 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| sendAgentMessage（契约 planned，SSE） | 用户发消息 | 按第 1 批 AgentChat 规格 |
+| sendAgentMessage（SSE） | 用户发消息 | 按第 1 批 AgentChat 规格 |
 
 卡片点击不调接口，只走 Router。
 

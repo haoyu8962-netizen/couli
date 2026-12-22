@@ -1253,7 +1253,7 @@ C-35 明定“暂不处理，依赖它的部分不做”。看板保留了该处
 
 ## 修复后的验收结果
 
-以 [PR #55](https://github.com/haoyu8962-netizen/couli/pull/55) 分支提交 [a8cde884](https://github.com/haoyu8962-netizen/couli/tree/a8cde884ad8d4b0a01f58fdde95a3f5735813c4f) 为准。2026-12-13 回查时，15 个修复提交和 18 个授权文档提交均可从该分支追溯。PR 仍开放，GitHub 未列出 CI 检查。以下为本地复测结果，原始复现步骤保留在下一节。主审复测了采纳的非阻断建议，未另开评审轮次。
+以 [PR #55](https://github.com/haoyu8962-netizen/couli/pull/55) 分支提交 [a8cde884](https://github.com/haoyu8962-netizen/couli/tree/a8cde884ad8d4b0a01f58fdde95a3f5735813c4f) 为准。2026-12-13 回查时，15 个修复提交和 18 个授权文档提交均可从该分支追溯。当时 PR 仍开放、GitHub 未列出 CI 检查（已于 2026-12-14 合并进主干）。以下为本地复测结果，原始复现步骤保留在下一节。主审复测了采纳的非阻断建议，未另开评审轮次。
 
 **两轮评审后由负责人裁定的三项**
 

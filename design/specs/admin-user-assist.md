@@ -15,7 +15,7 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 填写 | AdmUserRealnameForm.dc.html（8da59c8a8be0） | 点「客服代办 · 实名更正」 | 顶部只显示 adminGetUser 能给的用户、绑定手机号、账号状态；**不显示当前姓名、身份证号、实名状态**（后台契约读不到；§7 第 8 项定为请契约线补，补上前按本稿）；姓名、身份证号、原因三项必填 |
+| 填写 | AdmUserRealnameForm.dc.html（8da59c8a8be0） | 点「客服代办 · 实名更正」 | 顶部只显示 adminGetUser 能给的用户、绑定手机号、账号状态；**不显示当前姓名、身份证号、实名状态**（契约已有字段、服务端与页面还没接；§7 第 8 项，接上前按本稿）；姓名、身份证号、原因三项必填 |
 | 动态码 | AdmUserRealnameStepUp.dc.html（22ffaa16934c） | 点「验证并提交」；或提交返回 10003（`data.tier=totp`） | 本地 + 现有 step-up 接口 |
 | 提交中（核验中） | AdmUserRealnameSubmitting.dc.html（9d6a36375e90） | 动态码通过、请求在途（要调实名核验服务，可能几秒） | 本地 |
 | 成功 | AdmUserRealnameDone.dc.html（4877142f1cf8） | 200 | 响应 `masked_name`、`masked_id_no`、`verified_at`；收款账号格标「已失效（实名更正）」（响应语义即全部失效，§7 第 8 项） |
@@ -34,7 +34,7 @@
 | 保存确认 · 查看完整新号 | AdmUserEditConfirmReveal.dc.html（323b772e97bf → **323b772e97bf**） | 确认弹窗里点眼睛 | 只显示本次输入，不读库（BR-ID-44 细则所录 BR-ID-06 细则原段落「保存确认里的查看完整号码」） |
 | 保存中 | AdmUserEditSubmitting.dc.html（d9fdd8cae121，新增） | 动态码通过、请求在途 | 本地 |
 | 成功 | AdmUserEditDone.dc.html（89a23938b99a，未改） | 200 | 响应即 adminGetUser 形状 |
-| 手机号已被占用 30411 | AdmUserEditPhoneTaken.dc.html（7a1d9ea73f2c → aa27d1cbaa35 → **7a1d9ea73f2c**） | 30411 | —；r2 错误条标题改为待登记子键 `error.30411.admin_profile` 的句子（§7 第 18 项） |
+| 手机号已被占用 30411 | AdmUserEditPhoneTaken.dc.html（7a1d9ea73f2c → aa27d1cbaa35 → **7a1d9ea73f2c**） | 30411 | —；r2 错误条标题改为子键 `error.30411.admin_profile` 的句子（08 已登记）（§7 第 18 项） |
 | 昵称未通过审核 20001 | AdmUserEditNicknameInvalid.dc.html（d6d858e8467a，新增） | 20001 `data.reason=nickname_sensitive`（命中或审核超时）；样例为只改昵称、手机号留空 | 响应 `data.fields` / `data.reason` |
 | 其余返回码（含 42901） | AdmUserEditErrors.dc.html（11d90d65556a，状态汇总稿） | 见稿 | 响应 code / data |
 
@@ -80,7 +80,7 @@
 
 | 区域 | 组件 | 数据 | 交互 |
 | --- | --- | --- | --- |
-| 实名更正对话框 | Modal 640：Descriptions（用户、绑定手机号、账号状态；不含当前实名，§7 第 8 项契约补上后再加「当前实名」一行）+ Alert info（两项都填）+ Form（Input 姓名 maxLength 64、Input 身份证号 maxLength 32 等宽字体、TextArea 原因 1–200 带计数）+ Alert warning「提交后」 | adminGetUser | 【取消】【验证并提交（盾牌）】；返回错误时 Alert error 放在 Descriptions 下、字段错误放字段下，输入内容保留 |
+| 实名更正对话框 | Modal 640：Descriptions（用户、绑定手机号、账号状态；不含当前实名，§7 第 8 项，服务端接上后再加「当前实名」一行）+ Alert info（两项都填）+ Form（Input 姓名 maxLength 64、Input 身份证号 maxLength 32 等宽字体、TextArea 原因 1–200 带计数）+ Alert warning「提交后」 | adminGetUser | 【取消】【验证并提交（盾牌）】；返回错误时 Alert error 放在 Descriptions 下、字段错误放字段下，输入内容保留 |
 | 核验中 | 同一 Modal：输入置灰、关闭与取消禁用、主按钮 loading「核验中…」、`role=status` 提示句 | — | 不可关闭；`aria-busy` |
 | 实名更正成功 | 页面顶部 Alert success（`role=status`）+ 基本信息「身份证号」格换新值并加 Tag「刚刚更正」+「收款账号」格加 Tag「已失效（实名更正）」 | 响应三字段 | 【查看操作日志】带 UID 筛选 |
 | 编辑会员信息 | 已定稿的 Modal 640（AdmUserEdit）；手机号、昵称都非必填、至少一项；保存确认 Modal 480（alertdialog）每次保存都出现；只改昵称时不含退出登录提示与查看完整号码（§1.4、§7 第 10 项） | phone_masked、nickname | 见 AdmUserEdit* |
@@ -102,12 +102,12 @@
 | 10403、10001、10003、30405、30406、30407、50401、42901 的主句 | BR-TEXT-14 表 A `error.<code>`、表 B `error.10403.admin_permission_denied`（取原句，不改） | 照字典现有归类（普通） |
 | 44001 主句 | BR-TEXT-14 表 A `error.44001`（取原句） | 资金术语（字典已列） |
 | 20001 字段错误里已有子键的两句 | BR-TEXT-14 表 B `error.20001.phone_invalid`「请输入 11 位中国大陆手机号」、`error.20001.nickname_sensitive`（取原句，不改；r2 起 AdmUserEditErrors 的 phone_invalid 行改用原句） | 普通 |
-| 30411（编辑会员信息，新手机号已属于其他账号） | **不用表 A 原句**（「…可退出后用手机号登录」不适用后台）；待登记场景子键 `error.30411.admin_profile`，画板句「该手机号已被其他账号使用，不能改到本账号」为底稿（§7 第 18 项定 A，待规则回写） | 普通 |
+| 30411（编辑会员信息，新手机号已属于其他账号） | **不用表 A 原句**（「…可退出后用手机号登录」不适用后台）；用场景子键 `error.30411.admin_profile`（08 已登记，2026-11-01，§7 第 18 项定 A） | 普通 |
 | 50301（实名核验服务出错或不可用） | **不用表 A 50301**（无 reason 时回落「{platform_name}维护中」，不适用）；取 BR-TEXT-14 表 B `error.50301.realname_vendor`（画板句「实名核验服务暂时不可用，请稍后再试」为底稿，§7 第 19 项定 A；2026-11-01 已回写 BR-TEXT-14 表 B 与 13 §13.11） | 普通 |
 | 30419 主句「该用户当前不受理这项客服代办」 | BR-TEXT-14 表 A `error.30419`（画板主句即此句，见 §7 第 6 项「这项客服代办」与契约 msg 的差异） | 普通 |
-| 30419 各 reason 的说明句（7 个值） | **BR-TEXT-14 表 B `error.30419.<reason>` 未补**；§7 第 6 项定 A：用不带业务名的中性句，以画板句去掉业务名为底稿回写 | `error.30419.withdrawal_in_progress` 资金术语（说的是提现单与到账）；其余 6 个普通 |
+| 30419 各 reason 的说明句（7 个值） | BR-TEXT-14 表 B `error.30419.<reason>` 已补（2026-11-01）；§7 第 6 项定 A：用不带业务名的中性句，以画板句去掉业务名为底稿回写 | `error.30419.withdrawal_in_progress` 资金术语（说的是提现单与到账）；其余 6 个普通 |
 | 30417 下载被拒 | BR-TEXT-14 表 B `error.30417.data_copy`（「该个人信息副本当前状态不支持下载，请刷新后查看」） | 照字典 |
-| 副本状态名、交付方式名 | **BR-TEXT-25 `admin_dict.personal_data_copy_status.*`、`admin_dict.personal_data_copy_delivery.*` 未登记**；画板叫法：排队中 / 生成中 / 待交付 / 已交付 / 失败 / 已过期 / 已取消；站内信 + 短信提取码 / 企业微信会话（§7 第 7 项定 A，照此回写 BR-TEXT-25） | 普通 |
+| 副本状态名、交付方式名 | **BR-TEXT-25 `admin_dict.personal_data_copy_status.*`、`admin_dict.personal_data_copy_delivery.*` 08 已登记（2026-11-01），契约字典未收**；画板叫法：排队中 / 生成中 / 待交付 / 已交付 / 失败 / 已过期 / 已取消；站内信 + 短信提取码 / 企业微信会话（§7 第 7 项定 A，照此回写 BR-TEXT-25） | 普通 |
 | 字段错误句（「请填写原因说明（1–200 字）」「身份证号格式不正确：请核对 18 位号码与末位校验码」「请至少修改手机号或昵称中的一项」等） | 08 无键，用画板文案，登记 `admin.user_assist.*` | 普通 |
 | 实名更正的「提交后」提示、成功提示（含「收款账号全部失效」「才能提现」）、收款账号格 Tag「已失效（实名更正）」 | 08 无键，用画板文案，登记 `admin.user_assist.realname.after_submit`、`admin.user_assist.realname.done`、`admin.user_assist.realname.payout_invalidated` | **资金术语** |
 | 其余对话框标题、说明条、「提交后 / 发给用户时」提示、成功提示、按钮 | 08 无键，用画板文案，登记 `admin.user_assist.realname.*`、`admin.user_assist.profile.*`（已定稿 AdmUserEdit* 的原句一并登记）、`admin.user_assist.data_copy.*` | 普通 |
@@ -136,14 +136,14 @@
 
 - 动态码时机（2026-11-23 起不适用：本页各操作都是 none，带盾牌的按钮直接提交，保存确认框保留；下面是原写法，留作画板对照）：沿用现有 StepUpModal——点带盾牌的按钮先弹动态码，拿到凭证再提交；凭证失效时服务端回 10003，再弹一次后自动重放同一请求（表单内容不丢）。每次都验，不做同档 5 分钟免验（§7 第 14 项定 A）。
 - 实名更正：对话框关闭（含成功）后清空姓名、身份证号输入，不在本地存储或日志里留明文；输入框 `autocomplete="off"`。
-- 实名更正成功后：刷新用户详情；身份证号格用响应的脱敏值，收款账号格加「已失效（实名更正）」（本页会话内由前端按成功响应标注；刷新后回到 adminGetUser 能给的内容，契约按 §7 第 8 项补字段后改读新字段）。
+- 实名更正成功后：刷新用户详情；身份证号格用响应的脱敏值，收款账号格加「已失效（实名更正）」（本页会话内由前端按成功响应标注；刷新后回到 adminGetUser 能给的内容，服务端接上 §7 第 8 项的字段后改读新字段）。
 - 编辑会员信息：只发填了的字段——手机号框、昵称框留空就不发；填了就照发（昵称去首尾空格后发），不在前端与现值比对，与现值相同由服务端当作没改（审查 r2 S2-2 取 ①，与手机号的处理一致）。两项都留空时前端用「请至少修改手机号或昵称中的一项」拦下（汇总稿 20001 `[phone, nickname]` 行）。
 - 编辑会员信息保存确认：每次保存都弹（§7 第 10 项定 B）；改了手机号时按 AdmUserEditConfirm，只改昵称时按 §1.4。
-- 编辑会员信息「无改动」的提示：契约 200 不说明有没有改动。**这次提交了手机号就一律提示「会员信息已保存」**（脱敏号前 3 后 4，中间 4 位不同的新号保存前后 `phone_masked` 一样，不能据此判「没改」；而真改了号，该用户所有设备已被退出登录）；只提交了昵称时，比对保存前后的 `nickname`，没变才提示「会员信息没有变化」（汇总稿第 2 行）。§7 第 9 项定 B：契约线在响应里补 `changed_fields` 后改按它提示；**落地前先按本条实现**。
+- 编辑会员信息「无改动」的提示：契约 200 不说明有没有改动。**这次提交了手机号就一律提示「会员信息已保存」**（脱敏号前 3 后 4，中间 4 位不同的新号保存前后 `phone_masked` 一样，不能据此判「没改」；而真改了号，该用户所有设备已被退出登录）；只提交了昵称时，比对保存前后的 `nickname`，没变才提示「会员信息没有变化」（汇总稿第 2 行）。§7 第 9 项定 B：契约已补 `changed_fields`（CT-26k，2026-11-01），服务端接上后改按它提示；**落地前先按本条实现**。
 - 副本抽屉：登记 / 下载 / 重新生成成功后刷新列表并高亮相关行；`retry_of` 显示为「取代 …xxxx」；`failure_reason` 原样显示在状态下方（失败行）；`requested_by_name` 为 null 时显示「—」。
 - 副本行内操作：站内信 + 短信交付的行写「用户在 App 内下载」；别人登记的企业微信行写「仅登记人可下载」；排队中 / 生成中写「生成后可下载」；失败 / 过期 / 取消写原因或「—」。
 - 列表过时：下载前不先刷新；被拒（30417 / 20001 export_id）后自动刷新列表。
-- 下载对话框：关闭前若没点过「复制口令」，用 Popconfirm 提醒「口令关闭后不能再查看」；口令不进剪贴板之外的任何地方（不写日志、不写本地存储）。「下载文件」直接打开 `url`；链接过期后再点行内「下载」重新签发（会再要动态码、`password=null`）。
+- 下载对话框：关闭前若没点过「复制口令」，用 Popconfirm 提醒「口令关闭后不能再查看」；口令不进剪贴板之外的任何地方（不写日志、不写本地存储）。「下载文件」直接打开 `url`；链接过期后再点行内「下载」重新签发（不做二次验证，`password=null`）。
 - `password=null`（以后再下载、或首次下载无响应后的下一次）：下载对话框把口令块换成提示「这次没有新口令；如果没拿到上次的口令，请重新生成」（§1.4、§2 同此说法；汇总稿最后一行）。
 - 429（`42901`）：按 Retry-After 禁用提交按钮，缺省 5 秒（BR-TEXT-14），三张汇总稿各有一行。
 - 副本登记无响应：不自动重试，先刷新列表看有没有刚登记的请求（站内信 + 短信交付的请求可能已交付，重新登记会新建一条并再发一次短信）。
@@ -179,8 +179,8 @@
 
 补充说明：
 
-- 第 8 项：选 A 只表示「请契约线补」，不是本页现在就能用；在契约补上并重新核对之前，§1.1、§2、§6 一律按「后台读不到当前实名」实现。实名更正成功后，本页会话内身份证号格用响应的 `masked_id_no`、收款账号格由前端按成功响应语义（全部失效）标「已失效（实名更正）」；刷新页面后这两格回到 adminGetUser 能给的内容，契约补上后改读新字段。
-- 第 9 项：`changed_fields` 的形状（字段名、取值）由契约线定，前端不自拟；契约合并后再把 §6 的判断换成按它提示。
+- 第 8 项：选 A 只表示「请契约线补」，不是本页现在就能用；契约已补（CT-26k，2026-11-01），服务端与页面还没接；接上之前，§1.1、§2、§6 按「后台读不到当前实名」实现。实名更正成功后，本页会话内身份证号格用响应的 `masked_id_no`、收款账号格由前端按成功响应语义（全部失效）标「已失效（实名更正）」；刷新页面后这两格回到 adminGetUser 能给的内容，服务端接上后改读新字段。
+- 第 9 项：`changed_fields` 的形状（字段名、取值）契约已定（CT-26k，2026-11-01）；服务端接上后把 §6 的判断换成按它提示。
 - 第 10 项：草稿 r2 建议 A（只改昵称不弹），Jev 判断取 B，本稿以 Jev 为准，§1.4、§2、§6 已同步改。
 - 第 16 项：A、B 概率也接近（0.63 / 0.58），但只影响样例时点，不涉及规则或个人信息，按默认 A。
 - 第 19 项：50301 的「未接入也回 50301」是 App 自助实名 submitRealname 的口径，adminCorrectUserRealname 契约只写了核验服务超时或出错回 50401 / 50301；后台是否也有「未接入」情况以契约为准，汇总稿那三个字随画板删（§9）。
@@ -208,7 +208,7 @@
 4. **AdmUserEditConfirm / AdmUserEditConfirmReveal / AdmUserEditPhoneTaken / AdmUserEditSubmitting** 四张的底层表单统一成第 3 条的写法；这四张演示改手机号，可保留预填新号 `13900005678`，昵称框改为空（占位「不改昵称就留空」）（§7 第 11 项）。
 5. **只改昵称的保存确认**（§7 第 10 项定 B）：可新增一张（建议名 AdmUserEditConfirmNickname），内容按 §1.4；不补画则按 §1.4 文字实现。
 6. **AdmUserDetail 换版**（已登记底板）：「客服代办」区副本卡按钮改「个人信息副本」、卡片说明改「首次登记日之后第 15 个工作日内提供（登记当天不计）」（§7 第 1 项）；本组 31 张画板的底板沿用旧卡片文字，随 AdmUserDetail 换版一起改。
-7. 待契约补字段后（§7 第 8 项）：AdmUserRealnameForm / StepUp / Submitting / Invalid / Refused / Mismatch 六张顶部 Descriptions 加「当前实名」一行；契约未补前不改。
+7. 契约字段已补（CT-26k，2026-11-01；§7 第 8 项），画板待改：AdmUserRealnameForm / StepUp / Submitting / Invalid / Refused / Mismatch 六张顶部 Descriptions 加「当前实名」一行。
 8. 样例：`sample-additions.md` 合并进 `design-hifi/sample-data.md` §18 时删掉 ④ 那句自相矛盾的括号（审查 r2 S3-1）；若 BR-ID-27 不计调休，副本截止样例 10-29 24:00 改为 10-30 24:00（§7 第 15 项）；`draft-result.md` 注明 PhoneTaken 是手改稿、重跑生成脚本不覆盖（审查 r2 S3-3）。
 
 校验（r2）：`cd design-hifi/project && python3 ../verify-admin.py`（脚本在 design-hifi/ 下；314 张 Adm 画板全部 OK，本组 31 张在内：Realname 9、Edit 8、DataExport 14；草稿写的 32 张有误，审查 r2 S3-2；审查 r2 复跑时全库 332 张 Adm 画板都 OK）；`cd design-hifi && python3 check-samples.py --rules` 0 条提示（r2 新样例尚未合并进 sample-data.md，见 `sample-additions.md`；合并前后都不会触发规则）。

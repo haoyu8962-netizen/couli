@@ -12,7 +12,7 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 生成中（详情页加载卡） | ProductShareConverting-v2（f34ca80b9f44）；改进稿 `share-edit` · `gen` | 点【分享赚】后 | `POST /v1/shares`（04 §6.3；契约未落，见 §7）；2026-12-06 起等待放进分享页里、先出骨架，从详情进和从分享赚入口进是同一个画面 |
+| 生成中（详情页加载卡） | ProductShareConverting-v2（f34ca80b9f44）；改进稿 `share-edit` · `gen` | 点【分享赚】后 | `POST /v1/shares`（createShare，04 §6.3）；2026-12-06 起等待放进分享页里、先出骨架，从详情进和从分享赚入口进是同一个画面 |
 | 分享链接生成失败 | ProductShareUnavailable-v2（fb7b172fce11）；改进稿 `share-edit` · `fail` | 生成失败（授权类错误另走授权引导） | 同上，失败；表 C `share.generate_failed` 加【重试】，在页内重试 |
 | 生成失败 · 还没授权 / 授权失效 | 改进稿 `share-edit` · `fail-auth`、`fail-auth-sheet`、`fail-auth-away`、`fail-auth-reshare`、`fail-auth-buy`；`fail-auth-expired`、`fail-auth-expired-sheet` | 30101 / 30102 / 30111（不带 auth_unavailable） | 写表 A 对应那一句（没授权与授权失效分两句），不给【重试】，给【去授权】与【返回商品】（`btn.back_to_product`）；【去授权】出和购买同一张授权说明（[app-auth-sheet.md](app-auth-sheet.md)），授权完成回来先「正在确认授权结果」（`auth.confirming`）再接着生成，没完成回到本屏；分享页里点【去授权】是用户自己点的，不计入自动弹出次数（BR-ID-18）；没授权按平台记在本次使用里，与购买、进店共用，返回商品再点【分享赚】仍是本屏 |
 | 生成失败 · 暂时无法下单 | 改进稿 `share-edit` · `fail-unavail` | 30101 / 30102 且 `reason=auth_unavailable` | 表 B `30101.auth_unavailable`（分享场景同用），只给【知道了】，不引导授权、不给【重试】（BR-ID-24）；不用 `share.generate_failed` |
@@ -57,7 +57,7 @@
 
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
-| `POST /v1/shares`（契约未分配 operationId） | 进页生成物料 | 授权类 30101 / 30102 / 30111 走授权引导；30101 / 30102 带 `reason=auth_unavailable` 只给【知道了】；30153 只给【联系客服】【返回商品】（见 §1）；其余以契约为准 |
+| `POST /v1/shares`（createShare） | 进页生成物料 | 授权类 30101 / 30102 / 30111 走授权引导；30101 / 30102 带 `reason=auth_unavailable` 只给【知道了】；30153 只给【联系客服】【返回商品】（见 §1）；其余以契约为准 |
 
 ## 5. 权限点与开关
 
@@ -81,7 +81,7 @@
 
 ## 7. 待定与不一致
 
-- 待上游（契约）：`POST /v1/shares` 与路由 `ProductShare` 尚未进 `openapi.yaml` / `routes.json`。
+- 已解决（路由 CT-22c；接口 CT-15t、B1-15w，2026-10-30）。原写：`POST /v1/shares` 与路由 `ProductShare` 尚未进 `openapi.yaml` / `routes.json`。
 - 待上游（规划）：分享文案末尾附价格口径句按 BR-PRICE-17 画；08 BR-TEXT-20 细则「分享页文案」默认模板与例子没有这一行（待回写清单第 5 条）。（2026-12-06 核对：BR-TEXT-20 细则「分享页文案」默认模板已写最后一行固定为价格口径说明，已一致）
 - 2026-11-05 商品详情 v3 定稿（`docs/changes/20261105-商品详情v3定稿.md`）：商品摘要标题前的平台标识改为实底文字标签（03 §10.2 `PlatformBadge` 标题标签形态）；分享页其余写法（券前 · 券、文案、海报、口径句）不变；画板待同步。（2026-12-06 改进稿 `share-edit` 已换实底平台标签，「券前 · 券」照规格保留）
 - 【返回商品】的按钮字：从商品详情进来时回到商品详情；从「分享赚」入口页（[app-share-hub.md](app-share-hub.md)）进来时回的是来路页，那时按钮字用不用 `btn.back_to_product` 还没有定，定之前沿用（BR-TEXT-14 表 C `btn.back_to_product` 行）。

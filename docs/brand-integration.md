@@ -1,6 +1,6 @@
 # 凑狸品牌接入
 
-2026-10-01。现有第二版 Logo、语义配色和设计令牌作为项目当前采用基线，本次整理接入入口与维护方式，不改变视觉方案。2026-10-04 令牌升到 v0.3.0（设计方向第三轮：App 页面底、返利强调、来源标签、图片占位），接入方式不变。2026-10-18 令牌升到 v0.4.0：全部颜色令牌与 `shadow.card` / `shadow.floating` 带深色取值（其余复用 `value`）、新增组件令牌（规划/00 D35），生成 CSS 多出两个深色块，接法见 §7。2026-11-05 令牌升到 v0.5.0：新增标题前平台文字标签的实底色 `color.platform.tag.*` 与商品主图浮层控件底 `color.overlay.on-image`（商品详情 v3，[变更记录](changes/20261105-商品详情v3定稿.md)），接入方式不变。2026-11-25 令牌升到 v0.5.3：App 页面底与同层级的次要分组、待定浅底、图片占位、禁用底、描边改为近中性取值，令牌名不变（[变更记录](changes/20261125-App页面底改近中性.md)），接入方式不变。2026-12-18 令牌升到 v0.5.4：新增首页叠卡插画底 `color.deck.*`（只加键、不改已有值），接入方式不变。当前仓库是规划、设计素材和品牌展示页仓库；实际消费方是 `design/brand/index.html`，尚无 App 工程。本文中的三端接入位置是规划位置，素材就绪与展示页接入不等于原生资源、商店提交或真机验收完成。
+2026-10-01。现有第二版 Logo、语义配色和设计令牌作为项目当前采用基线，本次整理接入入口与维护方式，不改变视觉方案。2026-10-04 令牌升到 v0.3.0（设计方向第三轮：App 页面底、返利强调、来源标签、图片占位），接入方式不变。2026-10-18 令牌升到 v0.4.0：全部颜色令牌与 `shadow.card` / `shadow.floating` 带深色取值（其余复用 `value`）、新增组件令牌（规划/00 D35），生成 CSS 多出两个深色块，接法见 §7。2026-11-05 令牌升到 v0.5.0：新增标题前平台文字标签的实底色 `color.platform.tag.*` 与商品主图浮层控件底 `color.overlay.on-image`（商品详情 v3，[变更记录](changes/20261105-商品详情v3定稿.md)），接入方式不变。2026-11-25 令牌升到 v0.5.3：App 页面底与同层级的次要分组、待定浅底、图片占位、禁用底、描边改为近中性取值，令牌名不变（[变更记录](changes/20261125-App页面底改近中性.md)），接入方式不变。2026-12-18 令牌升到 v0.5.4：新增首页叠卡插画底 `color.deck.*`（只加键、不改已有值），接入方式不变。当前仓库是规划、设计素材和品牌展示页仓库；本仓库内的消费方是 `design/brand/index.html`；三端、H5 与后台已在各自代码仓库接入令牌（位置见 §4），三端的 App 图标与 Logo 也已接入（2026-12-22 核对）。代码接入不等于商店提交或真机验收完成。
 
 ## 1. 入口与唯一来源
 
@@ -50,18 +50,18 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory design
 2. **同步说明和导出**：令牌变化时维护版本及相关描述，并更新配色规范中的受影响对比度记录（浅色 §3.1、深色 §3.2 各一张表）。Logo 变化时重新导出对应 PNG；若背景或图形色变化，按素材规范同步 SVG / PNG。同步脚本不代替矢量编辑或位图导出。
 3. **生成消费文件**：运行 `python3 scripts/sync-brand.py`，查看生成物差异；再运行 `python3 scripts/sync-brand.py --check` 检查漂移。
 4. **查看实际效果**：在展示页检查 Logo 比例、色块、按钮与状态标签，浅色与深色各看一遍（系统外观切换，或在 `<html>` 上临时加 `data-theme="dark"`），不能出现一半深一半浅或不可读；并按 [令牌验收说明](../design/tokens/README.md#验收与来源) 检查文字放大、键盘焦点和非颜色线索。改变素材时另查小尺寸与不同背景；改文档不能代替这些检查。
-5. **记录采用版本**：代码工程后续接入时固定采用的源版本，按工程的契约发布流程更新消费方；不让各端从浮动文件自行取值。
+5. **记录采用版本**：代码工程锁定采用的源版本，按工程的契约发布流程更新消费方；不让各端从浮动文件自行取值。
 
 品牌配置只控制视觉和资产引用。业务文案、金额口径、订单归属、授权与资金状态继续引用 `规划/08_业务规则/`；本次接入不增加 MVP 能力。
 
 ## 4. 后续代码工程的接入位置
 
-以下均来自 [前端架构 §2、§3.4、§8、§10](../规划/03_前端架构.md)，是**规划位置，当前未创建**。
+以下均来自 [前端架构 §2、§3.4、§8、§10](../规划/03_前端架构.md)，对应工程都已创建并接入令牌（2026-12-22 核对，未真机验收）。
 
-| 工程位置 | 后续接入方式 |
+| 工程位置 | 接入方式 |
 | --- | --- |
 | `rebate-platform/contracts/design-tokens.json` | 接收当前令牌源的固定版本快照，不手工维护另一套数值；保留令牌版本与规划仓库 `SPEC_REF` 的来源关系 |
-| `rebate-platform/tools/codegen/` | 按契约生成流程产出各端令牌资源；接入生成物漂移检查 |
+| `rebate-platform/packages/ui-tokens/scripts/generate.ts`、三个原生仓库各自的 `tools/codegen/gen.py` | 按锁定版本产出各端令牌资源，并查生成物漂移 |
 | `rebate-platform/packages/ui-tokens` | 输出 H5 / 后台消费的 CSS 变量与 Tailwind 预设，供 `apps/h5` 等工程使用 |
 | `rebate-ios/Packages/DesignSystem/` | 将固定契约版本映射到 SwiftUI 颜色、文本样式、间距和组件；字号响应 Dynamic Type |
 | `rebate-android/core/designsystem/` | 将同版令牌映射到 Compose 主题、尺寸与字体单位，并核对字号缩放 |
@@ -96,8 +96,8 @@ UI 跟随系统深色（规划/00 D35，接法见 §7）；App 图标的 dark / 
 | --- | --- | --- |
 | 生成 CSS | `scripts/sync-brand.py` 输出 `:root` 浅色块 + `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` + `:root[data-theme="dark"]` 两个同值深色块（只覆盖带 `dark` 的令牌，`color-scheme: dark`）；`--check` 校验两个深色块与 JSON 一致 | [variables.css](../design/tokens/variables.css) |
 | H5 / 后台 | 默认跟随系统；App 内 H5 由宿主在 `<html>` 写 `data-theme` 与原生同主题；后台经 antd `ConfigProvider theme` 映射同一套取值、优先级最低 | 规划/03 §8.1、§9.1 |
-| iOS | Asset Catalog 每个颜色一个 Color Set：Any Appearance = `value`、Dark = `dark` | 规划/03 §3.4、[令牌规范](../design/tokens/README.md#浅--深两套取值与各端消费) |
-| Android | `values/` 放 `value`、`values-night/` 放 `dark`，Compose 两套 ColorScheme 都由令牌生成 | 同上 |
+| iOS | 令牌颜色不进 Asset Catalog：`gen.py` 生成 `DesignTokens.colors`（`value`）与 `colorsDark`（`dark`），视图经 `CouliColor` 按令牌名取动态颜色；正式包现锁浅色，等 DSX-127 | 规划/03 §3.4、[令牌规范](../design/tokens/README.md#浅--深两套取值与各端消费) |
+| Android | Compose 两套 ColorScheme 取自生成的 Kotlin 令牌；`values/`、`values-night/` 只放窗口底色，`values/` 另有启动图标底色 | 同上 |
 | 鸿蒙 | `resources/base/element/color.json` 与 `resources/dark/element/color.json` 同名资源；八位色与 Android 一样换成 `#AARRGGBB` | 同上 |
 | 契约快照 | `contracts/design-tokens.json` 接收含 `dark` 字段的固定版本快照，生成器从同一快照产出以上资源 | 规划/03 §10.1 |
 

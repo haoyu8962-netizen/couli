@@ -48,7 +48,7 @@ P1 原为 156 项，按 D10-664 ③ 从 CT-22-trend 拆出 CT-22-mode 后为 157
 2. **DETAIL-V3-WB 已完成**：v3 回写 couli #274（d0aaa76），令牌 #276（f088f04）。
 3. **DSX-117 已完成**：编排以 D10-664 派出商品详情 v3 三端合派，任务书在私有运行目录 couli-runs/DETAIL-V3/。
 4. **CT-22-trend 拆单（D10-664 ③）**：最常见价字段 mode_price_fen 拆成 CT-22-mode 单独一单（D10-664 记为 S-05），不依赖 DSX-37，v3 不等走势规则；CT-22-trend 只剩文本键、几何测试向量与拼多多来源键。B1-29-trend 里最常见价的计算即 v3 服务端 S-12，只依赖 CT-22-mode。
-5. **D10-643 已派的 P0 记为进行中**：UI-STATES、TOKENS-LAG、TOKENS-PIPE-android、TOKENS-PIPE-harmony、LINT-STYLE-android、LINT-STYLE-harmony、APP-17-ios-apple、FU-X-HOME-PAGE-API-ios、DS-02-iOS-1、DS-02-iOS-2、DS-02-iOS-3、LINT-STYLE-web、H5-DARK。组件规范（COMP-SPEC 一～四）与组件库维护常驻任务 DS-03 是编排自己的 ⑨ ⑩，尚未完成，记为待排；三端 FU-DS 在 UI-STATES 合并后再派。
+5. **D10-643 已派的 P0 记为进行中**：UI-STATES、TOKENS-LAG、TOKENS-PIPE-android、TOKENS-PIPE-harmony、LINT-STYLE-android、LINT-STYLE-harmony、APP-17-ios-apple、FU-X-HOME-PAGE-API-ios、DS-02-iOS-1、DS-02-iOS-2、DS-02-iOS-3、LINT-STYLE-web、H5-DARK。（2026-12-22 核对：APP-17-ios-apple、DS-02-iOS-2、DS-02-iOS-3 还没做完，UI-STATES 的向量与目录页样例还没做，TOKENS-PIPE-android 的 `iconSmall` 同名两个值与卡片深色阴影还没改，其余代码都已合并，见附录各条。）组件规范（COMP-SPEC 一～四）与组件库维护常驻任务 DS-03 是编排自己的 ⑨ ⑩，尚未完成，记为待排；三端 FU-DS 在 UI-STATES 合并后再派。
 6. **等负责人的三项**：鸿蒙关怀模式字号封顶（DSX-133，06 Q-A12；DSX-85 按决定实施）、商店截图里的平台标识口径（DSX-35，06 Q-A13，其余部分先做）、Slogan（DSX-93，06 Q-E1）。05 里这几行的「周」列写「等负责人」。
 7. **v3 合派的其他相关裁定（D10-664）**：iOS 价格走势 DSX-134 与 iOS 详情 v3 同批派、分开合；安卓、鸿蒙的走势组件先改正，改正前详情里整块不接走势，不另加开关；首页横滑卡先按组件规则落地实底平台标签，DSX-126 改稿出来后再对稿。
 
@@ -1886,7 +1886,7 @@ design/README 有更新后的 sha256；Codex 审查无 P0–P2；画板里没有
 <details>
 <summary><b>UI-STATES</b> · P0 · UI-STATES：状态目录覆盖首次加载、断网缓存、结果未知、字段缺失和加载超时</summary>
 
-负责线：后端；依赖：DSX-01；承接：UI-STATES（D10-643 ⑤）；状态（2026-11-05）：进行中（D10-643 ⑤ 已派）。
+负责线：后端；依赖：DSX-01；承接：UI-STATES（D10-643 ⑤）；状态（2026-11-05）：进行中（D10-643 ⑤ 已派）；2026-11-06 状态目录与文案键已合并（CT-09s），④ 的向量与目录页样例还没做。
 
 **范围**
 
@@ -1913,7 +1913,7 @@ ui-states.yaml 每行都有编号、触发条件、组件 kind、文案键、按
 <details>
 <summary><b>TOKENS-LAG</b> · P0 · 令牌锁与契约锁落后告警（三端 + H5）</summary>
 
-负责线：后端（协同 前端）；依赖：无；承接：令牌落后告警（D10-643 ⑥）；状态（2026-11-05）：进行中（D10-643 ⑥ 已派）。
+负责线：后端（协同 前端）；依赖：无；承接：令牌落后告警（D10-643 ⑥）；状态（2026-11-05）：进行中（D10-643 ⑥ 已派）；2026-11-06 代码已合并（CT-11d）。
 
 **范围**
 
@@ -2319,7 +2319,7 @@ oasdiff 只有新增的可选字段和说明；CT-06 门禁通过；CDN 实测�
 <details>
 <summary><b>LINT-STYLE-web</b> · P0 · Web LINT-STYLE：H5 与后台禁写死样式，后台主题改读令牌，修正 H5 选中态对比度</summary>
 
-负责线：前端；依赖：无；承接：Web LINT-STYLE（D10-643 ⑧）；状态（2026-11-05）：进行中（D10-643 ⑧ 已派）。
+负责线：前端；依赖：无；承接：Web LINT-STYLE（D10-643 ⑧）；状态（2026-11-05）：进行中（D10-643 ⑧ 已派）；2026-11-06 代码已合并（F1-01w）。
 
 **范围**
 
@@ -2344,7 +2344,7 @@ oasdiff 只有新增的可选字段和说明；CT-06 门禁通过；CDN 实测�
 <details>
 <summary><b>H5-DARK</b> · P0 · H5 遮罩改用 overlay.scrim，轻提示换对角色令牌，加浅深对比度测试</summary>
 
-负责线：前端；依赖：无；承接：H5 组件深色修正（D10-643 ⑦）；状态（2026-11-05）：进行中（D10-643 ⑦ 已派）。
+负责线：前端；依赖：无；承接：H5 组件深色修正（D10-643 ⑦）；状态（2026-11-05）：进行中（D10-643 ⑦ 已派）；2026-11-06 代码已合并（F1-01v）。
 
 **范围**
 
@@ -2811,7 +2811,7 @@ LoginView+ThirdParty.swift L155–175 现在自己画了 RoundedRectangle 加 ap
 <details>
 <summary><b>FU-X-HOME-PAGE-API-ios</b> · P0 · iOS 首页 Staging / Release 接真实页面接口，契约锁与安卓、鸿蒙对齐，刷新失败改用 couliToast</summary>
 
-负责线：iOS（协同 后端）；依赖：无；承接：FU-X-HOME-PAGE-API-ios（D10-643 ①）；状态（2026-11-05）：进行中（D10-643 ① 已派）。
+负责线：iOS（协同 后端）；依赖：无；承接：FU-X-HOME-PAGE-API-ios（D10-643 ①）；状态（2026-11-05）：进行中（D10-643 ① 已派）；2026-11-06 代码已合并（`93c3662`）。
 
 **范围**
 
@@ -2836,7 +2836,7 @@ LoginView+ThirdParty.swift L155–175 现在自己画了 RoundedRectangle 加 ap
 <details>
 <summary><b>DS-02-iOS-1</b> · P0 · DS-02-iOS（一）：升令牌锁、生成深色与组件令牌、删手抄表（去浅色锁拆到 DSX-127）</summary>
 
-负责线：iOS（协同 设计）；依赖：无；承接：DS-02-iOS（D10-643 ②）；状态（2026-11-05）：进行中（D10-643 ② 已派，第一单）。
+负责线：iOS（协同 设计）；依赖：无；承接：DS-02-iOS（D10-643 ②）；状态（2026-11-05）：进行中（D10-643 ② 已派，第一单）；2026-11-07 代码已合并（`a2f5bdf`）。
 
 **范围**
 
@@ -3576,7 +3576,7 @@ iOS 在分享单（APP-13）实现 share.open 时一起做，现在 BridgeHost �
 <details>
 <summary><b>TOKENS-PIPE-android</b> · P0 · TOKENS-PIPE（安卓）：升令牌锁，生成深色、组件、阴影，删手抄表和重名常量</summary>
 
-负责线：安卓（协同 设计）；依赖：无；承接：TOKENS-PIPE（D10-643 ③，安卓）；状态（2026-11-05）：进行中（D10-643 ③ 已派；令牌锁直接升 v0.5.1，D10-665）。
+负责线：安卓（协同 设计）；依赖：无；承接：TOKENS-PIPE（D10-643 ③，安卓）；状态（2026-11-05）：进行中，2026-11-06 令牌锁、生成器与删手抄深色表的代码已合并，④ 卡片深色阴影与 ⑤ `iconSmall` 还没改（`49cb4554`；D10-643 ③ 已派；令牌锁直接升 v0.5.1，D10-665）。
 
 **范围**
 
@@ -3607,7 +3607,7 @@ iOS 在分享单（APP-13）实现 share.open 时一起做，现在 BridgeHost �
 <details>
 <summary><b>LINT-STYLE-android</b> · P0 · LINT-STYLE（安卓）：页面层禁写死样式，系统控件守卫按基线失败</summary>
 
-负责线：安卓；依赖：无；承接：LINT-STYLE（D10-643 ④，安卓）；状态（2026-11-05）：进行中（D10-643 ④ 已派）。
+负责线：安卓；依赖：无；承接：LINT-STYLE（D10-643 ④，安卓）；状态（2026-11-05）：进行中，2026-11-08 代码已合并（`c46effdf`；D10-643 ④ 已派）。
 
 **范围**
 
@@ -4195,7 +4195,7 @@ SearchDraftTexts.kt:39、41 等草稿里与 a11y.* 重复的键删掉；29 处 C
 <details>
 <summary><b>TOKENS-PIPE-harmony</b> · P0 · TOKENS-PIPE（鸿蒙）：升令牌锁，一条链路出全部令牌，删旁路副本</summary>
 
-负责线：鸿蒙（协同 设计）；依赖：无；承接：TOKENS-PIPE（D10-643 ③，鸿蒙）；状态（2026-11-05）：进行中（D10-643 ③ 已派；令牌锁直接升 v0.5.1，D10-665）。
+负责线：鸿蒙（协同 设计）；依赖：无；承接：TOKENS-PIPE（D10-643 ③，鸿蒙）；状态（2026-11-05）：进行中，2026-11-07 代码已合并（`8f003d5`；D10-643 ③ 已派；令牌锁直接升 v0.5.1，D10-665）。
 
 **范围**
 
@@ -4220,7 +4220,7 @@ SearchDraftTexts.kt:39、41 等草稿里与 a11y.* 重复的键删掉；29 处 C
 <details>
 <summary><b>LINT-STYLE-harmony</b> · P0 · LINT-STYLE（鸿蒙）：页面层禁写死样式，G1 守卫从只警告改为按基线失败</summary>
 
-负责线：鸿蒙；依赖：无；承接：LINT-STYLE（D10-643 ④，鸿蒙）；状态（2026-11-05）：进行中（D10-643 ④ 已派）。
+负责线：鸿蒙；依赖：无；承接：LINT-STYLE（D10-643 ④，鸿蒙）；状态（2026-11-05）：进行中，2026-11-08 代码已合并（`15f1104`；D10-643 ④ 已派）。
 
 **范围**
 
