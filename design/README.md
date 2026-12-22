@@ -47,6 +47,7 @@
 负责人 2026-10-18 21:3x 定稿：「第 1 批定稿，全部按推荐」。第 1 批 = 管理后台每天用的 7 页：工作台 / 待办中心、顶栏一框搜、用户查询、用户详情、订单查询、订单详情、找回审核。三条按推荐的决定（工作台「未关闭告警」卡本期不做、位置保留；一框搜无命中不区分「没有」与「没权限」；找回通过后归属锁定、误判只能驳回让用户重提）的落点见 [变更记录](../docs/changes/20261018-后台第1批定稿.md)。2026-12-18 起不做订单找回（00 D14，[变更记录](../docs/changes/20261218-不做订单找回改为订单帮助.md)）：下表「找回审核」3 张与用户详情的 AdmUserDetailClaims 不再照它开发，留作历史。
 
 - 规格：[admin-dashboard.md](specs/admin-dashboard.md)、[admin-search.md](specs/admin-search.md)、[admin-users.md](specs/admin-users.md)、[admin-user-detail.md](specs/admin-user-detail.md)、[admin-orders.md](specs/admin-orders.md)、[admin-order-detail.md](specs/admin-order-detail.md)、[admin-claims.md](specs/admin-claims.md)。
+- 定稿后的改动（F1-08ci #1207 已合并）：工作台待办按先做什么排、0 件的排最后并变淡，各列表返回时筛选、页码和滚动位置原样（这两条负责人 2026-12-16 定）；工作台卡上不印权限点编码，说明卡改成大白话。与画板不同的，以规格和 03 §9.2 为准。
 - 画板存放：本机运行目录 `couli-runs/design-hifi/project/<文件名>.dc.html`，1 倍 PNG 在 `couli-runs/design-hifi/review-admin/png/`；Codex 对抗审查 3 轮的记录在 `couli-runs/design-hifi/review-admin/review-log.md`。画板与 PNG **不入本公开仓库**，版本以下表 sha256 为准。
 - 入库前核对（2026-10-18，逐张，共 51 张）：样例数据不含真实手机号、证件号与真实个人信息（手机号、身份证只以脱敏样式出现）；风控规则编号、处置与阈值为样例（规格里已标）；平台只以文字标识来源，无平台商标图形。
 
@@ -111,7 +112,8 @@
 - 规格：[admin-withdrawals.md](specs/admin-withdrawals.md)、[admin-withdrawal-detail.md](specs/admin-withdrawal-detail.md)、[admin-payouts.md](specs/admin-payouts.md)、[admin-settle-bills.md](specs/admin-settle-bills.md)、[admin-recon.md](specs/admin-recon.md)、[admin-adjustments.md](specs/admin-adjustments.md)、[admin-ledger.md](specs/admin-ledger.md)、[admin-fund-dashboard.md](specs/admin-fund-dashboard.md)。
 - 画板存放：本机运行目录 `couli-runs/design-hifi/project/<文件名>.dc.html`，1 倍 PNG 在 `couli-runs/design-hifi/review-admin/png/`，总览 `review-admin/overview-2a-finance.png`、`overview-2b-finance.png`；Codex 对抗审查记录在 `review-admin/review-log.md`。画板与 PNG **不入本公开仓库**，版本以下表 sha256 为准。用户详情【调整余额】抽屉 AdmUserBalanceAdjust.dc.html 已在第 1 批登记，本批只引用。
 - 入库前核对（2026-10-18，逐张，共 45 张）：样例数据不含真实手机号、证件号与真实个人信息（手机号、收款账号、卡号、姓名只以脱敏样式出现，微信收款标识不显示）；自动到账阈值、水位比例与时效、核销阈值、支付宝 / 微信响应码与状态值为样例或占位（规格里已标）；平台只以文字标识来源，无平台商标图形。
-- 画板与规划不一致、实现以规划为准的项（提现状态名与差错单类型名按 BR-TEXT-25、调账单「待批」应为「待批准」且人工发起的【保存待批】【撤回】不实现、部分按钮档位应为动态码、受阻原因筛选与一键组批未画、结算明细上传页本期不做）已逐条写在各规格第 7 节；画板改名另立一轮。
+- 画板与规划不一致、实现以规划为准的项（提现状态名与差错单类型名按 BR-TEXT-25、调账单「待批」应为「待批准」且人工发起的【保存待批】【撤回】不实现、按钮上的动态码 / 短信标记是旧档位（2026-11-23 起以 BR-ID-34 三档为准）、受阻原因筛选与一键组批未画、结算明细上传页本期不做）已逐条写在各规格第 7 节；画板改名另立一轮。
+- 定稿后的改动（F1-08ci #1207 及其后各单已合并）：返回列表保持原样、提现审核在窗口内不重复要动态码（这两条负责人 2026-12-16 定）；差错单与月结账单的写操作结果未知时提示并重读、不说成失败（F1-08co #1234、F1-08cp #1236）；新建调账结果未知后，先看过调账单列表才给空白表单（F1-08cq #1238、F1-08cr #1240）。与画板不同的，以各规格和 03 §9.2 为准。
 
 | 页面 | 画板文件 | sha256 |
 | --- | --- | --- |
@@ -635,6 +637,7 @@
 - 规格：[admin-user-assist.md](specs/admin-user-assist.md)；入口改指见 [admin-user-detail.md](specs/admin-user-detail.md) §1 末行，旧入口稿 AdmUserRealnameFix、AdmUserDataExport 留作历史（上方第 1 批表已标注）。
 - 画板存放：本机运行目录 `couli-runs/design-hifi/project/<文件名>.dc.html`（宽 1440），草稿、两轮独立审查与 Jev 结果在 `couli-runs/F1-spec-drafts/admin-user-assist/`。画板**不入本公开仓库**，版本以下表 sha256 为准。
 - 待修：规格 §9 列的 8 条画板修正（AdmUserEdit 换版去必填星号、相关四张统一写法、只改昵称的保存确认、AdmUserDetail 副本卡改字等）交前端线，改完按新 sha 更新下表与已登记的 AdmUserEdit、AdmUserDetail 两行。
+- 2026-11-23 起这三个对话框都不做二次验证（BR-ID-34）：下表两张动态码画板（AdmUserRealnameStepUp、AdmUserDataExportDownloadStepUp）和各稿按钮上的盾牌图标不再实现，只留作对照；按钮直接提交，保存确认框保留（见规格 §6「动态码时机」）。
 - 入库前核对（2026-11-01，逐张，新增 28 张）：完整手机号只有客服在输入框里输入的样例新号 13900005678，完整身份证号只有国家标准 GB 11643 的示例号 11010519491231002X 及其改错一位的校验失败样例，其余手机号、身份证、姓名都以 BR-ID-33 脱敏样式出现；没有嵌入图片与外链；平台只以文字出现。
 
 | 页面 | 画板文件 | sha256 |

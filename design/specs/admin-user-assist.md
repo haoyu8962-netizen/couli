@@ -5,7 +5,7 @@
 - 与已定稿规格的关系：补充 `design/specs/admin-user-detail.md`。该规格 §1 最后一行只登记了三张入口画板（AdmUserRealnameFix 2ff7a14f7aea / AdmUserEdit 94d6b7574499 / AdmUserDataExport 3daf610040fc），并写「对话框本身的规格随各自任务」；本稿就是这三个对话框的规格。三张入口画板的 sha256 已登记，本稿**没有改**它们；与契约不一致的地方新增画板取代，见 §7 第 1–3 项（定稿均取 A：入口改指新稿，旧稿留作历史）。
 - 核对版本：规划仓库 origin/main 48473e9（r1 写的是 b3ad8ce；r2 按 48473e9 复核所引条目，没有与本稿冲突的变化；规划/01 F-ADM-04；规划/04 §11.2 `user.realname_fix`、`user.phone_change`、`user.data_export`、`pii.reveal_phone`；08 BR-ID-25 细则「实名更正」、BR-ID-44 细则「后台编辑会员信息」（含其照录的 BR-ID-06 细则原段落）、BR-ID-39 细则「后台改昵称」、BR-ID-40 细则、BR-TEXT-12 细则「资金术语键」、BR-TEXT-14、BR-TEXT-25；13 §13.11 30417 / 30419 / 50301 行）；契约 `F1-frontend/work/openapi-main.yaml`（主干 contracts/openapi.yaml 副本，version 0.9.0）；代码主干 rebate-platform origin/main 0809917d3（ops/tasks B1-27a / B1-27b / B1-27c / B1-27i 均 done，本稿五个操作都不在 `planned-main.ts`）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（1440 宽；壳、页面底板取已定稿 AdmUserEdit，抽屉照 AdmUserInvitees，动态码照 AdmStepUp，提交中照 AdmAdminCreateSubmitting）；生成脚本 `F1-spec-drafts/admin-user-assist/gen-user-assist.py`（可重复运行）；样例登记 `design-hifi/sample-data.md` §18（r2 新增样例在 `F1-spec-drafts/admin-user-assist/sample-additions.md`，待合并）
-- 路由：后台资源 `users/{id}`（概览页签「客服代办」区的三张卡）；对话框与抽屉不另设路由
+- 路由：用户详情整页 `users?user_id=<UID>`（概览页签「客服代办」区的三张卡；地址写法随 F1-08ci #1207 改）；对话框与抽屉不另设路由
 - 需求：01 F-ADM-04（客服代办、编辑会员信息、保存确认里的「查看完整号码」）；规则只引编号：BR-ID-25、BR-ID-44、BR-ID-39、BR-ID-40、BR-ID-33（脱敏）、BR-ID-30 ⑨（副本 24 小时过期）
 - 是否资金页面：实名更正会让该用户全部收款账号失效（BR-WDR-02），按涉资金评审；另两项否。新文案键的 BR-TEXT-12 归类见 §3 最后一列
 
