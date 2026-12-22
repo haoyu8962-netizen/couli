@@ -1,13 +1,15 @@
 ---
 title: AI 工作报告模板（防三债标准骨架）
 linkTitle: 报告模板
-description: 模板，非报告：供 Gemini 4 Neon 与各编程 Agent 复用的标准伴生文档骨架，强制包含风险分级、对比表、Mermaid 图、反向质疑区与证据隔离表。
+description: 已停用的旧报告模板，2026-12-16 起不再写阶段报告。
 date: 2026-12-04
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 weight: 99
 ---
 
-新建报告时复制本模板至 `site/content/devlog/reports/<YYYYMMDD>-<slug>.md`（或对应 `architecture/`、`audits/`、`acceptance/` 目录），按实际内容替换占位段。新页面的 front matter 按下面的骨架写：`date` 与文件名日期一致；`doc_status` 新建时写 `现行`，事情收口后改 `快照`，三种取值的用法见 [文档生命周期与防过时](/devlog/workflow/#lifecycle)；`draft: true` 只在含未合并提案或未定事项时保留。
+**2026-12-16 起停用**：不再写阶段报告。要负责人拍板的事照[拍板文档怎么写](/devlog/workflow/#doc-quality-bar)写，评审过程写在 PR。本页留着，是因为体检脚本拿它认出没填完的旧报告。
+
+以下是停用前的用法。新建报告时复制本模板至 `site/content/devlog/reports/<YYYYMMDD>-<slug>.md`（或对应 `architecture/`、`audits/`、`acceptance/` 目录），按实际内容替换占位段。新页面的 front matter 按下面的骨架写：`date` 与文件名日期一致；`doc_status` 新建时写 `现行`，事情收口后改 `快照`，三种取值的用法见 [文档生命周期与防过时](/devlog/workflow/#lifecycle)；`draft: true` 只在含未合并提案或未定事项时保留。
 
 ```yaml {title="新报告的 front matter 骨架"}
 ---

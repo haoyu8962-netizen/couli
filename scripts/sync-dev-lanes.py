@@ -44,6 +44,9 @@ from typing import Dict, List, Optional, Tuple
 SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS.parent
 PAGE = REPO_ROOT / "site" / "content" / "devlog" / "lanes.md"
+OWNER_PAGE = "now.md"     # next to PAGE: the one page the owner reads
+OWNER_DATA = REPO_ROOT / "site" / "data" / "owner.json"     # what waits on the owner, and the steps to the first order
+OWNER_MAX = 5
 MIRROR_SOURCES = ("规划", "docs", "design")      # what sync-oink-docs.py copies from the working tree
 CHANGES_DIR = "docs/changes"
 TZ = timezone(timedelta(hours=8))
@@ -608,7 +611,8 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         lines.append({
             "id": line["id"], "name": line["name"], "total": line["total"],
             "merged": states.get("merged", 0), "in_progress": states.get("in_progress", 0),
-            "todo": states.get("todo", 0) + states.get("recorded", 0), "planned": states.get("planned", 0),
+            "todo": states.get("todo", 0) + states.get("recorded", 0), "planned": states.get("planned", 0) + states.get("unknown", 0),
+            "landed": states.get("landed", 0),
             "documented": states.get("documented", 0) + states.get("standing", 0),
             "parked": states.get("deferred", 0) + states.get("void", 0),
             "subs_done": sum(entry["state"] == "done" for entry in mine), "subs_total": len(mine),
@@ -626,6 +630,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         heartbeat = iso_stamp(claim["heartbeat_at"]) if claim.get("heartbeat_at") else "—"
         running.append({"id": entry["id"], "line": entry.get("line", "未归组"), "title": entry["title"], "step": entry.get("step") or "—",
                         "session": tidy_session(claim.get("session")) or None, "expired": bool(claim.get("expired")),
+                        "active": bool(claim.get("active")),
                         "acquired": acquired, "heartbeat": heartbeat})
     todo = []
     for entry in subs:
@@ -701,6 +706,7 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
     orch = Path(orch_dir or os.environ.get("COULI_ORCH_DIR") or Path.home() / "couli-orch")
     freeze = freeze_state(orch)
     notices = read_notices(board.runs)
+    owner = read_owner()
     last_notice: Dict[str, Dict[str, str]] = {}
     for notice in notices:
         last_notice[notice["sender"].lower()] = notice
@@ -716,6 +722,10 @@ def collect(code_repo: Optional[str] = None, runs_dir: Optional[str] = None, orc
         "runs_available": sources["runs"]["available"], "spec_ref": sources.get("spec_ref") or {},
         # A successful fetch of the same SHA need not invalidate parsed planning data.
         "fetched_at": board.plan.fetch_at.strftime("%H:%M:%S") if board.plan.fetch_at else None,
+        "owner": owner,
+        "owner_steps": step_progress(kb, owner, {entry["id"]: entry for entry in [*subs, *orphans]}, board.runs,
+                                     bool(sources["ledger"].get("available")) and runs_known, now),
+        "clients_missing": [row["name"] for row in sources.get("clients", []) if not row["available"]],
         # kanban's Repo.fetch() leaves its note when a fetch failed and keeps it until one succeeds, so a refresh
         # under --serve that does not fetch still says that the last fetch failed, as the data-source warning does
         "fetch_failed": bool(board.plan.fetch_error), "fetch_tried": fetch,
@@ -945,14 +955,18 @@ def render(data: Dict[str, object]) -> str:
         for item in data["running"]:
             times = [text for text in (item["acquired"], item["heartbeat"]) if text and text != "—"]
             # claimed at / last heartbeat; one time when they are the same minute
-            beat = (" / ".join(dict.fromkeys(times)) or "—") + ("（已过期）" if item["expired"] else "")
+            beat = (" / ".join(dict.fromkeys(times)) or "—") + ("（已过期，仍有运行记录）" if item["expired"] and item.get("active") else "（已过期）" if item["expired"] else "")
             rows.append([task_cell(item["id"], item["line"]), free_cell(item["title"], 70), free_cell(item["step"]),
                          free_cell(item["session"] or "—"), beat])
         running_part += [*table(["任务", "标题", "步骤", "会话", "认领于 / 最近心跳"], rows), ""]
         expired = sum(bool(item["expired"]) for item in data["running"])
+        active = sum(bool(item["expired"] and item.get("active")) for item in data["running"])
         if expired:
-            running_part += ["认领过期表示那个会话已停止续期，任务没有人在做，其他会话可以接手。", ""]
-        now["running"] = (f"**在途任务 {len(data['running'])} 个**" + (f"，其中 {expired} 个认领已过期（没有人在做）" if expired else "")
+            running_part += ["认领过期只表示会话超过 20 分钟没有续期。标了「仍有运行记录」的，任务目录近 90 分钟还在写文件，"
+                             "多半有脚本在跑，接手前先核实；其余的近 90 分钟没有运行记录，其他会话可以接手。", ""]
+            parts = [f"{active} 个认领过期但仍有运行记录"] if active else []
+            parts += [f"{expired - active} 个认领已过期且近 90 分钟没有运行记录"] if expired > active else []
+        now["running"] = (f"**在途任务 {len(data['running'])} 个**" + ("，其中 " + "，".join(parts) if expired else "")
                           + "。[在途任务](#inflight)")
     else:
         running_part += ["现在没有会话认领任务。", ""]
@@ -993,7 +1007,7 @@ def render(data: Dict[str, object]) -> str:
     # ---- lines: one table per source, so that neither needs more columns than the page is wide
     plan_rows, ledger_rows = [], []
     for line in data["lines"]:
-        plan_rows.append([f"**{line['id']}** {free_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line["in_progress"]),
+        plan_rows.append([f"**{line['id']}** {free_cell(line['name'])}", str(line["total"]), str(line["merged"]), str(line.get("landed", 0)), str(line["in_progress"]),
                           str(line["todo"]), str(line["planned"]), str(line["parked"]), str(line.get("documented", 0))])
         ledger_rows.append([f"**{line['id']}**", f"{line['subs_done']} / {line['subs_total']}" if line["subs_total"] else "—",
                             str(line["subs_running"]) if data["runs_available"] else "未知",
@@ -1001,15 +1015,21 @@ def render(data: Dict[str, object]) -> str:
     lines_part = [
         "## 各线进度 {#lines}", "",
         "规划任务取自 `规划/05` 任务表；台账拆分取自代码仓库 `ops/tasks/`。台账不记录一个任务是否已拆完，"
-        "所以「已合并」只表示已拆出的子任务都合并了。", "",
+        "所以「已合并」只表示已拆出的子任务都合并了。"
+        "客户端（APP、HM）不走台账，看三个客户端仓库主干的提交标题：「客户端已有代码」表示该有的端都有带这个编号的代码提交，"
+        "只有部分端有的算进行中；都不代表做完，做完要看验收记录。", "",
         "规划任务（`规划/05` 任务表）：", "",
-        *table(["线", "规划任务", "已合并", "进行中", "台账待办", "未拆入台账", "远期 / 作废", "规划结案 / 常设"], plan_rows, "wide compact"), "",
+        *table(["线", "规划任务", "已合并", "客户端已有代码", "进行中", "台账待办", "未拆入台账", "远期 / 作废", "规划结案 / 常设"], plan_rows, "wide compact"), "",
         "台账子任务（代码仓库 `ops/tasks/`）：", "",
         *table(["线", "已合并 / 总数", "在途", "台账待办", "最近一次合并"], ledger_rows, "wide compact"), "",
     ]
+    if data.get("clients_missing"):
+        lines_part += [f"没有读到 {'、'.join(data['clients_missing'])} 端的仓库，这几端的进展未知，暂计在「未拆入台账」里。", ""]
     if data["lines"]:
         total = lambda key: sum(line[key] for line in data["lines"])
-        now["lines"] = (f"**进度**：规划任务 {total('total')} 个，已合并 {total('merged')} 个、进行中 {total('in_progress')} 个；"
+        landed = sum(line.get("landed", 0) for line in data["lines"])
+        landed = f"客户端已有代码 {landed} 个、" if landed else ""
+        now["lines"] = (f"**进度**：规划任务 {total('total')} 个，已合并 {total('merged')} 个、{landed}进行中 {total('in_progress')} 个；"
                         f"台账子任务已合并 {total('subs_done')} / {total('subs_total')}。[各线进度](#lines)")
 
     if not ledger.get("available"):
@@ -1162,6 +1182,75 @@ def render(data: Dict[str, object]) -> str:
                      + lines_part + todo_part + recent_part + decisions_part + docs_part + baseline_part + notes_part)
 
 
+def read_owner(path: Path = OWNER_DATA) -> Dict[str, object]:
+    """The owner's list and the steps to the first order; "error" says why it cannot be shown."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        steps = {step["id"] for step in data["steps"] if step["name"]}
+        for item in data["todo"]:
+            unknown = [ident for ident in item["steps"] if ident not in steps]
+            if not item["title"] or not item["how"] or unknown:
+                raise ValueError(f"「{item['title']}」缺内容，或指向不存在的步骤 {unknown}")
+        for step in data["steps"]:
+            if "done" in step and not step.get("evidence"):
+                raise ValueError(f"步骤 {step['id']} 写了完成，但没有写证据")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return {"error": f"{path.name}：{error}", "todo": [], "steps": []}
+    return {**data, "error": None}
+
+
+def step_progress(kb, owner: Dict[str, object], entries: Dict[str, Dict[str, object]], runs: Path, known: bool,
+                  now: datetime) -> List[Dict[str, str]]:
+    """What each step looks like now. Merged code is never called done: only "done" with its evidence is."""
+    waiting = {ident for item in owner["todo"] for ident in item["steps"]}
+    rows = []
+    for step in owner["steps"]:
+        tasks = [entries.get(ident) for ident in step.get("tasks", [])]
+        states = [task["state"] if task else None for task in tasks]
+        if step.get("done"):
+            text = f"✅ 完成（{step['done']}，{step['evidence']}）"
+        elif tasks and (not known or None in states):
+            text = "状态没读到"
+        elif tasks and all(state == "done" for state in states):
+            text = "代码已完成，" + ("等你" if step["id"] in waiting else "还没实测")
+        elif "in_progress" in states:
+            seen = [kb.last_activity(runs, ident) for ident, state in zip(step["tasks"], states) if state == "in_progress"]
+            seen = max((at for at in seen if at), default=None)
+            idle = max((now - seen).days, 0) if seen else None      # a log written while this ran is newer than `now`
+            text = "在做，近况未知" if idle is None else f"⚠️ 停了 {idle} 天" if idle else "在做"
+            if idle and step["id"] in waiting:
+                text += "，等你"
+        else:
+            text = "等你" if step["id"] in waiting else "没开始"
+        rows.append({"name": step["name"], "text": text, "done": bool(step.get("done"))})
+    return rows
+
+
+def render_now(data: Dict[str, object]) -> str:
+    """One screen for the owner: what waits on them, and how far the first order is."""
+    owner, steps = data["owner"], data["owner_steps"]
+    out = ["---", "title: 现在要你做的事", "linkTitle: 现在要你做的事",
+           "description: 负责人只看这一页：等你做的事和首单走到哪一步。由脚本生成。", "weight: 1",
+           "generated_by: scripts/sync-dev-lanes.py", "---", "",
+           STAMP_PREFIX + data["generated_at"].strftime("%Y-%m-%d %H:%M") + "，自动更新，不用维护。", ""]
+    if owner["error"]:
+        return "\n".join([*out, f"清单读取失败，请让代理修复：{free_cell(owner['error'], 200)}", ""])
+    todo = owner["todo"]
+    names = {step["id"]: step["name"] for step in owner["steps"]}
+    out += [f"## 等你做的 {len(todo)} 件事 {{#todo}}" if todo else "## 现在没有等你做的事 {#todo}", ""]
+    for number, item in enumerate(todo[:OWNER_MAX], 1):
+        blocked = "、".join(names[ident] for ident in item["steps"])
+        out += [f"{number}. **{free_cell(item['title'])}**", "", f"   {free_cell(item['how'], 200)}（卡着：{free_cell(blocked)}）", ""]
+    if len(todo) > OWNER_MAX:
+        out += [f"还有 {len(todo) - OWNER_MAX} 件没列出：清单最多 {OWNER_MAX} 件，请代理精简。", ""]
+    out += ["## 首单走到哪一步 {#steps}", "", f"一共 {len(steps)} 步，做完 {sum(row['done'] for row in steps)} 步。", "",
+            *table(["步骤", "现在"], [[free_cell(row["name"]), free_cell(row["text"], 120)] for row in steps]), ""]
+    if data.get("owner_items"):
+        out += [f"另有 {len(data['owner_items'])} 件不急的事，首单跑通后再定，现在不用看。"
+                "[需要时看这里](/devlog/lanes/#owner-open)", ""]
+    return "\n".join(out)
+
+
 def same_page(old: str, new: str) -> bool:
     """Ignore ticking clocks, retaining the result and timing context of the fetch."""
     def normalize(text):
@@ -1201,6 +1290,7 @@ def refresh(fetch: bool = True, dest: Path = PAGE, _already_locked: bool = False
         if not _already_locked:
             sources["sync_options"] = sync.published_options() or sources.get("sync_options")
         data = collect(fetch=fetch, **sources)
+        write_page(render_now(data), dest.with_name(OWNER_PAGE), _already_locked=True)
         return write_page(render(data), dest, _already_locked=True), data
 
 

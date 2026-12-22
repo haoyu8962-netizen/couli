@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import os
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from git_test_support import clone_repo, git, isolate_git as setUpModule
@@ -559,7 +560,7 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("10.0.0.8", page)
         self.assertNotIn("x.example", page)
         # one table per source: twelve columns in one table do not fit the page
-        self.assertIn("| **B1** 交易后端 | 37 | 24 | 5 | 0 | 6 | 2 |", page)
+        self.assertIn("| **B1** 交易后端 | 37 | 24 | 0 | 5 | 0 | 6 | 2 |", page)
         self.assertIn("| **B1** | 691 / 696 | 1 | 4 | 12-01 19:10 |", page)
         self.assertIn("{.wide .compact}", page)
         # in-flight work and the backlog fit the page: five columns at most, the line only where the id does not say it
@@ -655,7 +656,7 @@ class RenderTests(unittest.TestCase):
             "- 规划文档里没有等负责人拍板的事项。",
             "- **冻结开关开着**，只放行 3 条线：`idle`、`busy`、`run`。[冻结与放行](#freeze)",
             "- 编排登记了 4 条线：1 条登记的会话在跑，另有 1 条近 2 小时内发过公告（由别的会话在推进）。[编排线现状](#orch-lanes)",
-            "- **在途任务 1 个**，其中 1 个认领已过期（没有人在做）。[在途任务](#inflight)",
+            "- **在途任务 1 个**，其中 1 个认领已过期且近 90 分钟没有运行记录。[在途任务](#inflight)",
             "- **在途 PR**：代码仓库 0 个，规划仓库 1 个。[在途 PR](#open-prs)",
             "- **台账里待开工 2 个**，其中 1 个依赖已齐，1 个卡住要改依赖。[待开工的任务](#todo)",
             "- **进度**：规划任务 40 个，已合并 25 个、进行中 6 个；台账子任务已合并 700 / 706。[各线进度](#lines)",
@@ -938,6 +939,71 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(only(self.collect()), {"乙.md": (True, True), "甲.md": (True, True)})
         (self.plan / "docs" / "changes" / "20261201-甲.md").write_text("# 甲（本机草稿）\n", encoding="utf-8")
         self.assertEqual(only(self.collect())["甲.md"], (True, False))                      # an uncommitted edit differs too
+
+
+class OwnerPageTests(unittest.TestCase):
+    """The one page the owner reads."""
+
+    NOW = datetime(2026, 12, 16, 12, 0, tzinfo=lanes.TZ)
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def rows(self, steps, todo=(), states=None, known=True):
+        owner = {"error": None, "todo": list(todo), "steps": steps}
+        entries = {name: {"id": name, "state": state} for name, state in (states or {}).items()}
+        return [row["text"] for row in lanes.step_progress(kb, owner, entries, self.root, known, self.NOW)]
+
+    def test_the_committed_list_is_valid_and_short(self) -> None:
+        owner = lanes.read_owner()
+        self.assertIsNone(owner["error"])
+        self.assertLessEqual(len(owner["todo"]), lanes.OWNER_MAX)
+
+    def test_merged_code_is_not_called_done(self) -> None:
+        steps = [{"id": "A", "name": "甲", "tasks": ["B1-01a"]}, {"id": "B", "name": "乙", "tasks": ["B1-01a"]},
+                 {"id": "C", "name": "丙"}, {"id": "D", "name": "丁"},
+                 {"id": "E", "name": "戊", "done": "2026-12-20", "evidence": "订单截图"}]
+        waits = [{"title": "t", "how": "h", "steps": ["B", "C"]}]
+        self.assertEqual(self.rows(steps, waits, {"B1-01a": "done"}),
+                         ["代码已完成，还没实测", "代码已完成，等你", "等你", "没开始", "✅ 完成（2026-12-20，订单截图）"])
+
+    def test_work_that_stopped_says_for_how_long(self) -> None:
+        # B1-01e is written to after the page's own time was taken
+        for name, ago in (("B1-01a", timedelta(days=4, minutes=5)), ("B1-01b", timedelta(minutes=5)),
+                          ("B1-01e", timedelta(seconds=-3))):
+            (self.root / name).mkdir()
+            (self.root / name / "x.log").write_text("x", encoding="utf-8")
+            stamp = (self.NOW - ago).timestamp()
+            os.utime(self.root / name / "x.log", (stamp, stamp))
+        names = ("B1-01a", "B1-01b", "B1-01e", "B1-01c", "B1-01d")
+        steps = [{"id": name, "name": name, "tasks": [name]} for name in names]
+        states = {name: "in_progress" for name in names[:4]}
+        self.assertEqual(self.rows(steps, states=states),
+                         ["⚠️ 停了 4 天", "在做", "在做", "在做，近况未知", "状态没读到"])
+        waits = [{"title": "t", "how": "h", "steps": list(names[:3])}]
+        self.assertEqual(self.rows(steps, waits, states)[:3], ["⚠️ 停了 4 天，等你", "在做", "在做"])
+        self.assertEqual(set(self.rows(steps, states=states, known=False)), {"状态没读到"})
+
+    def test_a_broken_list_says_so_and_done_needs_evidence(self) -> None:
+        path = self.root / "owner.json"
+        path.write_text('{"todo": [], "steps": [{"id": "A", "name": "甲", "done": "2026-12-20"}]}', encoding="utf-8")
+        self.assertIn("没有写证据", lanes.read_owner(path)["error"])
+        path.write_text('{"todo": [{"title": "t", "how": "h", "steps": ["Z"]}], "steps": []}', encoding="utf-8")
+        broken = lanes.read_owner(path)
+        self.assertIn("不存在的步骤", broken["error"])
+        page = lanes.render_now({"owner": broken, "owner_steps": [], "generated_at": self.NOW})
+        self.assertIn("清单读取失败", page)
+
+    def test_a_long_list_is_cut(self) -> None:
+        owner = {"error": None, "steps": [{"id": "A", "name": "甲"}],
+                 "todo": [{"title": f"事{n}", "how": "做", "steps": ["A"]} for n in range(7)]}
+        page = lanes.render_now({"owner": owner, "owner_steps": [{"name": "甲", "text": "等你", "done": False}],
+                                 "generated_at": self.NOW, "owner_items": []})
+        self.assertIn("事4", page)
+        self.assertNotIn("事5", page)
+        self.assertIn("还有 2 件没列出", page)
 
 
 class SessionTests(unittest.TestCase):

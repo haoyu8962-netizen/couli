@@ -3,12 +3,15 @@ title: "第 4 批 App 设计稿 · 返利首页与推广服务"
 linkTitle: "12-12 返利首页与推广服务"
 description: "核对平台参考返利比例、适用说明、查商品返利、分享赚、邀请好友、收益看板的操作与运营配置。"
 date: 2026-12-12
-lastmod: 2026-12-13
-doc_status: 现行
-draft: true
+lastmod: 2026-12-22
+doc_status: 快照
 weight: 4
 search_keywords: [返利, 首页, 分享赚, 邀请好友, 收益看板, 平台入口, 平台参考比例, 百分比, 运营配置, 推广收益, 收益明细]
 ---
+
+> [!NOTE] 后续进展（截至 2026-12-22）
+> 第 4 批稿子已经定稿。负责人 12-16 放行界面开发（[变更记录](/decisions/changes/2026-12/20261216-4-app-33445/)），截至当天，安卓仓库的 #14、#15、#17、#18、#19（12-18 至 12-19）和 iOS 仓库的 #12（12-21）已合入各自主干，鸿蒙还没有。合入主干不等于已经发给用户，也不等于验收过。
+> 正文里的「提案」「待看稿」是写稿时的说法。之后的进度看[安卓](https://github.com/haoyu8962-netizen/rebate-android/pulls?q=is%3Apr+is%3Amerged)、[iOS](https://github.com/haoyu8962-netizen/rebate-ios/pulls?q=is%3Apr+is%3Amerged)、[鸿蒙](https://github.com/haoyu8962-netizen/rebate-harmony/pulls?q=is%3Apr+is%3Amerged)仓库的合并记录。
 
 > [!IMPORTANT] L2 · 交互设计提案，待看稿
 > [查看共用交互与运营边界](/devlog/architecture/20261212-app-component-library/#ops) · [平台入口](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#stores) · [分享选品](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#share) · [邀请预览](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#invite) · [收益看板](http://127.0.0.1:1313/apk-practice/couli-b4/batch4/library/#earnings)

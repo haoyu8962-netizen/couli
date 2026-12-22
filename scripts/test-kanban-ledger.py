@@ -1,6 +1,7 @@
 """End-to-end ledger, planning and claim tests. Only disposable code and run repositories."""
 import importlib.util
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
@@ -312,6 +313,76 @@ class LedgerTests(unittest.TestCase):
         self.assertFalse(item["expired"])
         self.assertIn("待核实", item["step"])
         self.assertIsNone(item["session"])
+
+    def client(self, folder, *titles):
+        repo = self.root / folder
+        if not repo.is_dir():
+            repo.mkdir()
+            git(repo, "init", "-q", "-b", "main")
+        for title in titles:
+            git(repo, "commit", "--allow-empty", "-qm", title)
+        git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.board.client_refs_at = self.board.version_value = None
+
+    def test_client_tasks_follow_the_commits_on_the_client_mains(self):
+        self.task("B1-13a", status="done")
+        self.commit()
+        self.client("rebate-ios", "feat: APP-06a search", "feat(me): APP-12w-a settings", "test(guards): APP-16 first",
+                    "fix: B3 keeps the order of APP-18 rows", "feat: FU-APP-19 x", "feat: APP-2001 x")
+        self.client("rebate-android", "feat: APP-06a search", "docs: APP-12 notes", "feat: APP-22 sdk")
+        self.client("rebate-harmony", "feat: APP-05a login", "feat(trade): late token (HM-17 (c), D10-1)")
+        cards = self.cards()
+        state = {name: cards[name]["state"] for name in
+                 ("APP-06", "APP-12", "APP-16", "APP-18", "APP-19", "APP-20", "APP-22", "HM-05", "HM-17", "HM-12")}
+        self.assertEqual(state, {
+            "APP-06": "landed", "APP-12": "in_progress",                  # on both platforms; on iOS only
+            "APP-16": "planned", "APP-18": "planned",                     # tests alone; named in passing
+            "APP-19": "planned", "APP-20": "planned",                     # part of another id
+            "APP-22": "landed",                                           # an Android-only task needs no iOS code
+            "HM-05": "landed", "HM-17": "landed", "HM-12": "planned"})     # through "同 APP-05～07"; in brackets
+        self.assertIn("Android 端主干没有查到", cards["APP-12"]["note"])
+        self.assertIn("有没有做完要看验收记录", cards["APP-06"]["note"])
+        self.assertNotIn("client", cards["B1-13"])
+        line = next(row for row in self.collect()["lines"] if row["id"] == "APP")
+        self.assertEqual((line["merged"], line["landed"], line["in_progress"]), (0, 2, 1))
+
+    def test_new_client_commit_is_picked_up_and_a_missing_repository_is_unknown(self):
+        self.task("B1-13a", status="done")
+        self.commit()
+        self.client("rebate-ios", "feat: APP-06a search")
+        self.client("rebate-harmony", "chore: start")
+        cards = self.cards()
+        self.assertEqual((cards["APP-06"]["state"], cards["APP-15"]["state"], cards["HM-05"]["state"]),
+                         ("in_progress", "unknown", "planned"))
+        self.assertIn("没有读到 Android 端的仓库", cards["APP-06"]["note"])
+        self.assertTrue(any("rebate-android" in note for note in self.board.get()["notes"]))
+        page = lanes.render(self.collect())
+        self.assertIn("没有读到 Android 端的仓库", page)
+        self.client("rebate-android", "feat: APP-06a search")
+        self.assertEqual(self.cards()["APP-06"]["state"], "landed")
+        self.assertNotIn("没有读到 Android 端的仓库", lanes.render(self.collect()))
+
+    def test_expired_claim_with_a_run_directory_still_written_to_is_not_offered(self):
+        self.task("B1-26a")
+        self.task("B2-03l")
+        self.commit()
+        beat = (START - timedelta(hours=1)).isoformat()
+        for name, minutes in (("B1-26a", 40), ("B2-03l", 4000)):
+            self.write(f"claims/{name}/holder.json", {"session": "chain", "acquired_at": beat, "heartbeat_at": beat})
+            self.write(f"{name}/impl.log", "{}")
+            stamp = (START - timedelta(minutes=minutes)).timestamp()
+            os.utime(self.runs / name / "impl.log", (stamp, stamp))
+        running = {row["id"]: row for row in self.collect()["running"]}
+        self.assertEqual([(running[name]["expired"], running[name]["active"]) for name in ("B1-26a", "B2-03l")],
+                         [(True, True), (True, False)])
+        self.assertNotIn("其他会话可接手", running["B1-26a"]["step"])
+        self.assertIn("其他会话可接手", running["B2-03l"]["step"])
+        page = lanes.render(self.collect())
+        self.assertIn("**在途任务 2 个**，其中 1 个认领过期但仍有运行记录，1 个认领已过期且近 90 分钟没有运行记录。", page)
+        self.assertNotIn("没有人在做", page)
+        Clock.tick += timedelta(minutes=60)                # nothing more was written: the hint has to lapse by itself
+        self.board.version_value = None
+        self.assertEqual([row["active"] for row in self.collect()["running"]], [False, False])
 
 
 if __name__ == "__main__":
