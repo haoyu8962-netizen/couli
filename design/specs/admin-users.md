@@ -2,7 +2,7 @@
 
 - 核对版本：规划提交 408f6d3（负责人 2026-10-18 后台第 1 批定稿「全部按推荐」，`docs/changes/20261018-后台第1批定稿.md`）；代码主干 16b6f5aa（rebate-platform 远端 main，2026-10-18 核对，后端 F1-07a/b 列表与 lookup 已 done；派发前再核对一次）
 - 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 1 批」
-- 路由：后台资源 `users`（菜单「用户与订单 / 用户查询」）；从哪来：侧栏、工作台、一框搜（多命中）；去哪：用户详情 `users/{id}`、导出记录
+- 路由：后台资源 `users`（菜单「用户与订单 / 用户查询」）；从哪来：侧栏、工作台、一框搜（多命中）；去哪：用户详情（整页，地址 `users?user_id=<UID>`，只放 UID、不放手机号；返回列表时筛选、页码、滚动位置原样，负责人 2026-12-16 定，F1-08ci #1207 已合并）、导出记录
 - 需求：01 F-ADM-04；验收：AC-ADM-04（同号规则）、10 AC-S2-59（`user.list` / `user.lookup` / `pii.*` 裁剪）、AC-S1-157；任务：05 F1-07（前端）
 - 可参考的已合并页面：`apps/admin/src/pages/admins/**`（Table + 分页写法）
 - 是否资金或归属页面：否
@@ -24,10 +24,10 @@
 
 | 区域 | 组件 | 数据 | 交互 |
 | --- | --- | --- | --- |
-| 筛选卡 | Form（inline，4 列）：Input（UID、手机号、邀请码）、Select（风控状态、淘宝授权）、RangePicker（注册时间）+【查询】【重置】 | 查询参数同契约 | 查询后显示「已应用」条 |
-| 列表 | Table（rowKey=user_id）：UID、昵称、手机号（脱敏）、邀请码、等级、淘宝授权、风控状态（Tag）、可用余额（后台金额格式，BR-TEXT-10）、注册时间、操作【详情】 | items[] 字段 | 【详情】进详情页 |
-| 分页 | Table pagination（服务端） | total | 切页请求 |
-| 标题行 | 【导出】【导出记录】 | — | 创建导出任务（`export`）；成功用 message 提示并指向导出记录 |
+| 筛选卡 | 持 `user.lookup`：Input（UID 或完整手机号）+【查找】，逐个查，命中直接进用户详情；持 `user.list`：Select（风控状态），选了立即生效、回第 1 页（F1-07i 旧 #797、F1-07j 旧 #893 已合并）。Input（邀请码）、Select（淘宝授权）、RangePicker（注册时间）仍要做，排在首单之后、白名单内测前（`docs/changes/20261203-后台运营增强排期.md` §2 第 13 项），契约补参数前页面不出现 | 查询参数同契约（现有 `risk_state`、`page`、`page_size`） | 选了风控状态后显示「已应用」条 |
+| 列表 | Table（rowKey=user_id）：UID（显示前 8 位，悬停看全文，可复制；F1-08ci #1207 已合并）、昵称、手机号（脱敏）、等级、风控状态（Tag）、注册时间、操作【详情】（F1-07j 旧 #893 已合并）；邀请码、淘宝授权、可用余额（后台金额格式，BR-TEXT-10）三列仍要做，契约的列表行补字段前不出现（`docs/changes/20261203-后台运营增强排期.md` §2 第 13 项） | items[] 字段 | 【详情】进详情页 |
+| 分页 | Table pagination（服务端） | total | 切页时旧内容留着、位置不动，等新内容回来再换；页码写进地址，刷新和返回不丢（F1-08ci #1207 已合并） |
+| 标题行 | 【导出】【导出记录】 | — | 同时持 `export` 与 `user.list` 才显示。点【导出】先开对话框：范围是当前已应用的筛选，默认导出脱敏手机号；持 `pii.reveal_phone` 才能勾「导出完整手机号」，勾了要填原因并做二次验证（sudo，BR-ID-34）。成功用 message 提示并指向导出记录；失败时对话框不关、已填的保留（F1-07je 旧 #2153 已合并） |
 
 ## 3. 文案键
 
@@ -42,8 +42,8 @@
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | adminListUsers | 进入、查询、切页、重试 | 10001、10403、20001 |
-| adminLookupUser | 只有 lookup 时按单个标识查 | 同上；查不到为 20001（`data.fields` 指所填的 `uid` 或 `phone`） |
-| adminCreateExport | 点【导出】 | 10403（无 export） |
+| adminLookupUser | 点【查找】，按单个标识查（持 `user.lookup` 就能用，与列表并存） | 同上；查不到为 20001（`data.fields` 指所填的 `uid` 或 `phone`） |
+| adminCreateExport | 导出对话框点确认 | 10403（无 `export`，或勾了完整手机号却无 `pii.reveal_phone`）、20001（原因或筛选不合规）；勾完整手机号时还有 10003（sudo，窗口内不重问） |
 
 ## 5. 权限点与开关（04 §11.1）
 
