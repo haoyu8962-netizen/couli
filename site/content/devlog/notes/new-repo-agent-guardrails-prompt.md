@@ -3,7 +3,7 @@ title: 新仓库 0→1 Agent 护栏搭建 Prompt 模板（归档备用）
 linkTitle: 新仓库护栏 Prompt 模板
 description: 面向从零起步或缺少工程护栏的独立仓库的 6 步 Agent 护栏初始化 Prompt；明确标注严禁在凑狸已有代码仓原样执行，以及凑狸已吸收的两条精华去向。
 date: 2026-12-04
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 weight: 20
 search_keywords: [agent-guardrails, prompt模板, 护栏, verify, 分区, 特征测试, 新仓库]
 ---
@@ -21,7 +21,7 @@ search_keywords: [agent-guardrails, prompt模板, 护栏, verify, 分区, 特征
 
 | 吸收精华 | 凑狸落盘位置 | 落地方式 |
 | --- | --- | --- |
-| **前端界面改动须真实启动、实点操作、确认 Console 0 报错** | 根目录 `CLAUDE.md`「反馈循环、三债防护与伴生文档站约束」一节（待合入主干）与 [伴生文档站交付规范](/devlog/workflow/#gemini-doc-writer) | 嵌入 Gemini 4 Neon 审美把关前置硬门槛：先 `verify:fast`，再真启应用实操并确认浏览器 Console 0 报错，最后截 1440px/1280px 真图送审 |
+| **前端界面改动须真实启动、实点操作、确认 Console 0 报错** | 根目录 `CLAUDE.md`「反馈循环与文档约束」一节与 [伴生文档站交付规范](/devlog/workflow/#gemini-doc-writer) | 嵌入 Gemini 4 Neon 审美把关前置硬门槛：先 `verify:fast`，再真启应用实操并确认浏览器 Console 0 报错，最后截 1440px/1280px 真图送审 |
 | **面向人类的一页纸红 / 黄 / 绿风险分区视图** | [代码风险分区总览](/devlog/architecture/code-risk-zones/) | 以只读映射方式汇总代码仓既有 `ops/risk-map.yaml`、`tools/guard/protected-paths.json` 与 `REVIEW.md`，不在代码仓另造 `docs/agent-zones.md` |
 {.wide}
 

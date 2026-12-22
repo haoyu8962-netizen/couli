@@ -1,7 +1,7 @@
 ---
 title: 架构方案与演进
 linkTitle: 架构方案
-description: 在写代码之前沉淀模块设计、读模型、跨端方案对比与架构演进图，方便负责人通过浏览器快速审阅或打回。
+description: 要负责人拍板的一页纸，以及 2026-12-16 以前写的方案页。
 date: 2026-12-04
 lastmod: 2026-12-22
 weight: 20
@@ -14,15 +14,9 @@ cascade:
 > [!NOTE] 2026-12-16 起，这里只放要负责人拍板的一页纸
 > 写法见[交付规范 §四](/devlog/workflow/#doc-quality-bar)。之前的方案页保留，不再维护。
 
-本栏目用于存放**编码前或重构前**的架构设计方案、方案对比表与系统演进图。
-
-> [!IMPORTANT] 什么时候写到这里 vs 什么时候写进 `docs/adr/`
-> - **方案讨论、模块读模型设计、跨方案对比、阶段演进视图**：写入本目录 `site/content/devlog/architecture/<YYYYMMDD>-<主题>.md`，方便负责人在浏览器里先看结构、对比利弊，思路不对直接打回重写。
-> - **锁定技术栈或改变已确认架构基线的永久决议**：正式写入 `docs/adr/NNNN-<主题>.md`（自动同步至 [架构与变更 / ADR](/decisions/adr/)）。
-
-## 架构方案模板约定 {#template}
-
-每篇架构方案（L2 / L3 编码前必写）照 [伴生文档 6 条硬标准](/devlog/workflow/#doc-quality-bar) 写；架构页另须在对比表里写改表 / 改契约成本，并在证据边界里写回退开关或回滚路径。
+> [!IMPORTANT] 什么写到这里，什么写进 `docs/adr/`
+> - **要负责人选方案**：写到本目录 `site/content/devlog/architecture/<YYYYMMDD>-<主题>.md`，一屏以内。不用负责人选的，直接按规划实现，不写页面。
+> - **锁定技术栈或改变架构基线的决议**：写进 `docs/adr/NNNN-<主题>.md`（自动同步到[架构与变更 / ADR](/decisions/adr/)）。
 
 ## 原来的待立项专题 {#upcoming}
 
