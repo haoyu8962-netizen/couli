@@ -186,7 +186,7 @@
 
 2026-12-18 AI 助手第 4 批对话页文案补登（00 §8 第 ① 类文案键登记，不改已有规则；负责人 2026-12-16 放行第 4 批 App 界面开发（含必要文案），2026-12-18 在对话里要求把这批补登进规划）：BR-TEXT-14 表 C 新增一行「AI 助手·第 4 批对话页」，登记 `agent.hero_title`、`agent.chip.help`、`agent.chip.balance`、`agent.chip.balance_send` 四个键，前三个的措辞取第 4 批 App 界面设计基线 B4-20261213-01 的 AI 助手画板，发送正文取 BR-AI-01 细则「判定顺序」已有的例句，键名是代理补全的默认；BR-TEXT-12 细则「资金术语键」把后两个按「拿不准的按资金术语键处理」归资金术语，前两个归普通。两个新胶囊点了做什么在 BR-AI-15 细则，页面骨架在 规划/03 §7.5。各条状态不变，没有新增条目与错误码。
 
-2026-12-22 后台字典补行与只取字典（编排 D10-4322，后台体检剩余项 FU-ADMIN-DICT-MISSING-GROUPS、FU-ADMIN-DICT-DUP-TABLES、FU-RISK-RULE-SCENE-CONSISTENCY、FU-TOTP-REPLAY-AS-WRONG；00 §8 第 ① 类：只补后台中文名与实现口径、补漏登的取值行，不新增、不改写任何枚举值，不涉及金额、归属与授权）：BR-TEXT-25 细则规则加一条「后台前端只经字典取枚举中文名」，页面文案文件不再另设同一枚举的中文名表（回退或测试对照都不行）；取值表新增 `pay_anomaly_status`、`pay_query_attempt_result`、`pay_biz_type`、`app_store`、`platform` 五行（`pay_biz_type` 尚无已登记的业务类型、只写补行时机，`app_store` 的商店键待契约线补），补登 `pay_channel`、`beneficiary_role`、`withdraw_reject_reason` 三行（中文名取契约与后台字典现有写法，此前漏登）；`risk_rules.scene` 行改为提现入口统一写 `withdraw`（BR-ID-36 细则「规则的场景编码」）；`risk_state`、`scene` 两行注明后台各页同用本行（代码仓库后台用户页曾写「已冻结」「已封禁」、找回审核页曾另写五个来源简称，按本表统一）。BR-TEXT-14 表 B 增 `20003.totp_used`（BR-ID-34 细则「同码重放」）。各条状态不变，没有新增条目与错误码。
+2026-12-22 后台字典补行与只取字典（编排 D10-4322，后台体检剩余项 FU-ADMIN-DICT-MISSING-GROUPS、FU-ADMIN-DICT-DUP-TABLES、FU-RISK-RULE-SCENE-CONSISTENCY、FU-TOTP-REPLAY-AS-WRONG；00 §8 第 ① 类：只补后台中文名与实现口径、补漏登的取值行，不新增、不改写任何枚举值，不涉及金额、归属与授权）：BR-TEXT-25 细则规则加一条「后台前端只经字典取枚举中文名」，页面文案文件不再另设同一枚举的中文名表（回退或测试对照都不行）；取值表新增 `pay_anomaly_status`、`pay_query_attempt_result`、`pay_biz_type`、`app_store`、`platform` 五行（`pay_biz_type` 尚无已登记的业务类型、只写补行时机，`app_store` 的商店键待契约线补），补登 `pay_channel`、`beneficiary_role`、`withdraw_reject_reason` 三行（中文名取契约与后台字典现有写法，此前漏登）；`risk_rules.scene` 行改为提现入口统一写 `withdraw`（BR-ID-36 细则「规则的场景编码」）；`risk_state`、`scene` 两行注明后台各页同用本行（找回审核页曾另写五个来源简称，按本表统一；`risk_state` 的 frozen、banned 同日改为「已冻结」「已封禁」，与操作按钮区分，后台用户页原写法即此，字典随之改，编排 D10-4333）。BR-TEXT-14 表 B 增 `20003.totp_used`（BR-ID-34 细则「同码重放」）。各条状态不变，没有新增条目与错误码。
 
 2026-12-22 后台字典补 `settle_batch.kind`（编排 D10-4326，后台体检剩余项，F1-08czd 走查时月结页开发态缺键告警；00 §8 第 ① 类，只补中文名）：BR-TEXT-25 取值表在 `settle_batch.status` 后补一行，叫法取 BR-FUND-04 细则的「首批」「补充批次」。状态不变。
 
@@ -1951,7 +1951,7 @@ ORDER_TRACKED 的推送对象、触发、合并与去重只在本条维护（BR-
 | `export_status` | pending / running / done / failed / expired / cancelled | 排队中 / 生成中 / 已完成 / 失败 / 已过期 / 已取消 | — | 规划/04 §6.6 `exports`；取值 BR-ID-42 |
 | `union_accounts.auth_status` | active / expiring / expired | 有效 / 即将到期 / 已过期 | — | BR-ID-24；规划/04 §3.2 `union_accounts` |
 | `union_accounts.last_probe_ok`（探测结果） | true / false | 探测正常 / 探测失效 | — | 失效时并列显示 `last_probe_error` 原文与 `last_probe_at`；ADD-08 |
-| `risk_state` | normal / frozen / appealing / banned | 正常 / 冻结 / 申诉中 / 封禁 | — | BR-ID-31、36；后台用户列表、详情与风控筛选同用本行（2026-12-22 统一，编排 D10-4322，后台体检剩余项） |
+| `risk_state` | normal / frozen / appealing / banned | 正常 / 已冻结 / 申诉中 / 已封禁 | — | BR-ID-31、36；后台用户列表、详情与风控筛选同用本行（2026-12-22 统一，编排 D10-4322，后台体检剩余项）；状态名用「已冻结」「已封禁」，与同一行的【冻结】【封禁】操作按钮区分（2026-12-22 改，编排 D10-4333） |
 | `appeal_status` | processing / upheld / revoked | 处理中 / 维持 / 已撤销 | — | BR-ID-36 |
 | `risk_action` | pass / manual_review / block / void_commission | 通过 / 转人工 / 拦截 / 作废佣金 | — | BR-ID-36；规则清单页的「处置」列 |
 | `bad_debt_writeoff.status` | PENDING / APPROVED / CANCELLED | 待批准 / 已核销 / 已取消 | — | BR-FUND-12 |
