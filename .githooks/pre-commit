@@ -1,8 +1,29 @@
 #!/bin/sh
-# 提交前用 gitleaks 扫描暂存区，发现疑似密钥就拦下提交。
+# 提交前做两件事：
+#   1. 规划文件的开头和末尾的「附：历次变更说明」不得再加长（scripts/check-doc-size.py，规划/00 §8）。
+#      检查脚本返回 10（这次提交改到的文件超限，或上限登记文件 scripts/doc-limits.json 缺失、写坏）才拦；
+#      检查没跑起来（没有 python3、脚本自己出错）不拦，只提示一句。
+#   2. 用 gitleaks 扫描暂存区，发现疑似密钥就拦下提交。
 # 启用：git config core.hooksPath .githooks
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "pre-commit: 未安装 gitleaks，无法检查密钥。请先运行 brew install gitleaks" >&2
   exit 1
 fi
+
+root=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$root" ] && [ -f "$root/scripts/check-doc-size.py" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$root/scripts/check-doc-size.py" --staged
+    status=$?
+    if [ "$status" -eq 10 ]; then
+      exit 1
+    elif [ "$status" -ne 0 ]; then
+      # ${status} 要带花括号：/bin/sh 在非 UTF-8 环境下会把后面全角括号的第一个字节并进变量名。
+      echo "pre-commit: 规划文件的字数检查没能运行（退出码 ${status}），本次不拦，请看上面的报错。" >&2
+    fi
+  else
+    echo "pre-commit: 没有 python3，规划文件的字数检查没有运行，本次不拦。" >&2
+  fi
+fi
+
 exec gitleaks git --pre-commit --staged --redact --no-banner

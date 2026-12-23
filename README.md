@@ -60,6 +60,20 @@ python3 scripts/kanban.py --export ~/Desktop/couli-board.html
 
 除 `--export` 指定的文件外，看板不写规划仓库里的任何文件；快照里有本机路径和台账内容，导出到仓库外面。页面样式取 [设计令牌](design/tokens/variables.css)，脚本与页面在 [scripts/kanban.py](scripts/kanban.py)、[scripts/kanban/](scripts/kanban/)。
 
+## 规划文档的大小
+
+规划文件的开头（第一个小节之前）只放这份文件是什么、怎么用、现在什么状态，变更说明不写在那里；此前在开头独立成段的说明已原样移到各文件末尾的「附：历次变更说明」，不再追加（[规划/00 §8](规划/00_总览与决策.md#8-变更流程)）。各文件第一段来源说明里串写的历史这次没有动。开头和附录各有两个上限（字数、以日期开头的段数），逐个文件登记在 [scripts/doc-limits.json](scripts/doc-limits.json)：
+
+```sh
+python3 scripts/check-doc-size.py
+python3 scripts/check-doc-size.py --report
+python3 scripts/check-doc-size.py --tighten
+```
+
+不带参数时检查工作区里全部规划文件，超限或登记文件缺失、写坏时返回 10。提交钩子（`.githooks/pre-commit`）用 `--staged` 检查暂存区：这次提交改到的规划文件、以及这次改了上限的文件，超限就拦；别的文件原本就超限的（合并带进来的）只提示、不拦；登记文件被删或写坏也拦；没有 python3 或脚本自己出错不拦，只提示一句。`--report` 只报数、不判失败：各文件、最长的行、每条业务规则（规则一览的一行加细则）的字数，这三项暂时没有硬上限。`--tighten` 把登记的上限调低到现在的大小，不会调高。
+
+上限不为放进变更说明而调高。手改登记文件调高只用于三种情况，并在 PR 说明里写理由：开头里「这份文件是什么、怎么用」确实要写长；给文件改了名（把原来那一项的键改成新路径）；修订附录里的错字或链接后变长。
+
 ## 运行记录的备份
 
 `couli-runs`（交接、公告、任务书、评审结果）不在 git 里，误删或清空就找不回来。下面这条先备份一次，再装上每晚 04:30 的自动备份：

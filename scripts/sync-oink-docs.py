@@ -147,6 +147,11 @@ PLAN_EXPLICIT: Dict[str, Tuple[str, int, str]] = {
 
 DATE_HEAD_RE = re.compile(r"^(202\d-\d{2}-\d{2})(.*)$")
 
+# The change notes that used to open each planning file sit at its end since 2026-12-23, under this heading
+# (scripts/check-doc-size.py keeps them from growing); a sentence where they were points at it.
+NOTES_APPENDIX = "## 附：历次变更说明"
+NOTES_POINTER = re.compile(r"^原先写在这里的 \d+ 段历次变更说明，已原样移到本文件末尾的「附：历次变更说明」")
+
 
 class SyncCollisionError(RuntimeError):
     """The inputs cannot be published as one consistent mirror."""
@@ -431,7 +436,7 @@ def extract_description(body: str, fallback: str) -> str:
                 continue
             para_lines.append(candidate)
             continue
-        if re.match(r"^(?:[←↩]\s*)?返回\s*\[?README", stripped):
+        if re.match(r"^(?:[←↩]\s*)?返回\s*\[?README", stripped) or NOTES_POINTER.match(stripped):
             continue
         if re.match(r"^[-*+]\s+", stripped) or re.match(r"^\d+\.\s+", stripped):
             if para_lines:
@@ -514,7 +519,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
         rev_note = (
             "已剥离顶部历史修订墙（完整历史保留在源文件）"
             if opts.max_revisions == 0
-            else f"各页顶部修订列表默认仅保留最近 {opts.max_revisions} 条（完整历史保留在源文件）"
+            else f"各页的修订列表（顶部，或末尾的「附：历次变更说明」）默认仅保留最近 {opts.max_revisions} 条（完整历史保留在源文件）"
         )
         plan_intro = (
             "> [!NOTE] 自动同步自 `规划/`（高信噪比现行模式）\n"
@@ -1381,8 +1386,32 @@ def _render_revisions_layout(
     return out
 
 
+def fold_notes_appendix(lines: List[str], opts: SyncOptions) -> List[str]:
+    """Fold the notes at the end of a planning file the way notes at its top are folded, so the page still
+    shows the latest few and points at the source for the rest. Only a closing section of plain paragraphs is
+    folded; anything else is left as written."""
+    start = next((i for i in range(len(lines) - 1, -1, -1) if lines[i].rstrip() == NOTES_APPENDIX), None)
+    if start is None:
+        return lines
+    fence = None
+    for line in lines[:start]:
+        stripped = line.lstrip()
+        if fence:
+            if closes_fence(stripped, fence):
+                fence = None
+        else:
+            fence = fence_marker(stripped)
+    zone = lines[start + 1:]
+    if fence or any(line.startswith(("#", "    ", "\t")) or fence_marker(line.lstrip()) for line in zone):
+        return lines
+    folded = collapse_revision_block(zone, opts)
+    if folded is None:
+        return lines
+    return lines[:start + 1] + [""] + folded
+
+
 def improve_readability(body: str, opts: SyncOptions) -> str:
-    lines = body.splitlines()
+    lines = fold_notes_appendix(body.splitlines(), opts)
 
     # Revision summaries belong to the opening prose. Stop before any code, so blank lines,
     # dates and headings inside examples never participate in paragraph splitting or sorting.
