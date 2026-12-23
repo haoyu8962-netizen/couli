@@ -20,7 +20,7 @@
 | 深色 | LedgerDark.dc.html（e88168aa29d8） | 系统深色（00 D35） | 同列表 |
 | 加载、加载更多、出错 | 不适用（无画板；「加载更多」骨架同列表行，README 第 1 节「不另出」）；2026-12-06 起见下面改进稿各行 | — | 本地；H5 加载失败 `h5.load_failed` |
 | 列表（改进稿） | 改进稿 `ledger` · `default`、`end`、`after-wd`、`to-record`（私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`，下同） | 按月分组、最新在上，滑到底自动翻页，到底出到底提示；「提现到账」是普通一行、名称下一行小字写申请金额、代扣个税、手续费，右边写到账金额，不写余额；刚提交的提现冻结行出现在最上面，和钱包、提现记录是同一笔 | listWalletLedger |
-| 其他流水类型、邀请奖励（改进稿） | 改进稿 `ledger` · `types`、`reward` | 同 LedgerStates、LedgerInviteReward；补邀请人视角的「订单扣回」「结算补差」（第二行「邀请好友订单」、不能点、日期只到日）；「重复到账追回」能点进对应那一笔提现 | 同上 |
+| 其他流水类型、邀请奖励（改进稿） | 改进稿 `ledger` · `types`、`reward` | 同 LedgerStates、LedgerInviteReward；补邀请人视角的「订单扣回」「结算补差」「订单恢复补发」（第二行「邀请好友订单」、不能点、日期只到日）；「重复到账追回」能点进对应那一笔提现 | 同上 |
 | 金额取不到 | 改进稿 `ledger` · `miss-row`、`miss-wd`、`miss-rowall` | 每一个金额各缺各的：缺的写「—」，不写 ¥0、不相减推算；一行的金额全部缺失时这一行金额位置换成行内加载失败加【重试】，名称、来源和日期照常，点了重新取这一页（契约只有分页列表接口，没有单行重取） | listWalletLedger 字段缺失 |
 | 空态（带【去首页逛逛】） | 改进稿 `ledger` · `empty` | 定稿两句不动，下面加【去首页逛逛】 | 同上，列表置空 |
 | 加载、翻页、出错、断网 | 改进稿 `ledger` · `loading`、`more-loading`、`more-fail`、`failed`、`offline` | 骨架；翻页时底部一行骨架；翻页失败底部加载失败加【重试】、已加载的不动；整页加载失败；没有网络（从钱包有旧数据时进来也是这个样子，拿到新结果才算恢复） | 本地 |
@@ -35,7 +35,7 @@
 
 | 区域 | 组件 | 数据（接口字段） | 交互 |
 | --- | --- | --- | --- |
-| 月份分组 + 流水行 | 列表行（H5 `components/base`） | ledger_type、sub_type、amount_fen、accounting_date、balance_after_fen、masked、link_type / link_id | link 非空才可点；masked=true（邀请分佣）与 REWARD 行不可点、日期只到日（BR-TEXT-19）；邀请人视角的 CLAWBACK、SETTLE_ADJUST 同样不可点、日期只到日（2026-12-06 改进稿，BR-TEXT-19 表 CLAWBACK、SETTLE_ADJUST 行）；这些行的日期是纯日期，按 BR-TEXT-11 当天也写月-日、不写「今天」（2026-12-22 更正，原写「当天写「今天」不带时分」，见第 7 节）；不可点的行行尾留一个箭头宽的空位，金额上下对齐 |
+| 月份分组 + 流水行 | 列表行（H5 `components/base`） | ledger_type、sub_type、amount_fen、accounting_date、balance_after_fen、masked、link_type / link_id | link 非空才可点；masked=true（邀请分佣）与 REWARD 行不可点、日期只到日（BR-TEXT-19）；邀请人视角的 CLAWBACK、SETTLE_ADJUST、ADMIN_ADJUST 同样不可点、日期只到日（2026-12-06 改进稿，BR-TEXT-19 表 CLAWBACK、SETTLE_ADJUST 行）；这些行的日期是纯日期，按 BR-TEXT-11 当天也写月-日、不写「今天」（2026-12-22 更正，原写「当天写「今天」不带时分」，见第 7 节）；不可点的行行尾留一个箭头宽的空位，金额上下对齐 |
 | 变动后余额 | 行内副文字 | balance_after_fen（可为负，带负号）；WITHDRAW_PAID 汇总行为 null 不显示 | — |
 | 提现到账汇总行 | 列表行 + 明细；2026-12-06 起不再常驻展开，明细收成名称下面一行小字（申请金额 · 代扣个税 · 手续费） | WITHDRAW_PAID：fee_fen、tax_fen；到账额、申请额、代扣个税、手续费四个字段各自独立。金额是实际到账额，不带正负号；转入哪个收款渠道的写法按 BR-TEXT-19 表 WITHDRAW_PAID 行。契约还缺申请额和渠道，见第 7 节 | 点进对应提现单 |
 | 金额颜色 | 令牌 | 返利类入账用返利强调色；REWARD、扣回、调账、核销、提现用墨棕（画板设计说明） | — |
@@ -53,13 +53,13 @@
 | 全部 | 用户能看到的全部流水 | 不含 ADMIN_ADJUST 的 ACCOUNT_CLOSED（BR-TEXT-19：对用户不可见），它在哪一类里都不出现 |
 | 自购 | REBATE_CREDIT | 自购返利入账；这类入账的红冲沿用同一类型（BR-FUND-15、BR-FUND-16），金额为负也在这一类。自购单的扣回、补差只在「扣回与调整」 |
 | 分享 | SHARE_CREDIT | 分享收益入账；这类入账的红冲沿用同一类型（BR-FUND-15、BR-FUND-16），金额为负也在这一类。分享单的扣回、补差只在「扣回与调整」 |
-| 邀请 | REFERRAL_CREDIT（直推、间推）、REWARD 的 invite，以及 masked=true 的任何流水 | 邀请人视角的扣回、补差因此也在这一类 |
+| 邀请 | REFERRAL_CREDIT（直推、间推）、REWARD 的 invite，以及 masked=true 的任何流水 | 邀请人视角的扣回、补差、恢复补发因此也在这一类 |
 | 扣回与调整 | CLAWBACK、SETTLE_ADJUST、ADMIN_ADJUST、BAD_DEBT_WRITEOFF | 不分来源，masked=true 的也在内 |
 | 提现 | WITHDRAW_FREEZE、WITHDRAW_RETURN、WITHDRAW_PAID | WITHDRAW_FEE、TAX_WITHHOLD 按 BR-FUND-15 不单独成行，接口若返回也归这一类 |
 
 - **一行归两类**：masked=true 的扣回、补差、调整，在「邀请」和「扣回与调整」里都出现，在「全部」里只出现一次。masked=false 的扣回、补差不归自购或分享：接口没有返回它来自哪种单，不能猜。
 - **没有归类的**：REWARD 的 newbie、checkin（P1，现在不产生）只在「全部」里出现。
-- **隐私**：「邀请」里的分佣、扣回、补差行与「全部」里完全一样，只有名称、「邀请好友订单」、金额、日期和余额，不可点；不出现「直推」「间推」或层级字样，不显示好友、商品和订单号（BR-TEXT-19、BR-INV-16、BR-INV-17）。邀请奖励行按 BR-TEXT-19 表 REWARD 行。
+- **隐私**：「邀请」里的分佣、扣回、补差、恢复补发行与「全部」里完全一样，只有名称、「邀请好友订单」、金额、日期和余额，不可点；不出现「直推」「间推」或层级字样，不显示好友、商品和订单号（BR-TEXT-19、BR-INV-16、BR-INV-17）。邀请奖励行按 BR-TEXT-19 表 REWARD 行。
 - **刷新后**：所选类型不变，列表只剩新取的第一页，月份列表收起。第一页没有这一类时按「筛选没有结果」显示，不自动回到「全部」。刷新失败时已加载的流水和所选类型都不变，【加载更早的流水】先不出现，点顶部【重试】刷新成功后再出现。离开本页再进来回到「全部」；点进订单或提现单再返回不算离开，所选类型、已加载页数和滚动位置都保持（真机没有验证）。正在刷新时【加载更早的流水】和翻页失败的【重试】不能点（实现还能点、但没有反应，见第 7 节）。
 - **读屏**：筛选组读「筛选余额流水」，每个标签读出名称和是否选中；没有结果的那句会播报；月份列表的读屏名是「按月定位」。
 
@@ -77,7 +77,7 @@
 | ADMIN_ADJUST 按原因码 | `name_<sub_type>` / `hint_<sub_type>`（BR-TEXT-19「ADMIN_ADJUST 原因码文案」；ACCOUNT_CLOSED 对用户不可见） |
 | 变动后余额 | `ledger.balance_after` |
 | 第二行「订单尾号 xxxx」「打款未成功」「提现未通过」、空态两句 | 08 无键（第 7 节）；2026-12-06 核对：08 已登记 `ledger.line.order_tail` / `.payout_failed` / `.withdraw_rejected`、`ledger.empty` / `ledger.empty.hint` |
-| 邀请类第二行（2026-12-06） | `ledger.line.referral`（邀请分佣入账、好友推广奖励，以及邀请人视角的订单扣回、结算补差） |
+| 邀请类第二行（2026-12-06） | `ledger.line.referral`（邀请分佣入账、好友推广奖励，以及邀请人视角的订单扣回、结算补差、订单恢复补发） |
 | 页头（2026-12-06，X-18） | `ledger.title`（负责人 2026-12-04 定，和入口名统一） |
 | 空态按钮（2026-12-06） | `favorites.go_home`（接在 `ledger.empty.hint` 下面） |
 | 加载、出错、断网（2026-12-06） | 骨架读屏 `state.loading`；整页 `h5.load_failed` + `state.retry`；翻页失败只用 `state.load_failed.title` + `state.retry`，不带说明句（BR-TEXT-14 表 C，2026-12-22 更正，原写带 `.desc`）；一行金额全缺 `state.load_failed.title` / `.desc` + `state.retry`，点了按钮字 `state.loading`；`net.unavailable` + `state.retry`；金额缺失写「—」、读屏 `state.value_missing.a11y`。第 4 批的整页加载失败改为标题 `state.load_failed.title`、说明 `h5.load_failed`、按钮 `state.retry`；BR-TEXT-14 表 C 通用状态要求有错误码时说明句取该码的文案（如 `error.10405`），实现还没有做，见第 7 节 |
@@ -105,9 +105,9 @@
 - 金额「—」读「暂时取不到」（`state.value_missing.a11y`）；读屏逐行过一遍（V-3）。
 
 第 4 批补的验收点（规则见第 2 节）：
-- 归类：每种流水类型都在该在的类里；masked=true 的扣回、补差同时在「邀请」和「扣回与调整」；masked=false 的扣回不在「自购」「分享」「邀请」；ACCOUNT_CLOSED 哪里都没有。
+- 归类：每种流水类型都在该在的类里；masked=true 的扣回、补差、恢复补发同时在「邀请」和「扣回与调整」；masked=false 的扣回不在「自购」「分享」「邀请」；ACCOUNT_CLOSED 哪里都没有。
 - 不让人把筛出来的当成全部：还有下一页时，有结果要有范围提示，没结果要写明是「已加载的流水中」；只有全部加载完才写「没有更多记录了」或「没有符合筛选条件的流水」。
-- 隐私：「邀请」里的分佣、扣回、补差行不可点，页面和读屏里都没有订单号、好友信息和层级。
+- 隐私：「邀请」里的分佣、扣回、补差、恢复补发行不可点，页面和读屏里都没有订单号、好友信息和层级。
 - 加载与刷新：选了某一类不会自动翻页；切换筛选、按月定位不发请求；刷新后所选类型不变。
 - 缺金额：0 照常显示，不算缺失；一行全缺才出【重试】，重试只取这一页，结束前不会同时发别的请求。
 
@@ -129,4 +129,3 @@
   - 首屏和翻页的骨架没有读屏文字；第 3 节要求读 `state.loading`。
   - 刷新失败时仍写「可继续加载更早的流水」，但这时没有【加载更早的流水】可点。
   - 正在下拉刷新时，【加载更早的流水】和翻页失败的【重试】看着能点，点了没有反应；应禁用（第 4 批新增的按钮，翻页失败的【重试】主干原有）。
-- 待上游（08，2026-12-22 登记）：邀请人视角的 ADMIN_ADJUST（如订单恢复补发）接口也返回 masked=true，实现的说明写「邀请好友订单」，盖掉了按 sub_type 取的原因。BR-TEXT-19 正文写 ADMIN_ADJUST 的说明按 sub_type 取，masked 那句没有提到它；由 08 补一句。
