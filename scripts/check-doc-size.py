@@ -26,11 +26,22 @@ deleting or breaking the registry does not switch the check off.
 
 --staged holds a commit to account only for the planning files it changes, and for those whose registered
 limit it changes. A file that is over its limit already -- a merge can bring that in without running the
-hook -- is reported, but does not block a commit that leaves the file alone.
+hook -- is reported, but does not block a commit that leaves the file alone. The same goes for a file that a
+merge takes over exactly as the other branch has it.
+
+A heading does not get a note past the check. Above the first section, a heading such as "修订记录" or one that
+opens with a date belongs to the top of the file, with all that is under it. Further down, dated paragraphs
+under a heading such as "修订记录" or "2026-12-24 更新" count with those of the appendix; a heading that opens
+with a date and names something else ("2026-10-05 新增资料") is an ordinary section there. A registered
+appendix that can no longer be found (its heading was changed) fails too.
+
+Git runs none of these hooks for a fast-forward, nor for a commit that a rebase or a cherry-pick makes without
+a conflict: run the full check after one.
 """
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import statistics
@@ -61,7 +72,19 @@ NOTES_HEADING = "## " + NOTES_TITLE       # the appendix the notes were moved in
 
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 FENCE = re.compile(r"^(```|~~~)")
-DATED = re.compile(r"^\s*(?:[>*+-]\s+)*(?:\*\*)?20\d\d-\d\d-\d\d")
+# A line that opens with a date: after a list marker, quote mark, heading mark or table bar, bold or bracketed.
+DATE = r"(?:\*\*)?[（(【\[]?(?:\*\*)?20\d\d(?:([-/.])\d{1,2}\1\d{1,2}(?!\d)|\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日号])"
+DATED = re.compile(r"^\s*(?:(?:[*+-]|#{1,6}|\d{1,3}[.)])\s+|(?:>|\d{1,3}[、）．]|\|)\s*)*" + DATE)
+# A heading is read without its date, its number or appendix label, and what trails it.
+TITLE_DATE = re.compile(DATE + r"(?:（[^）]*）|[）)】\]\s·：:，,、—-])*")
+TITLE_LABEL = re.compile(r"附录?\s*(?:[A-Za-z0-9一二三四五六七八九十]{1,2}(?=[\s：:.．、]))?\s*[：:.．、]?\s*"
+                         r"|[（(]?\d[\d.]*\s*[)）、．]?\s*|[（(]?[一二三四五六七八九十]+[)）、]\s*")
+TITLE_TAIL = re.compile(r"\s*(?:[（(][^（()）]*[)）]|\d+|[：:。])$")
+HISTORY_TITLE = re.compile(
+    r"(?:(?:历次|历史|近期|最近|本次|本轮|此前|文档|本文|本文件)的?)*"
+    r"(?:(?:修订|变更|更新|修改|改动)(?:记录|说明|日志|历史|摘要|概要|历程|清单|一览|内容|要点|汇总)?"
+    r"|(?:版本|迭代)(?:记录|说明|日志|历史))"
+    r"|(?:历次|历史)(?:记录|说明)|change\s?log|(?:change|revision|version) history", re.IGNORECASE)
 RULE_ID = re.compile(r"^BR-[A-Z]+-\d+[a-z]?$")
 DETAIL_HEADING = re.compile(r"^#### (BR-[A-Z]+-\d+[a-z]?) 细则")
 
@@ -85,7 +108,8 @@ class Head(NamedTuple):
 
 class Notes(NamedTuple):
     chars: int          # characters in the appendix, its heading and line breaks not counted
-    dated: int          # how many of its lines open with a date
+    dated: int          # how many of its lines open with a date, those under other change-note headings included
+    elsewhere: Tuple[str, ...] = ()     # those other headings, with their line numbers
 
 
 class Finding(NamedTuple):
@@ -98,15 +122,36 @@ def nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
+class Title(NamedTuple):
+    dated: bool         # the heading opens with a date, its number aside
+    history: bool       # it announces change notes: '修订记录：', '0）更新日志', '2026-12-24 更新', '附录：历次变更说明（续）'
+
+
+def read_title(title: str) -> Title:
+    title, dated = title.replace("*", "").strip(), False
+    while True:
+        date = TITLE_DATE.match(title)
+        front = date or TITLE_LABEL.match(title)
+        if not front:
+            break
+        dated = dated or bool(date)
+        title = title[front.end():]
+    while TITLE_TAIL.search(title):
+        title = TITLE_TAIL.sub("", title)
+    return Title(dated, bool(HISTORY_TITLE.fullmatch(title.strip())))
+
+
 def head_end(lines: List[str]) -> int:
     """Index of the line that opens the first section; len(lines) when the file has no section.
 
     The title is the first level-1 heading. A level-2 heading that only repeats the end of the title opens no
     section: a rule file starts with '# 08 业务规则 · 7. 提现与打款（BR-WDR）' and then
     '## 7. 提现与打款（BR-WDR）', and what belongs to the top of the file runs on to '### 7.1 规则一览'.
+    Nor does a heading that announces change notes or opens with a date, or any heading below it.
     """
     title: Optional[str] = None
     fenced = False
+    history = 0         # level of the change-note heading while under one
     for index, line in enumerate(lines):
         if FENCE.match(line):
             fenced = not fenced
@@ -121,6 +166,12 @@ def head_end(lines: List[str]) -> int:
             title = text
             continue
         if level == 2 and title is not None and text and title.endswith(text):
+            history = 0
+            continue
+        if history and level > history:
+            continue
+        if any(read_title(text)):
+            history = max(level, 2)     # a second level-1 heading does not take the sections after it along
             continue
         return index
     return len(lines)
@@ -135,23 +186,38 @@ def head_of(text: str) -> Head:
 
 def notes_of(text: str) -> Notes:
     """What sits under the appendix heading, up to the next heading of its level or above. A heading that
-    only starts with the appendix title ('附：历次变更说明（续）') opens more of the same appendix."""
-    chars = dated = level = 0       # level: that of the appendix heading while inside the appendix
-    fenced = False
-    for line in text.split("\n"):
+    only starts with the appendix title ('附：历次变更说明（续）') opens more of the same appendix.
+
+    Under any other heading that announces change notes, the paragraphs that open with a date are counted, but
+    not the characters: a section called '更新说明' may be about something else, and then has no such dates."""
+    chars = dated = level = 0       # level: that of the heading while under one that announces change notes
+    appendix = fenced = False
+    here, elsewhere = "", []        # the change-note heading we are under, and those that had dated lines
+    lines = text.split("\n")
+    start = head_end(lines)         # what is above already counts as the top of the file
+    for number, line in enumerate(lines[start:], start + 1):
+        opens = False               # this line is a change-note heading of its own, not one inside the appendix
         if FENCE.match(line):
             fenced = not fenced
         elif not fenced:
             match = HEADING.match(line)
             if match and match.group(2).startswith(NOTES_TITLE):
-                level = len(match.group(1))
+                level, appendix = len(match.group(1)), True
                 continue
-            if match and level and len(match.group(1)) <= level:
-                level = 0
-        if level:
-            chars += len(line)
-            dated += bool(not fenced and DATED.match(line))
-    return Notes(chars, dated)
+            if match and (not level or len(match.group(1)) <= level):
+                title = read_title(match.group(2))
+                level, appendix = (len(match.group(1)) if title.history else 0), False
+                here, opens = f"第 {number} 行「{match.group(2)}」", True
+                if not (title.history and title.dated):
+                    continue
+        if not level:
+            continue
+        chars += len(line) if appendix else 0
+        if not fenced and (opens or DATED.match(line)):
+            dated += 1
+            if not appendix and here not in elsewhere:
+                elsewhere.append(here)
+    return Notes(chars, dated, tuple(elsewhere))
 
 
 def roomy(chars: int) -> int:
@@ -191,19 +257,27 @@ def check(sources: Dict[str, str], default: Dict[str, int], files: Dict[str, Dic
         head, notes = head_of(sources[path]), notes_of(sources[path])
         limit = limit_for(path, default, files)
         which, hint = ("登记的", "") if path in files else ("默认的", UNREGISTERED)
+        inside = [match.group(2) for match in map(HEADING.match, sources[path].split("\n")[:head.end])
+                  if match and any(read_title(match.group(2)))]
+        under = f"（「{inside[0]}」这类标题不算正文小节，它和它下面的内容都算开头）" if inside else ""
         if len(head.dated) > limit["head_dated"]:
             where = "、".join(str(number) for number in head.dated)
             found.append(Finding(path, f"开头有 {len(head.dated)} 段以日期开头的说明（第 {where} 行），"
-                                       f"{which}上限是 {limit['head_dated']} 段{hint}"))
+                                       f"{which}上限是 {limit['head_dated']} 段{under}{hint}"))
         if head.chars > limit["head_chars"]:
             found.append(Finding(path, f"开头（前 {head.end} 行）有 {head.chars:,} 字，"
-                                       f"{which}上限是 {limit['head_chars']:,} 字{hint}"))
+                                       f"{which}上限是 {limit['head_chars']:,} 字{under}{hint}"))
         if notes.dated > limit["notes_dated"]:
-            found.append(Finding(path, f"末尾的「附：历次变更说明」有 {notes.dated} 段以日期开头的说明，{which}上限是 "
-                                       f"{limit['notes_dated']} 段：附录不再追加{hint}"))
+            where = "、".join((["末尾的「附：历次变更说明」"] if notes.chars else []) + list(notes.elsewhere))
+            other = "；正文里这一节如果不是变更说明，换个标题" if notes.elsewhere else ""
+            found.append(Finding(path, f"{where}有 {notes.dated} 段以日期开头的说明，{which}上限是 "
+                                       f"{limit['notes_dated']} 段：附录不再追加{other}{hint}"))
         if notes.chars > limit["notes_chars"]:
             found.append(Finding(path, f"末尾的「附：历次变更说明」有 {notes.chars:,} 字，{which}上限是 "
                                        f"{limit['notes_chars']:,} 字：改错字、修链接可以，不要往旧说明里加内容{hint}"))
+        if limit["notes_chars"] and not notes.chars:
+            found.append(Finding(path, "登记了末尾的「附：历次变更说明」，现在找不到这个标题或下面没有内容：改了标题的改回"
+                                       f"「{NOTES_HEADING}」；确实已经归档的，运行 --tighten 更新登记"))
     return found
 
 
@@ -254,6 +328,8 @@ class Staged(NamedTuple):
     limits: Optional[str]           # the registry as staged; None when it is not in the index
     limits_before: Optional[str]    # the registry at HEAD; None when there is none
     changed: Set[str]               # the planning files this commit adds or changes
+    taken_over: Set[str]            # in a merge, the planning files that are exactly as the other branch has them
+    limits_theirs: List[Optional[str]]      # in a merge, the registry on the other branch
 
 
 def worktree_sources(root: Path) -> Dict[str, str]:
@@ -272,6 +348,22 @@ def git_text(root: Path, spec: str) -> Optional[str]:
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
 
 
+def merged_heads(root: Path) -> List[str]:
+    """The commits being merged in. MERGE_HEAD is there once a merge has stopped; while `git merge` itself runs
+    the pre-merge-commit hook it is not, but Git names the commits in GITHEAD_<id> variables."""
+    where = Path(os.fsdecode(git(root, "rev-parse", "--git-path", "MERGE_HEAD")).rstrip("\n"))
+    path = where if where.is_absolute() else root / where
+    if path.is_file():
+        return path.read_text(encoding="ascii").split()
+    return [name[len("GITHEAD_"):] for name in os.environ if re.fullmatch(r"GITHEAD_[0-9a-f]{40,64}", name)]
+
+
+def blobs(listing: bytes, column: int) -> Set[Tuple[str, str]]:
+    """(path, blob id) pairs from `git ls-files -s -z` (id in column 1) or `git ls-tree -r -z` (column 2)."""
+    pairs = (entry.split(b"\t", 1) for entry in listing.split(b"\0") if entry)
+    return {(nfc(name.decode("utf-8")), meta.split()[column].decode("ascii")) for meta, name in pairs}
+
+
 def staged_sources(root: Path) -> Optional[Staged]:
     """The planning files and the registry as staged; None when the commit touches neither."""
     touched = {nfc(name.decode("utf-8")) for name in
@@ -281,7 +373,23 @@ def staged_sources(root: Path) -> Optional[Staged]:
     names = [name.decode("utf-8") for name in git(root, "ls-files", "-z", "--", PLAN_DIR).split(b"\0")
              if name.endswith(b".md")]
     sources = {nfc(name): git(root, "show", ":" + name).decode("utf-8", "replace") for name in names}
-    return Staged(sources, git_text(root, ":" + LIMITS_REL), git_text(root, "HEAD:" + LIMITS_REL), touched & set(sources))
+    index = blobs(git(root, "ls-files", "-s", "-z", "--", PLAN_DIR), 1)
+    heads = merged_heads(root)
+    theirs = {pair for head in heads for pair in blobs(git(root, "ls-tree", "-r", "-z", head, "--", PLAN_DIR), 2)}
+    return Staged(sources, git_text(root, ":" + LIMITS_REL), git_text(root, "HEAD:" + LIMITS_REL), touched & set(sources),
+                  {path for path, _ in index & theirs}, [git_text(root, f"{head}:{LIMITS_REL}") for head in heads])
+
+
+def limits_taken_over(staged: Staged, default: Dict[str, int], files: Dict[str, Dict[str, int]]) -> Set[str]:
+    """In a merge, the planning files whose limits are those of the other branch, too."""
+    same: Set[str] = set()
+    for text in staged.limits_theirs:
+        try:
+            theirs = parse_limits(text)
+        except RegistryError:       # the other branch has no usable registry, so no limit came from there
+            continue
+        same |= {path for path in staged.sources if limit_for(path, *theirs) == limit_for(path, default, files)}
+    return same
 
 
 # ---------------------------------------------------------------- report
@@ -385,13 +493,13 @@ def run(args: argparse.Namespace) -> int:
 
     answerable = set(sources)       # the files this run fails on; a commit answers for what it changes
     if staged is not None:
-        answerable = set(staged.changed)
+        answerable = staged.changed - staged.taken_over
         if staged.limits_before != staged.limits:
             try:
                 differs, went_up = raised(sources, parse_limits(staged.limits_before), (default, files))
             except RegistryError:   # no usable registry before this commit: every file answers to the new one
                 differs, went_up = set(sources), []
-            answerable |= differs
+            answerable |= differs - (staged.taken_over & limits_taken_over(staged, default, files))
             if went_up:
                 print("check-doc-size: 这次提交调高了下面的上限。调高不是用来放变更说明的，请在 PR 说明里写理由：\n"
                       + "\n".join(went_up), file=sys.stderr)

@@ -71,10 +71,32 @@ class HeadTests(unittest.TestCase):
             self.assertEqual(lines[mod.head_end(lines)], "## 1. 一")
 
     def test_which_paragraphs_open_with_a_date(self):
-        opens = ["2026-01-01 甲", "2026-01-01（晚）· 乙", "- 2026-01-01 丙", "> 2026-01-01 丁", "**2026-01-01** 戊", "  2026-01-01 己"]
-        plain = ["见 2026-01-01 的记录", "| 2026-01-01 | 表格 |", "状态：2026-01-01 生效", "`2026-01-01`", "2026 年 1 月"]
+        opens = ["2026-01-01 甲", "2026-01-01（晚）· 乙", "- 2026-01-01 丙", "> 2026-01-01 丁", "**2026-01-01** 戊", "  2026-01-01 己",
+                 "1. 2026-01-01 庚", "2026年1月1日 辛", "2026 年 1 月 1 日 壬", "2026/1/1 癸", "2026.01.01 子", "2026-1-1 丑",
+                 "| 2026-01-01 | 表格 |", "- **2026-01-01**：寅", "（2026-01-01）卯", "【2026-01-01】辰", "1、2026-01-01 巳", ">2026-01-01 午", "2）2026-01-01 未"]
+        plain = ["见 2026-01-01 的记录", "状态：2026-01-01 生效", "`2026-01-01`", "2026 年 1 月", "2026 年目标", "2026-01-015", "2026-01/02",
+                 "| 编号 | 2026-01-01 |", "20260101 批次"]
         text = "# 标题\n\n" + "\n\n".join(opens + plain) + "\n\n## 1. 一\n\n2026-01-01 正文里的不算。\n"
-        self.assertEqual(mod.head_of(text).dated, [3, 5, 7, 9, 11, 13])
+        self.assertEqual(mod.head_of(text).dated, [3 + 2 * number for number in range(len(opens))])
+
+    def test_a_heading_for_change_notes_opens_no_section(self):
+        for heading in ("## 修订记录", "## 0. 更新日志", "### 变更说明", "# 版本历史", "## **修改记录**", "## 最近更新记录（2026 年）",
+                        "## Changelog", "## 2026-12-24 修订", "## 2026年12月24日", "## 修订记录：", "## 最近更新", "## 0）修订记录", "## （1）本次变更",
+                        "## 更新", "## 0. 2026-12-24 说明", "## 一、变更内容（负责人确认）："):
+            text = DOC.replace("## 1. 一", f"{heading}\n\n{NOTE}\n\n## 1. 一")
+            lines = text.split("\n")
+            self.assertEqual(lines[mod.head_end(lines)], "## 1. 一", heading)
+            self.assertIn(11, mod.head_of(text).dated, heading)
+        nested = DOC.replace("## 1. 一", f"## 修订记录\n\n### 十二月\n\n{NOTE}\n\n## 1. 一")
+        self.assertEqual(mod.head_of(nested).dated, [3, 13])
+        in_rules = RULES.replace("### 7.1 规则一览", f"### 修订记录\n\n{NOTE}\n\n### 7.1 规则一览").split("\n")
+        self.assertEqual(in_rules[mod.head_end(in_rules)], "### 7.1 规则一览")
+
+    def test_headings_that_only_sound_like_change_notes_open_a_section(self):
+        for heading in ("## 8. 变更流程", "## 20. 变更管理", "## 3. 决策记录", "## 9. 本轮规划更新记录", "## 版本与强更", "## 5.2 验收记录表模板",
+                        "## BR-WDR-02 细则 · 收款账号绑定与变更", "## 2. 历史价格", "## 2026 年计划", "## 更新说明的字数上限", "## 附加说明", "## 版本", "## 10. 迭代日志增量"):
+            lines = DOC.replace("## 1. 一", f"{heading}\n\n正文\n\n## 1. 一").split("\n")
+            self.assertEqual(lines[mod.head_end(lines)], heading)
 
 
 class NotesTests(unittest.TestCase):
@@ -91,9 +113,25 @@ class NotesTests(unittest.TestCase):
         self.assertEqual(mod.notes_of(DOC + "\n## 1.1 其他\n\n### 附：历次变更说明\n\n2026-04-01 丙。\n\n### 1.2 之后\n\n2026-05-01 丁。\n"),
                          mod.Notes(13, 1))
 
-    def test_other_headings_and_examples_are_not_the_appendix(self):
-        for heading in ("## 附录：历次变更说明", "## 历次变更说明", "## 附录 A. 附：历次变更说明"):
-            self.assertEqual(mod.notes_of(DOC + "\n" + heading + "\n\n2026-02-01 甲。\n"), mod.Notes(0, 0), heading)
+    def test_dated_paragraphs_under_other_change_note_headings_count_too(self):
+        for heading in ("## 附录：历次变更说明", "## 历次变更说明", "## 附录 A. 附：历次变更说明", "### 修订记录", "## 9. 更新日志", "## 修订记录："):
+            for text in (DOC + "\n" + heading + "\n\n2026-02-01 甲。\n",
+                         DOC + "\n" + heading + "\n\n#### 一月\n\n2026-02-01 甲。\n\n## 2. 二\n\n2026-05-01 不算在内。\n"):
+                self.assertEqual(mod.notes_of(text), mod.Notes(0, 1, (f"第 13 行「{heading.lstrip('# ')}」",)), heading)
+            self.assertEqual(mod.notes_of(DOC + APPENDIX + "\n" + heading.replace("###", "##") + "\n\n2026-04-01 丙。\n")[:2], (39, 3))
+            self.assertEqual(mod.notes_of(DOC + "\n" + heading + "\n\n2026-04-01 丙。\n" + APPENDIX)[:2], (39, 3))
+        self.assertEqual(mod.notes_of(DOC + "\n## 2. 更新说明\n\n弹窗里的更新说明最多 200 字。\n"), mod.Notes(0, 0))
+        self.assertEqual(mod.notes_of(DOC + APPENDIX + "\n### 2026-04-01 丙\n\n说明。\n"), mod.Notes(39 + 16 + 3, 3))
+
+    def test_a_dated_heading_in_the_body_counts_when_it_is_about_a_change(self):
+        for heading in ("## 2026-12-24 更新", "## 9. 2026-12-24 修订：", "### 2026年12月24日（晚）· 变更说明"):
+            self.assertEqual(mod.notes_of(DOC + f"\n{heading}\n\n改了第 1 节。\n\n2026-12-24 又改。\n")[:2], (0, 2), heading)
+        in_a_row = DOC + "\n## 修订记录\n\n2026-12-23 甲。\n\n## 2026-12-24 更新\n\n乙。\n\n## 2. 二\n\n2026-12-25 不算。\n"
+        self.assertEqual(mod.notes_of(in_a_row), mod.Notes(0, 2, ("第 13 行「修订记录」", "第 17 行「2026-12-24 更新」")))
+        for heading in ("## 2026-10-05 新增资料", "### 2.7 2026-10-04 接口实测（测试用）", "## 6. 2026-10-04 迭代日志增量"):
+            self.assertEqual(mod.notes_of(DOC + f"\n{heading}\n\n2026-10-04 实测结果。\n"), mod.Notes(0, 0), heading)
+
+    def test_examples_are_not_the_appendix(self):
         self.assertEqual(mod.notes_of(DOC + "\n```text\n" + mod.NOTES_HEADING + "\n\n2026-02-01 甲。\n```\n"), mod.Notes(0, 0))
         self.assertEqual(mod.notes_of(DOC + APPENDIX + "\n```text\n2026-04-01 示例。\n```\n"), mod.Notes(39 + 7 + 14 + 3, 2))
 
@@ -128,6 +166,32 @@ class LimitTests(unittest.TestCase):
         appended = mod.check({**self.sources, "规划/a.md": DOC + APPENDIX + "\n2026-12-24 短。\n"}, mod.DEFAULT_LIMIT, registered)
         self.assertEqual(len(appended), 1)                  # a short note fits the slack in characters, not in count
         self.assertIn("有 3 段以日期开头的说明，登记的上限是 2 段：附录不再追加", appended[0].message)
+
+    def test_a_note_under_a_heading_of_its_own_is_found_and_explained(self):
+        on_top = {**self.sources, "规划/b.md": DOC.replace("## 1. 一", f"## 修订记录\n\n{NOTE}\n\n## 1. 一")}
+        found = mod.check(on_top, mod.DEFAULT_LIMIT, mod.tightened(self.sources, BIG, {}))
+        self.assertEqual([finding.path for finding in found], ["规划/b.md"])
+        self.assertIn("第 3、11 行", found[0].message)
+        self.assertIn("「修订记录」这类标题不算正文小节", found[0].message)
+        further_down = {**self.sources, "规划/b.md": DOC + f"\n## 修订记录\n\n{NOTE}\n"}
+        found = mod.check(further_down, mod.DEFAULT_LIMIT, mod.tightened(self.sources, BIG, {}))
+        self.assertEqual(len(found), 1)
+        self.assertEqual("第 13 行「修订记录」有 1 段以日期开头的说明，登记的上限是 0 段：附录不再追加；正文里这一节如果不是变更说明，换个标题",
+                         found[0].message)
+        both = mod.check({**self.sources, "规划/a.md": DOC + f"\n## 修订记录\n\n{NOTE}\n" + APPENDIX}, mod.DEFAULT_LIMIT,
+                         mod.tightened(self.sources, BIG, {}))
+        self.assertIn("末尾的「附：历次变更说明」、第 13 行「修订记录」有 3 段", both[0].message)
+
+    def test_a_registered_appendix_cannot_drop_out_of_sight(self):
+        registered = mod.tightened(self.sources, BIG, {})
+        for heading in ("## 附录：历次变更说明", "## 旧说明"):
+            renamed = {**self.sources, "规划/a.md": (DOC + APPENDIX).replace(mod.NOTES_HEADING, heading)}
+            found = mod.check(renamed, mod.DEFAULT_LIMIT, registered)
+            self.assertEqual([finding.path for finding in found], ["规划/a.md"], heading)
+            self.assertIn("现在找不到这个标题", found[0].message)
+        archived = {**self.sources, "规划/a.md": DOC}
+        self.assertEqual(len(mod.check(archived, mod.DEFAULT_LIMIT, registered)), 1)
+        self.assertEqual(mod.check(archived, mod.DEFAULT_LIMIT, mod.tightened(archived, mod.DEFAULT_LIMIT, registered)), [])
 
     def test_a_typo_fixed_in_the_appendix_still_fits(self):
         registered = mod.tightened(self.sources, BIG, {})
@@ -205,7 +269,8 @@ class Fixture(unittest.TestCase):
         self.rules.write_text(RULES, encoding="utf-8")
         (self.root / "README.md").write_text("说明\n", encoding="utf-8")
         shutil.copy(SCRIPTS / "check-doc-size.py", self.root / "scripts")
-        shutil.copy(REPO_ROOT / ".githooks" / "pre-commit", self.root / ".githooks")
+        for hook in ("pre-commit", "pre-merge-commit"):
+            shutil.copy(REPO_ROOT / ".githooks" / hook, self.root / ".githooks")
         self.registry.write_text(mod.limits_text(dict(mod.DEFAULT_LIMIT), mod.tightened(mod.worktree_sources(self.root), BIG, {})),
                                  encoding="utf-8")
         git(self.root.parent, "init", "-q", "-b", "main", str(self.root))
@@ -400,11 +465,24 @@ class HookTests(Fixture):
         path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         path.chmod(0o755)
 
-    def commit(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+    def hooked(self, *args: str, **env: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             [str(self.bin / "git"), "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-             "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + str(self.root / ".githooks"), "commit", "-q", "-m", "change", *args],
+             "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + str(self.root / ".githooks"), *args],
             env={**fixture_env(), "PATH": str(self.bin), **env}, capture_output=True, text=True, encoding="utf-8")
+
+    def commit(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        return self.hooked("commit", "-q", "-m", "change", *args, **env)
+
+    def merge(self, branch: str) -> subprocess.CompletedProcess:
+        return self.hooked("merge", "-q", "--no-edit", "--no-ff", branch)
+
+    def on_branch(self, name: str, path: Path, text: str) -> None:
+        """Commit one file on a new branch, without the hook, and go back to main."""
+        git(self.root, "checkout", "-q", "-b", name)
+        path.write_text(text, encoding="utf-8")
+        self.commit_all(name)
+        git(self.root, "checkout", "-q", "main")
 
     def gitleaks_calls(self):
         return self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
@@ -468,6 +546,106 @@ class HookTests(Fixture):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("没有 python3，规划文件的字数检查没有运行，本次不拦", result.stderr)
         self.assertEqual((len(self.gitleaks_calls()), self.commits()), (1, 2))
+
+    def test_a_note_under_its_own_heading_blocks_the_commit(self):
+        for text in (DOC.replace("## 1. 一", f"## 修订记录\n\n{NOTE}\n\n## 1. 一") + APPENDIX,
+                     DOC + f"\n## 修订记录\n\n{NOTE}\n" + APPENDIX,
+                     DOC + "\n## 2026-12-24 更新\n\n改了第 1 节。\n" + APPENDIX,
+                     (DOC + APPENDIX).replace(mod.NOTES_HEADING, "## 附录：历次变更说明") + f"\n{NOTE}\n"):
+            self.doc.write_text(text, encoding="utf-8")
+            self.assertEqual(self.commit("-a").returncode, 1)
+        self.assertEqual((self.gitleaks_calls(), self.commits()), ([], 1))
+
+    def test_a_check_missing_from_the_working_tree_is_called_out(self):
+        (self.root / "scripts" / "check-doc-size.py").unlink()
+        self.doc.write_text(with_note_on_top(DOC) + APPENDIX, encoding="utf-8")
+        result = self.commit("规划/05_任务.md")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("工作区里缺了 scripts/check-doc-size.py，规划文件的字数检查没有运行，本次不拦。用 git checkout -- scripts/check-doc-size.py 恢复",
+                      result.stderr)
+        result = self.commit("-a")                          # the deletion itself
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("这次提交删掉了 scripts/check-doc-size.py", result.stderr)
+        (self.root / "README.md").write_text("改了说明\n", encoding="utf-8")
+        result = self.commit("-a")                          # a branch that has no such script: nothing to say
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual((len(self.gitleaks_calls()), self.commits()), (3, 4))
+
+    def test_a_merge_that_puts_a_note_back_on_top_is_stopped(self):
+        self.on_branch("legacy", self.doc, with_note_on_top(DOC) + APPENDIX)
+        self.doc.write_text(DOC + APPENDIX.replace("甲。", "甲（改）。"), encoding="utf-8")
+        self.commit_all("main moves on")
+        result = self.merge("legacy")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("规划/05_任务.md：开头有 2 段", result.stderr)
+        self.assertEqual((self.gitleaks_calls(), self.commits()), ([], 2))
+        self.assertEqual(self.commit("-a").returncode, 1)   # the merge is still open; committing it as it is fails too
+        self.doc.write_text(DOC + APPENDIX.replace("甲。", "甲（改）。"), encoding="utf-8")
+        self.assertEqual(self.commit("-a").returncode, 0)
+        self.assertEqual(git(self.root, "rev-list", "--count", "--merges", "HEAD").strip(), "1")
+
+    def test_a_merge_answers_for_the_limits_it_changes_itself(self):
+        self.on_branch("other", self.root / "README.md", "那边\n")
+        (self.root / "别的.md").write_text("这边\n", encoding="utf-8")
+        self.commit_all("main moves on")
+        self.assertEqual(self.hooked("merge", "-q", "--no-commit", "--no-ff", "other").returncode, 0)
+        self.set_limit("规划/05_任务.md", notes_dated=1)         # the file itself is the same on both sides
+        result = self.commit("-a")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("规划/05_任务.md：末尾的「附：历次变更说明」有 2 段", result.stderr)
+
+    def test_an_old_branch_that_merges_the_check_in_answers_for_its_own_notes_only(self):
+        kept = self.root.parent / "scripts"
+        shutil.move(self.root / "scripts", kept)
+        self.commit_all("before the check")
+        self.on_branch("old", self.root / "README.md", "旧分支\n")
+        git(self.root, "checkout", "-q", "-b", "old-with-note", "old")
+        self.rules.write_text(RULES.replace("本节规定：", NOTE + "\n\n本节规定："), encoding="utf-8")
+        self.commit_all("a note, before the check")
+        git(self.root, "checkout", "-q", "main")
+        shutil.move(kept, self.root / "scripts")
+        self.doc.write_text(with_note_on_top(DOC) + APPENDIX, encoding="utf-8")         # main is over: a web merge
+        self.commit_all("the check")
+        git(self.root, "checkout", "-q", "old")
+        result = self.merge("main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("不是这次提交带来的", result.stderr)
+        git(self.root, "checkout", "-q", "old-with-note")
+        result = self.merge("main")
+        self.assertNotEqual(result.returncode, 0)
+        blocked = result.stderr.split("本次不拦", 1)[1]
+        self.assertIn("\n规划/08_业务规则/07_WDR.md：开头有 1 段", blocked)
+        self.assertNotIn("\n规划/05_任务.md", blocked)
+
+    def test_a_merge_within_the_limits_goes_through_without_a_second_secret_scan(self):
+        self.on_branch("other", self.rules, RULES.replace("共 2 条。", "共 3 条。"))
+        self.doc.write_text((DOC + APPENDIX).replace("正文。", "正文改了。"), encoding="utf-8")
+        self.commit_all("main moves on")
+        (self.bin / "gitleaks").unlink()
+        result = self.merge("other")
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(git(self.root, "rev-list", "--count", "--merges", "HEAD").strip(), "1")
+
+    def test_a_merge_does_not_answer_for_a_file_it_takes_over_unchanged(self):
+        for conflict in (False, True):
+            with self.subTest(conflict=conflict):
+                branch = f"other-{conflict}"
+                git(self.root, "checkout", "-q", "-b", branch)
+                self.doc.write_text(with_note_on_top(DOC) + APPENDIX, encoding="utf-8")     # already over the limit there
+                (self.root / "README.md").write_text(f"那边 {branch}\n", encoding="utf-8")
+                self.commit_all(branch)
+                git(self.root, "checkout", "-q", "main")
+                (self.root / ("README.md" if conflict else "别的.md")).write_text("这边\n", encoding="utf-8")
+                self.commit_all("main moves on")
+                result = self.merge(branch)
+                if conflict:
+                    self.assertNotEqual(result.returncode, 0)
+                    (self.root / "README.md").write_text("两边\n", encoding="utf-8")
+                    result = self.commit("-a")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("不是这次提交带来的，本次不拦", result.stderr)
+                self.assertIn("  规划/05_任务.md：开头有 2 段", result.stderr)
+                git(self.root, "reset", "-q", "--hard", "HEAD~1")
 
     def test_the_secret_scan_still_decides(self):
         (self.root / "README.md").write_text("改了说明\n", encoding="utf-8")
