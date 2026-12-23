@@ -1,0 +1,221 @@
+{
+  "说明": "规划/ 各文件的四个上限，由 scripts/check-doc-size.py 检查。head_chars、head_dated：开头（第一个小节之前）最多多少字、最多几段以日期开头的说明；notes_chars、notes_dated：末尾「附：历次变更说明」最多多少字、最多几段（附录不再追加）。python3 scripts/check-doc-size.py --tighten 只会调低。手工调高只用于三种情况，并在 PR 说明里写理由：开头确实要写长、文件改名、修订附录里的错字或链接；不得为了放进变更说明而调高。",
+  "default": {
+    "head_chars": 1500,
+    "head_dated": 1,
+    "notes_chars": 0,
+    "notes_dated": 0
+  },
+  "files": {
+    "规划/00_总览与决策.md": {
+      "head_chars": 250,
+      "head_dated": 1,
+      "notes_chars": 25750,
+      "notes_dated": 78
+    },
+    "规划/01_需求规划.md": {
+      "head_chars": 1450,
+      "head_dated": 1,
+      "notes_chars": 16000,
+      "notes_dated": 50
+    },
+    "规划/02_系统架构.md": {
+      "head_chars": 3300,
+      "head_dated": 1,
+      "notes_chars": 7900,
+      "notes_dated": 31
+    },
+    "规划/03_前端架构.md": {
+      "head_chars": 2050,
+      "head_dated": 1,
+      "notes_chars": 17150,
+      "notes_dated": 61
+    },
+    "规划/04_数据模型与契约.md": {
+      "head_chars": 4800,
+      "head_dated": 1,
+      "notes_chars": 42700,
+      "notes_dated": 90
+    },
+    "规划/05_里程碑与任务拆分.md": {
+      "head_chars": 1150,
+      "head_dated": 1,
+      "notes_chars": 8500,
+      "notes_dated": 31
+    },
+    "规划/06_待补信息清单.md": {
+      "head_chars": 650,
+      "head_dated": 1,
+      "notes_chars": 9150,
+      "notes_dated": 46
+    },
+    "规划/07_功能对照清单.md": {
+      "head_chars": 1050,
+      "head_dated": 1,
+      "notes_chars": 2750,
+      "notes_dated": 12
+    },
+    "规划/08_业务规则/02_PROD_商品身份与标识.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 3550,
+      "notes_dated": 10
+    },
+    "规划/08_业务规则/03_PRICE_价格口径与展示.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 10800,
+      "notes_dated": 21
+    },
+    "规划/08_业务规则/04_ATTR_订单归属与归因.md": {
+      "head_chars": 700,
+      "head_dated": 0,
+      "notes_chars": 12500,
+      "notes_dated": 42
+    },
+    "规划/08_业务规则/05_CALC_返利计算与分账.md": {
+      "head_chars": 900,
+      "head_dated": 0,
+      "notes_chars": 5900,
+      "notes_dated": 19
+    },
+    "规划/08_业务规则/06_FUND_资金状态与账务.md": {
+      "head_chars": 450,
+      "head_dated": 0,
+      "notes_chars": 19400,
+      "notes_dated": 60
+    },
+    "规划/08_业务规则/07_WDR_提现与打款.md": {
+      "head_chars": 400,
+      "head_dated": 0,
+      "notes_chars": 14400,
+      "notes_dated": 53
+    },
+    "规划/08_业务规则/08_AI_权限与数据来源.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 10650,
+      "notes_dated": 31
+    },
+    "规划/08_业务规则/09_WATCH_订阅提醒.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 950,
+      "notes_dated": 4
+    },
+    "规划/08_业务规则/10_ID_身份授权与合规.md": {
+      "head_chars": 700,
+      "head_dated": 0,
+      "notes_chars": 31500,
+      "notes_dated": 86
+    },
+    "规划/08_业务规则/11_INV_邀请与分销.md": {
+      "head_chars": 650,
+      "head_dated": 0,
+      "notes_chars": 5250,
+      "notes_dated": 19
+    },
+    "规划/08_业务规则/12_TEXT_话术与格式.md": {
+      "head_chars": 1300,
+      "head_dated": 0,
+      "notes_chars": 42450,
+      "notes_dated": 97
+    },
+    "规划/08_业务规则/13_命名与编码对照.md": {
+      "head_chars": 9250,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/08_业务规则/14_待决策汇总.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/08_业务规则/15_待验证汇总.md": {
+      "head_chars": 650,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/08_业务规则/16_PAY_收款与支付.md": {
+      "head_chars": 350,
+      "head_dated": 0,
+      "notes_chars": 1900,
+      "notes_dated": 7
+    },
+    "规划/08_业务规则/README.md": {
+      "head_chars": 2150,
+      "head_dated": 1,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/09_平台能力验证/2_TB_淘宝.md": {
+      "head_chars": 400,
+      "head_dated": 0,
+      "notes_chars": 1950,
+      "notes_dated": 3
+    },
+    "规划/09_平台能力验证/3_JD_京东.md": {
+      "head_chars": 150,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/09_平台能力验证/4A_MT_美团.md": {
+      "head_chars": 650,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/09_平台能力验证/4_PDD_拼多多.md": {
+      "head_chars": 150,
+      "head_dated": 0,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/09_平台能力验证/4_PDD_附_开放平台接入.md": {
+      "head_chars": 350,
+      "head_dated": 1,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/09_平台能力验证/5_X_跨平台与系统.md": {
+      "head_chars": 250,
+      "head_dated": 0,
+      "notes_chars": 1000,
+      "notes_dated": 3
+    },
+    "规划/09_平台能力验证/README.md": {
+      "head_chars": 1700,
+      "head_dated": 1,
+      "notes_chars": 7550,
+      "notes_dated": 23
+    },
+    "规划/09_平台能力验证/开发资料准备.md": {
+      "head_chars": 250,
+      "head_dated": 1,
+      "notes_chars": 0,
+      "notes_dated": 0
+    },
+    "规划/10_首个完整流程验收用例.md": {
+      "head_chars": 2950,
+      "head_dated": 1,
+      "notes_chars": 16400,
+      "notes_dated": 47
+    },
+    "规划/11_开发协作与自主推进.md": {
+      "head_chars": 1350,
+      "head_dated": 1,
+      "notes_chars": 3700,
+      "notes_dated": 14
+    },
+    "规划/12_关键流程与状态图.md": {
+      "head_chars": 2050,
+      "head_dated": 1,
+      "notes_chars": 9350,
+      "notes_dated": 29
+    }
+  }
+}
