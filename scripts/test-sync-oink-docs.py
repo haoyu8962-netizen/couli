@@ -139,6 +139,54 @@ class SyncOinkDocsTests(unittest.TestCase):
         indented = "    2026-01-01 一\n    2026-01-02 二\n"
         self.assertEqual(mod.improve_readability(indented, mod.SyncOptions()), indented)
 
+    def test_notes_at_the_end_of_a_planning_file_fold_like_notes_at_its_top(self):
+        notes = [f"2026-0{month}-01 第 {month} 次修订（记录 {month}）：改了第 {month} 节。" for month in range(1, 6)]
+        pointer = "原先写在这里的 5 段历次变更说明，已原样移到本文件末尾的「附：历次变更说明」：文字和先后顺序没有改。"
+        intro = "以下 5 段原先写在本文件开头，2026-12-23 原样移到这里。"
+        body = "## 1. 正文\n\n正文一句。\n\n```text\n2026-01-01 示例里的日期\n```\n"
+        at_top = "# 标题\n\n" + "\n\n".join(notes) + "\n\n" + body
+        at_end = "# 标题\n\n" + pointer + "\n\n" + body + "\n" + mod.NOTES_APPENDIX + "\n\n" + intro + "\n\n" + "\n\n".join(notes) + "\n"
+        for opts in (mod.SyncOptions(max_revisions=0), mod.SyncOptions(max_revisions=3),
+                     mod.SyncOptions(max_revisions=3, include_archive=True)):
+            with self.subTest(opts=opts):
+                top, end = mod.improve_readability(at_top, opts), mod.improve_readability(at_end, opts)
+                folded = [line for line in top.splitlines() if line.startswith(">")]
+                self.assertEqual([line for line in end.splitlines() if line.startswith(">")], folded)
+                self.assertEqual(bool(folded), opts.max_revisions > 0)
+                tail = end[end.index(mod.NOTES_APPENDIX):]
+                self.assertIn(intro, tail)
+                self.assertEqual(sum(note in tail for note in notes), 0)        # shown through the folded list only
+                self.assertIn(body, end)
+                self.assertIn(pointer, end[:end.index("## 1. 正文")])
+        latest = mod.improve_readability(at_end, mod.SyncOptions(max_revisions=3))
+        self.assertIn("仅留最近 3 条，最新 2026-05-01；共 5 条", latest)
+        self.assertNotIn("第 1 次修订", latest)
+        self.assertIn("第 1 次修订", mod.improve_readability(at_end, mod.SyncOptions(include_archive=True)))
+
+    def test_notes_heading_is_folded_only_as_a_closing_section_of_paragraphs(self):
+        notes = "2026-01-01 甲。\n\n2026-02-01 乙。\n\n2026-03-01 丙。\n"
+        opts = mod.SyncOptions(max_revisions=1)
+        for source in (
+            "# 标题\n\n## 1. 正文\n\n```text\n" + mod.NOTES_APPENDIX + "\n\n" + notes + "```\n",     # inside an example
+            "# 标题\n\n## 1. 正文\n\n" + mod.NOTES_APPENDIX + "\n\n" + notes + "\n### 后面还有小节\n\n丁。\n",
+            "# 标题\n\n## 1. 正文\n\n" + mod.NOTES_APPENDIX + "\n\n" + notes + "\n```text\n示例\n```\n",
+            "# 标题\n\n## 1. 正文\n\n" + mod.NOTES_APPENDIX + "（旧）\n\n" + notes,                     # another heading
+        ):
+            with self.subTest(source=source):
+                text = mod.improve_readability(source, opts)
+                self.assertNotIn("[!DETAILS]", text)
+                for note in ("2026-01-01 甲。", "2026-02-01 乙。", "2026-03-01 丙。"):
+                    self.assertIn(note, text)
+        single = "# 标题\n\n## 1. 正文\n\n" + mod.NOTES_APPENDIX + "\n\n2026-01-01 只有一段。\n"
+        self.assertEqual(mod.improve_readability(single, opts), single)
+
+    def test_pointer_to_the_moved_notes_is_no_page_description(self):
+        pointer = "原先写在这里的 3 段历次变更说明，已原样移到本文件末尾的「附：历次变更说明」：文字和先后顺序没有改。"
+        body = pointer + "\n\n返回 [README](README.md)\n\n## 5. 跨平台\n\n这一页讲系统分享。\n"
+        self.assertEqual(mod.extract_description(body, "兜底"), "这一页讲系统分享。")
+        self.assertEqual(mod.extract_description(pointer + "\n", "兜底"), "兜底")
+        self.assertEqual(mod.extract_description("原先写在这里的说明另有用处。\n", "兜底"), "原先写在这里的说明另有用处。")
+
     def test_future_dated_sources_do_not_move_the_window(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "REPO_ROOT", Path(tmp)):
             for rel in ("docs/changes/20261001-ready.md", "docs/changes/20990101-future.md", "docs/20990102-guide.md"):

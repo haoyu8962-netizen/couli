@@ -1,8 +1,40 @@
 #!/bin/sh
-# 提交前用 gitleaks 扫描暂存区，发现疑似密钥就拦下提交。
+# 提交前做两件事：
+#   1. 规划文件的开头和末尾的「附：历次变更说明」不得再加长（scripts/check-doc-size.py，规划/00 §8）。
+#      检查脚本返回 10（这次提交改到的文件超限，或上限登记文件 scripts/doc-limits.json 缺失、写坏）才拦；
+#      检查没跑起来（没有 python3、脚本自己出错、工作区里缺了这个脚本）不拦，只提示一句。
+#   2. 用 gitleaks 扫描暂存区，发现疑似密钥就拦下提交。
+# git merge 自动生成合并提交时不经过这个钩子，由同目录的 pre-merge-commit 带 --doc-size-only 调用，只做第 1 件。
+# 快进合并、没有冲突的变基和摘取，这两个钩子都不经过，做完要手工运行 python3 scripts/check-doc-size.py。
 # 启用：git config core.hooksPath .githooks
-if ! command -v gitleaks >/dev/null 2>&1; then
+if [ "${1:-}" != "--doc-size-only" ] && ! command -v gitleaks >/dev/null 2>&1; then
   echo "pre-commit: 未安装 gitleaks，无法检查密钥。请先运行 brew install gitleaks" >&2
   exit 1
+fi
+
+root=$(git rev-parse --show-toplevel 2>/dev/null)
+check=scripts/check-doc-size.py
+if [ -n "$root" ] && [ -f "$root/$check" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$root/$check" --staged
+    status=$?
+    if [ "$status" -eq 10 ]; then
+      exit 1
+    elif [ "$status" -ne 0 ]; then
+      # ${status} 要带花括号：/bin/sh 在非 UTF-8 环境下会把后面全角括号的第一个字节并进变量名。
+      echo "pre-commit: 规划文件的字数检查没能运行（退出码 ${status}），本次不拦，请看上面的报错。" >&2
+    fi
+  else
+    echo "pre-commit: 没有 python3，规划文件的字数检查没有运行，本次不拦。" >&2
+  fi
+elif git cat-file -e ":$check" 2>/dev/null; then
+  # 恢复命令取暂存区的那一份，不会冲掉已经暂存的修改。
+  echo "pre-commit: 工作区里缺了 ${check}，规划文件的字数检查没有运行，本次不拦。用 git checkout -- $check 恢复。" >&2
+elif git cat-file -e "HEAD:$check" 2>/dev/null; then
+  echo "pre-commit: 这次提交删掉了 ${check}，规划文件的字数检查没有运行，本次不拦。不是有意删的，请从上一个提交取回。" >&2
+fi   # 两处都没有：从旧主干切出的分支本来就没有这个脚本，不提示。
+
+if [ "${1:-}" = "--doc-size-only" ]; then
+  exit 0
 fi
 exec gitleaks git --pre-commit --staged --redact --no-banner
