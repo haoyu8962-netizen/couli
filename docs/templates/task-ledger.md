@@ -1,6 +1,6 @@
 # 任务台账格式
 
-用途：`rebate-platform/ops/tasks/<编号>.yaml`，一任务一文件（格式支持四个代码仓库，目前只登 `rebate-platform` 的任务）；每个文件不超过 40 行。规则见 `规划/11` §2.1。
+用途：`rebate-platform/ops/tasks/<编号>.yaml`，一任务一文件（格式支持四个代码仓库，目前只登 `rebate-platform` 的任务）；每个文件建议不超过 40 行（规划/11 §5.1；代码仓库的台账校验改掉之前仍会拦）。规则见 `规划/11` §2.1。
 
 - 编号沿用 `规划/05` §3 的原编号和原含义；拆分加小写字母后缀。入账脚本校验编号前缀在 `SPEC_REF` 版本的 05 里存在。
 - 入库的 `status` 只有 `todo`、`done` 和 `void`（作废，首行注释写原因）；`done` 在本任务自己的 PR 里改，或由紧接着的台账 PR 改。
@@ -24,7 +24,7 @@
 | `mechanical_paths` | 否（只有 `impl: codex` 的任务能写） | glob 列表，取值只限代码仓库 `tools/guard/codex-impl-tasks.json` 列出的契约与生成物（`contracts/openapi.yaml`、`packages/contracts-ts/src/openapi.gen.ts`、`route-schemas.gen.ts`） | Codex 实现的接口任务里，由 Claude 另一提交做的机械改动（只删该接口的 `x-implementation: planned` 行并重生成生成物；提交信息带 `Couli-Mechanical: contract-codegen`）允许改的文件；`paths` 里仍不得写契约（2026-10-16，rebate-platform approvals 第 31 条） |
 | `reuse` | `impl` / `contract` / `migration` 必填 | 字符串列表；没有可复用项写 `[none]` 并在注释说明 | 本任务必须用的现成库、组件、仓库里已有的端口或原语（来源：05 任务行「开源接入要点」、03 技术栈表与 §9.1、ADR-0001 §2、各模块 `index.ts` 导出）；任务书渲染成「必须复用」小节，自写等价物按 规划/11 §3.1 记 S1（2026-10-09）。**CT-06 复用门禁任务合并前不写本字段**（现有解析器判未知字段），由编排者在任务书里手工补；合并后才必填（规划/11 §2.1「切换步骤」） |
 | `impl` | 是 | `claude` / `codex` | 三端原生和 App 内自有 H5 的 UI 子任务写 `codex`，配 `tester: claude`。按规划/11 §7.3 第 17 项同步工程批准及名单校验，任务放行另核。其他任务默认 `claude`（Claude Opus 5.5 子代理，规划/11 §1.1；困难任务由编排指定 Opus 高推理或 Fable 5.1 时仍写 `claude`，模型写注释，2026-10-17）；`codex` 用于 RV0 / RV1 超限换家（规划/11 §2.5），以及 规划/11 §1.1「例外：改由 Codex 实现的任务」所列子任务与 2026-10-16 至 10-17 间已开工的 Codex 任务（此时 `tester: claude`；第 16 项的冻结对非 App UI 任务仍有效） |
-| `tester` | 是 | `codex` / `claude` / `claude-independent` / `none` | 规则 / 验收测试作者。App UI 写 `claude`，实现交 GPT / Codex，新 Claude 会话评审。其余有测试作者的默认 `codex`（实现前先写、先红）；Codex 不可用或额度不足、改由不带实现上下文的独立 Claude 子代理写规则测试时，写 `claude-independent`（规划/11 §0 硬规则 3 的例外）；不需要规则测试的任务（文档、台账等）保持 `none`；三端的快照与模拟器冒烟随同线写；资金与归属必须与 `impl` 不同。2026-10-05 前入账的任务按真实作者记（规划/11 §1.1 过渡规则） |
+| `tester` | 是 | `codex` / `claude` / `claude-independent` / `none` | 规则 / 验收测试作者。App UI 写 `claude`，实现交 GPT / Codex，新 Claude 会话评审。其余有测试作者的默认 `codex`（实现前先写、先红）；改由不带实现上下文的独立 Claude 子代理写规则测试时，写 `claude-independent`（规划/11 §0 硬规则 3）；不需要规则测试的任务（文档、台账等）保持 `none`；三端的快照与模拟器冒烟随同线写；资金与归属不得是写实现的那个会话（`impl: claude` 配 `claude-independent` 可以，配 `claude` 不行）。2026-10-05 前入账的任务按真实作者记 |
 | `accept` | 是 | 命令或测试 ID 列表 | 完成判定 |
 | `status` | 是 | `todo` / `done` / `void` | `void` = 作废，不派工、不算完成 |
 | `red_exempt` | 否（只在先红整份入列时用） | 条目列表，每条 `file`（测试文件路径）、`test`（用例全名）、`reason`（≥ 10 字）；不支持按文件或通配放行 | 先红检查（代码仓库 `tools/guard/red-check`）把「测试体未变、只因读到 `test_paths` 内改动的夹具 / 数据文件」的用例整份入列时，在此逐条声明可以不红；声明的用例测试体必须与主干一致，新增 / 改动 / 其他原因入列的用例照旧必须先红，全部声明视为失败。证据文件须带 `spec_test_review.red_exempt_confirmed: true`（规则测试评审逐条确认）。该段不计入任务文件行数上限，另限 ≤ 300 条、与 `modify_existing` 合计（CT-06r / CT-06t，2026-10-19；编排裁定 D10-344 由 20 提到 50，D10-624 提到 300；豁免仍须规则测试评审方在证据里确认） |

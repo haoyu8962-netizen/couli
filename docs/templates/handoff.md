@@ -1,6 +1,6 @@
 # 会话交接模板
 
-用途：编排会话结束、上下文快满、或把工作移交给另一个会话时写。存 `rebate-private/ops-state/handoff/<YYYYMMDD-HHMM>.md`（私有库，不进公开仓库；目录还没建，`pnpm ops:handoff` 现写 `couli-runs/handoff/`，总入口是 `couli-runs/HANDOFF.md`），每份不超过 40 行。规则见 `规划/11` §5.1、§5.2。
+用途：编排会话结束、上下文快满、或把工作移交给另一个会话时写。存 `rebate-private/ops-state/handoff/<YYYYMMDD-HHMM>.md`（私有库，不进公开仓库；目录还没建，`pnpm ops:handoff` 现写 `couli-runs/handoff/`，总入口是 `couli-runs/HANDOFF.md`），每份建议不超过 40 行。规则见 `规划/11` §5.1、§5.2。
 
 写之前先做三件事：
 
