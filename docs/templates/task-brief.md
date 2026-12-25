@@ -7,7 +7,7 @@
 | App UI 验收测试 | 独立 Claude 子代理 | 仅限任务书的 `test_paths` 与所需空骨架 | 只对改动文件跑 prettier 与 eslint（原生端按各端入口），编排验证先红 | 测试阶段尾句 |
 | App UI 实现 | GPT / Codex，经受控实现入口 | 任务书的 UI 文件及允许的单测，验收测试冻结 | 只对改动文件跑 prettier 与 eslint（原生端按各端入口），编排安排实测 | Codex 实现尾句 |
 | 其余任务默认测试 | Codex，经 `tools/agent/codex-run.sh impl` | 台账 `test_paths` + 任务 `paths` 内只抛 `NotImplemented` 的骨架 | 只对改动文件跑 prettier 与 eslint；不执行测试 | 测试阶段尾句 |
-| 其余任务默认实现 | Claude Opus 5.5 子代理 | 任务 `paths`；规则测试冻结 | 只对改动文件跑 prettier 与 eslint；`verify:fast` 由编排者在测试机跑 | Opus 实现尾句 |
+| 其余任务默认实现 | Claude Opus 子代理（型号派工时定） | 任务 `paths`；规则测试冻结 | 只对改动文件跑 prettier 与 eslint；`verify:fast` 由编排者在测试机跑 | Opus 实现尾句 |
 | 换家实现 | Codex，经 `tools/agent/codex-run.sh impl`（只限 RV0 / RV1，规划/11 §2.5） | 任务 `paths`；规则测试冻结 | 只对改动文件跑 prettier 与 eslint；不执行测试、不调用 Docker | Codex 实现尾句 |
 | 评审 | 评审方（规划/11 §1.1），只读 | 无 | 不执行 | 按评审 schema 输出 |
 
@@ -18,7 +18,7 @@ App UI 按规划/11 §1.1、§7.3 第 17 项登记。任务书写明设计版本
 生成约束：
 
 - 只用 `git show $SPEC_REF:<路径>` 读规划仓库，不读工作区。
-- 上限 24KB；超限说明任务该拆。
+- 建议不超过 24KB，超了只提示。
 - 「规则原文」一节原样摘录，不改写、不概括；表格行去掉「受影响的表 / 接口」一列。
 - 规则原文命中禁用词（`tools/guard/banned-terms.txt`）即生成失败，先开同步任务。
 
