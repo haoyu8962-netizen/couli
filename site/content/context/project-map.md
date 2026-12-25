@@ -4,7 +4,7 @@ linkTitle: 项目权威地图
 description: 说明 couli 规划仓库、rebate-platform 代码仓库与 couli-runs 运行目录的职责分工，以及各类问题的唯一权威出处。
 weight: 10
 search_keywords: [claude, agents, authority, rebate-platform, couli-runs, 权威源]
-lastmod: 2026-12-22
+lastmod: 2026-12-25
 ---
 
 ## 多仓库与目录边界 {#repo-boundaries}
@@ -36,7 +36,7 @@ lastmod: 2026-12-22
 | 首个完整流程验收用例、出门标准与验收模板 | [10 首个完整流程验收](/plan/10-e2e-acceptance/) | `规划/10_首个完整流程验收用例.md` |
 | 协作分工、评审与上下文规则 | [11 开发协作与自主推进](/plan/11-collaboration/) | `规划/11_开发协作与自主推进.md` |
 | 关键链路时序图、状态图与判定路由 | [12 关键流程与状态图](/plan/12-diagrams/) | `规划/12_关键流程与状态图.md` |
-| 已锁定技术栈与架构决策 | [架构决策 ADR](/decisions/adr/) | `docs/adr/` |
+| 已锁定技术栈与重要技术决定的背景、后果与后来的变化（索引可按编号、维度、时间线、状态、标签查） | [架构决策 ADR](/decisions/adr/) | `docs/adr/`（索引 `docs/adr/README.md` 由 `scripts/adr-index.py` 生成） |
 | 历史变更决议与影响评估 | [变更记录](/decisions/changes/) | `docs/changes/` |
 | 品牌令牌、三端 UI 规范与页面规格 | [设计与页面](/design/) | `design/` |
 | 伴生文档（方案 / 评审 / 验收 / 报告 / 笔记） | [目录路由表](/devlog/workflow/#where-to-write) | `site/content/devlog/` |

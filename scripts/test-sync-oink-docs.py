@@ -618,6 +618,26 @@ class SyncOinkDocsTests(unittest.TestCase):
             head = (mod.SITE_DIR / "content" / native).read_text(encoding="utf-8").split("\n---\n")[0]
             self.assertIn("sidebar_root_for: self", head, native)
 
+    def test_the_adr_index_is_the_section_page_and_tags_are_search_keywords(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "0042-甲.md"
+            source.write_text("# ADR-0042 甲\n\n- 状态：已采纳\n- 标签：pg-boss、D17: 契约, [乙]\n\n## 1. 背景\n\n- 标签：不算\n",
+                              encoding="utf-8")
+            self.assertEqual(mod.adr_search_keywords(source), {"search_keywords": ['"pg-boss"', '"D17: 契约"', '"[乙]"']})
+            source.write_text("# ADR-0042 甲\n\n## 1. 背景\n\n- 标签：不算\n", encoding="utf-8")
+            self.assertEqual(mod.adr_search_keywords(source), {})
+        level = mod.MirrorState(remote="abc1234", head="abc1234")
+        with mock.patch.object(mod, "mirror_state", return_value=level):
+            rendered, _, _, _ = mod.build_target_files(mod.SyncOptions())
+        index = rendered["decisions/adr/_index.md"]
+        head = index.split("\n---\n")[0]
+        self.assertIn('source_path: "docs/adr/README.md"', head)
+        self.assertIn('section_index: "list"', head)
+        self.assertIn("## 按时间线", index)
+        self.assertIn("](/decisions/adr/adr-0001/)", index)         # the index links to the mirrored pages
+        self.assertNotIn("decisions/adr/readme.md", rendered)
+        self.assertIn('search_keywords: ["技术栈", ', rendered["decisions/adr/adr-0001.md"].split("\n---\n")[0])
+
     def test_the_preview_does_not_refresh_open_pages_unless_asked(self) -> None:
         # Hugo refreshes every open page on each rebuild, and the dev-lane overview rebuilds about once a minute.
         quiet = mod.hugo_serve_command("hugo", "127.0.0.1", 1313)
