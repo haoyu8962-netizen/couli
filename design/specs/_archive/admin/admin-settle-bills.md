@@ -1,7 +1,9 @@
 # 月结账单 settle-bills（管理后台）
 
+> **已归档（2026-12-25）**：负责人要求移除后台旧设计稿、按标准重新设计。本页的画板、布局、文案排法作废，界面以 [后台界面标准](../../../ui-rules/admin.md) 为准；接口、权限点、状态与返回码的对照仍可查，与 08、04 不一致时以 08、04 为准。
+
 - 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约，其后契约与页面都已合并（正式接口名见 §4）；派发前再核对一次）
-- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
+- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../../../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `settle-bills`（菜单「资金 / 月结账单」）、`settle-bills/{month}`（详情）、批次明细是详情页里的抽屉，没有单独地址；从哪来：侧栏、工作台「待确认月结」卡；去哪：差错单列表（[admin-recon.md](admin-recon.md)）、订单详情、紧急开关页（结算总开关）
 - 需求：01 F-ADM-08（月结部分）；规则只引编号：BR-FUND-04（③–⑫ 流程、月结账单状态、结算批次迁移表 SB1–SB10、补充批次、上传备用）、BR-FUND-05（入账金额）、BR-FUND-09（结算记录版本）、BR-FUND-01 R5a / BR-CALC-13（受益人补记项）、BR-FUND-20（入账开关）；验收：AC-ADM-08（同号规则）、10 AC-S2-01-TB、AC-S2-03、AC-S2-11、AC-S2-51、AC-S2-57、AC-S2-59、AC-S1-157；任务：05 F1-08d
 - 可参考的已合并页面：`apps/admin/src/pages/admins/**`；配置中心页的 Card 写法

@@ -1,7 +1,9 @@
 # 打款队列、打款记录与结果待确认 payout-batches（管理后台）
 
+> **已归档（2026-12-25）**：负责人要求移除后台旧设计稿、按标准重新设计。本页的画板、布局、文案排法作废，界面以 [后台界面标准](../../../ui-rules/admin.md) 为准；接口、权限点、状态与返回码的对照仍可查，与 08、04 不一致时以 08、04 为准。
+
 - 核对版本：规划提交 8c91f67（负责人 2026-10-18 后台第 2 批定稿「全部按推荐」，`docs/changes/20261018-后台第2批定稿.md`）；代码主干 2fdbf110（rebate-platform 远端 main，2026-10-18 核对，当时尚无后台财务契约；其后契约与打款页签已合并（F1-08ba 起，2026-11-16），正式接口名见 §4；派发前再核对一次）
-- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 2 批」
+- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../../../README.md) 第 15 项「管理后台第 2 批」
 - 路由：后台资源 `withdrawals` 的页签「打款队列」「结果待确认」（契约子编号 `payout-batches`、`withdrawals/{id}/attempts`，CT-24）；从哪来：提现审核页签、工作台「打款队列」状态卡、资金看板「待打款」卡；去哪：提现单详情、平台资金台账（[admin-fund-dashboard.md](admin-fund-dashboard.md)）、紧急开关页
 - 需求：01 F-ADM-07、F-ADM-26（状态卡）；规则只引编号：BR-WDR-11（执行权限）、BR-WDR-12（批次执行三步）、BR-WDR-13（先记后发、打款前复核）、BR-WDR-14（只查不重提、查询节奏）、BR-WDR-15（未知结果人工处置 W10）、BR-WDR-17（开关、队列暂停、付款方异常）、BR-WDR-18（水位与限额）、BR-WDR-23（通道对账）、BR-WDR-24（告警）、BR-WDR-28（结果判定清单）、BR-WDR-32 / BR-WDR-33（银行卡、微信通道与按通道暂停）、BR-FUND-20（W 录入入台账）；验收：AC-ADM-07、10 AC-S2-24、AC-S2-25、AC-S2-102、AC-S2-103、AC-S2-109、AC-S2-50、AC-S1-157；任务：05 F1-08b
 - 可参考的已合并页面：`apps/admin/src/pages/admins/**`；配置中心页的 Card 写法

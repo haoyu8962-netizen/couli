@@ -648,16 +648,6 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
             "sidebar_expanded": False,
             "section_index": "list",
         },
-        "design/specs/admin/_index.md": {
-            "title": "管理后台页面规格",
-            "linkTitle": "后台页面规格",
-            "description": "运营看板、订单、财务结算、提现审批、协议版本、对账与风控页面规格。",
-            "weight": 20,
-            "icon": "fa-solid fa-table-columns",
-            "synthetic_section": True,
-            "sidebar_expanded": False,
-            "section_index": "list",
-        },
     }
 
     if opts.include_archive:
@@ -874,7 +864,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                             rel,
                             "design/ui-rules/_index.md",
                             20,
-                            link_title="三端 UI 规范",
+                            link_title="三端与后台界面规范",
                             extra_fm={"icon": "fa-solid fa-mobile-screen", "section_index": "list"},
                         )
                     )
@@ -883,10 +873,7 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                     specs.append(DocSpec(rel, f"design/ui-rules/{slug}.md", 10))
             elif parts[0] == "specs":
                 slug = ascii_slug(path.stem, rel)
-                if path.stem.startswith("admin"):
-                    specs.append(DocSpec(rel, f"design/specs/admin/{slug}.md", 10))
-                else:
-                    specs.append(DocSpec(rel, f"design/specs/app/{slug}.md", 10))
+                specs.append(DocSpec(rel, f"design/specs/app/{slug}.md", 10))
             elif parts[0] == "wireframes":
                 if path.name == "README.md":
                     specs.append(
