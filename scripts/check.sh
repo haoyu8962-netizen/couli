@@ -50,12 +50,15 @@ secrets() {
 
 # 跑得慢的测试只在 CHECK_SLOW=1 时跑，免得 Stop 钩子每次都等上几分钟。
 slow_tests="test-sync-oink-docs.py test-kanban-ledger.py test-publish-state.py"
+# 只能在 macOS 上跑的测试：backup-runs.py 用的是 macOS 的 clonefile，是负责人本机的备份工具。
+mac_only_tests="test-backup-runs.py"
 
 unit_tests() {
   local t name rc=0
   for t in scripts/test-*.py; do
     name=${t##*/}
     case " $slow_tests " in *" $name "*) [ "${CHECK_SLOW:-0}" = 1 ] || continue ;; esac
+    case " $mac_only_tests " in *" $name "*) [ "$(uname -s)" = Darwin ] || { echo "跳过 $name（只在 macOS 上跑）"; continue; } ;; esac
     python3 "$t" >"$log.unit" 2>&1 || { echo "== $t"; tail -n 30 "$log.unit"; rc=1; }
   done
   rm -f "$log.unit"
@@ -80,6 +83,7 @@ step "规划文件开头与附录的字数" python3 scripts/check-doc-size.py
 step "品牌生成物与令牌一致" python3 scripts/sync-brand.py --check
 step "看板能解析规划表格" python3 scripts/kanban.py --check --local --fetch 0
 step "文档站页面的引用与状态" python3 scripts/check-devlog.py
+step "ADR 索引与各篇头部一致" python3 scripts/adr-index.py --check
 step "脚本的单元测试" unit_tests
 step "在办任务的验收测试" acceptance_tests
 
