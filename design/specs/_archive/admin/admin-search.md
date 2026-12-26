@@ -1,7 +1,9 @@
 # 一框搜 search（管理后台，顶栏）
 
+> **已归档（2026-12-25）**：负责人要求移除后台旧设计稿、按标准重新设计。本页的画板、布局、文案排法作废，界面以 [后台界面标准](../../../ui-rules/admin.md) 为准；接口、权限点、状态与返回码的对照仍可查，与 08、04 不一致时以 08、04 为准。
+
 - 核对版本：规划提交 408f6d3（负责人 2026-10-18 后台第 1 批定稿「全部按推荐」，`docs/changes/20261018-后台第1批定稿.md`）；代码主干 16b6f5aa（rebate-platform 远端 main，2026-10-18 核对；派发前再核对一次）
-- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../README.md) 第 15 项「管理后台第 1 批」
+- 画板存放：`couli-runs/design-hifi/project/<文件名>`（PNG 在 `review-admin/png/`），不入公开仓库；完整 sha256 登记在 [design/README.md](../../../README.md) 第 15 项「管理后台第 1 批」
 - 路由：无独立路由，后台外壳顶栏的 Input.Search（所有有权限点的页面都有；AdmHomeNoPerm 不放）；从哪来：任意页；去哪：单命中直达用户详情 / 订单详情 / 提现单详情，多命中选一条后同上
 - 需求：01 F-ADM-04「一框搜」、03 §9.2「工作台与一框搜」；验收：AC-ADM-04（同号规则）、10 AC-S2-59（按权限点裁剪）、AC-S1-157（键盘与读屏）；任务：05 F1-07h（契约 CT-24 `search`）
 - 可参考的已合并页面：`apps/admin/src/layout/**`（顶栏）

@@ -1,5 +1,7 @@
 # 协议版本 agreements（管理后台）· 设计规格
 
+> **已归档（2026-12-25）**：负责人要求移除后台旧设计稿、按标准重新设计。本页的画板、布局、文案排法作废，界面以 [后台界面标准](../../../ui-rules/admin.md) 为准；接口、权限点、状态与返回码的对照仍可查，与 08、04 不一致时以 08、04 为准。
+
 - 状态：规格先行（fe 起草，编排 D10-3511 / D10-3513 核过；2026-11-27）。画板 2026-12-03 已出，等负责人定稿；定稿后补文件名与 sha256。2026-12-18 按编排 D10-4202 改：最低有效版本谁来填、发布确认框写影响、劳务协议发布后还差一步、法务确认日期不晚于今天、类型名字典键；这几处与画板不同的以本规格为准。2026-12-22 负责人定劳务协议由管理后台远程下发（`docs/changes/20261222-劳务协议后台远程下发.md`，BR-WDR-31）：D10-4202 ④「发布后还差一步」作废，§1.3 的发布确认、成功与字段被拒、版本已变、配置缺几行同步；劳务协议先由代码任务 F1-08czf 做成单独一页「内容管理 / 劳务协议」（未合并），本页仍等负责人定稿。
 - 核对版本：规划仓库 SPEC_REF f1d6a935d8d8（规划/01 F-ADM-14 行、04 §6.2 / §6.6 / §10.1 / §11.2 `content.agreement`、08 BR-ID-12、BR-WDR-31、BR-ID-34）；契约 rebate-platform origin/main c2cd08ff9 `contracts/openapi.yaml` 的 adminListAgreements（:19056）、adminPublishAgreementVersion（:19135）、adminGetAgreementVersion（:19249）与 schema AgreementType、AdminAgreementVersion、AdminAgreementVersionDetail、AdminAgreementPublishRequest；服务端同一提交 `apps/api/src/modules/content/application/agreement-admin.ts`（F1-02p）、`domain/agreements/index.ts` validateAgreementPublish、`domain/article-body/index.ts`（正文白名单）、`specs/permissions.yaml`。主干 apps/admin 没有页面调 `/admin/v1/agreements`（只在 `resources/index.ts:67` 有「内容」菜单组，权限 any(content.article, content.agreement)）。
 - 路由：后台资源 `agreements`（菜单「内容 / 协议版本」）；`agreements/{type}`（该类型的历史版本与正文，抽屉或子页由画板定）；发布表单为该类型页上的抽屉，不另设路由。从哪来：侧栏；去哪：无。
