@@ -20,10 +20,10 @@
       "notes_dated": 50
     },
     "规划/02_系统架构.md": {
-      "head_chars": 3300,
+      "head_chars": 3200,
       "head_dated": 1,
-      "notes_chars": 7900,
-      "notes_dated": 31
+      "notes_chars": 0,
+      "notes_dated": 0
     },
     "规划/03_前端架构.md": {
       "head_chars": 2050,
@@ -50,10 +50,10 @@
       "notes_dated": 46
     },
     "规划/07_功能对照清单.md": {
-      "head_chars": 1050,
+      "head_chars": 950,
       "head_dated": 1,
-      "notes_chars": 2750,
-      "notes_dated": 12
+      "notes_chars": 0,
+      "notes_dated": 0
     },
     "规划/08_业务规则/02_PROD_商品身份与标识.md": {
       "head_chars": 350,
@@ -152,10 +152,10 @@
       "notes_dated": 0
     },
     "规划/09_平台能力验证/2_TB_淘宝.md": {
-      "head_chars": 400,
+      "head_chars": 300,
       "head_dated": 0,
-      "notes_chars": 1950,
-      "notes_dated": 3
+      "notes_chars": 0,
+      "notes_dated": 0
     },
     "规划/09_平台能力验证/3_JD_京东.md": {
       "head_chars": 150,
@@ -182,16 +182,16 @@
       "notes_dated": 0
     },
     "规划/09_平台能力验证/5_X_跨平台与系统.md": {
-      "head_chars": 250,
+      "head_chars": 150,
       "head_dated": 0,
-      "notes_chars": 1000,
-      "notes_dated": 3
+      "notes_chars": 0,
+      "notes_dated": 0
     },
     "规划/09_平台能力验证/README.md": {
-      "head_chars": 1700,
+      "head_chars": 1600,
       "head_dated": 1,
-      "notes_chars": 7550,
-      "notes_dated": 23
+      "notes_chars": 0,
+      "notes_dated": 0
     },
     "规划/09_平台能力验证/开发资料准备.md": {
       "head_chars": 250,
@@ -206,16 +206,16 @@
       "notes_dated": 47
     },
     "规划/11_开发协作与自主推进.md": {
-      "head_chars": 1350,
+      "head_chars": 900,
       "head_dated": 1,
       "notes_chars": 3700,
       "notes_dated": 14
     },
     "规划/12_关键流程与状态图.md": {
-      "head_chars": 2050,
+      "head_chars": 1950,
       "head_dated": 1,
-      "notes_chars": 9350,
-      "notes_dated": 29
+      "notes_chars": 0,
+      "notes_dated": 0
     }
   }
 }
