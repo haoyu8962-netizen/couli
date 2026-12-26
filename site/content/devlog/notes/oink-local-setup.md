@@ -3,7 +3,7 @@ title: 本地部署 OINK 文档站与 AI 上下文基线
 linkTitle: OINK 本地文档站基线
 description: 在 couli 仓库 site/ 目录下接入 OINK v1.8.0、同步规划与设计文档、生成开发线总览与校验手写页面的脚本设计、全部命令与已知限制（持续维护）。
 date: 2026-12-01
-lastmod: 2026-12-13
+lastmod: 2026-12-25
 weight: 10
 search_keywords: [oink, hugo, llms.txt, llms-full.txt, navigation.json, 文档站, sync-dev-lanes, check-devlog, lanes]
 ---
@@ -68,6 +68,7 @@ flowchart LR
 | 变更记录收录窗口 | 最新一份变更记录的日期往前 14 天，另加四份置顶，以及带日期的页面还链着的旧记录 | 置顶名单手写在脚本里：`20261114-提现免二次验证`、`20261202-首单闭环聚焦与冻结`、`20261203-后台运营增强排期`、`20261205-生产内测起单机`（后两份是验收台账当依据的）。带日期的页面记当天的事、之后不重写，所以它们链着的旧记录也留下（2026-12-22 起），免得窗口一移就断链。常驻页面链到没有置顶的记录时，`check-devlog.py` 会提醒 |
 | 品牌一致性 | 复用 `design/` 的环尾 Logo、App 图标与深橙强调色 `#A83B1F` / `#F0956B` | 与 `brand.config.json` 视觉统一，且满足 OINK 对比度校验 |
 | 变更记录与规格分组 | `docs/changes/` 按月份折叠，`design/specs/` 按 App / 后台分组 | 避免上百篇历史变更撑爆侧栏，提升阅读与检索体验 |
+| ADR 索引 | `docs/adr/README.md` 作「ADR 架构决策」栏目的首页；每篇 ADR 头部的「标签」写进该页的 `search_keywords`（2026-12-25） | 索引两个标记之间由 `scripts/adr-index.py` 从各篇头部生成，源文件只在 `docs/adr/` 维护一处；站内搜索能按标签找到对应的 ADR |
 | 搜索加权 | `/decisions/` 1.4、`/plan/` 1.3 最高；devlog 根 1.1、architecture 1.1、acceptance 1.2、audits 1.0、reports 1.0、context 1.2 | 已合并的决定与规则排在带日期的报告前面 |
 {.wide}
 
@@ -79,9 +80,9 @@ flowchart LR
 # 仅同步（默认高信噪比现行模式：保留全部生效规划与模板、ADR、最新一份变更日期前 14 天内、置顶以及带日期页面还链着的变更，每页最多留 3 条修订），并重新生成开发线总览
 python3 scripts/sync-oink-docs.py
 
-# 校验，五种情况失败：生成页与源文件不一致；本机工作树落后远端主干，或没有远端主干的提交可比；
+# 校验，六种情况失败：生成页与源文件不一致；本机工作树落后远端主干，或没有远端主干的提交可比；
 # 开发线总览页不存在；源文件里有渲染后会丢的文字（表格某一行的单元格比表头多，或尖括号里的占位符写在反引号外）；
-# 手写页面有错误（调用 check-devlog.py）。
+# 手写页面有错误（调用 check-devlog.py）；ADR 头部字段有错或 ADR 索引没有重新生成（调用 adr-index.py --check）。
 # 不写站点文件，但默认会联网把远端主干取到 .git 里的一个私有引用；加 --no-fetch 才是什么都不写
 python3 scripts/sync-oink-docs.py --check
 

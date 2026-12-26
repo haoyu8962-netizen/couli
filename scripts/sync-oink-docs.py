@@ -24,7 +24,8 @@ is behind. When this machine has no remote-main commit to compare with, every mi
 says that it could not be checked. Each sync also regenerates the dev-lane overview
 (scripts/sync-dev-lanes.py -> site/content/devlog/lanes.md); a build stops when that fails,
 and --check fails while the page is missing. --check also runs scripts/check-devlog.py over
-the hand-written pages.
+the hand-written pages, and scripts/adr-index.py --check over the ADR headers and their index
+(docs/adr/README.md, which becomes the landing page of the ADR section).
 
 What --check writes: no site file. It does ask the remote for its main and stores the answer in
 a private ref inside .git (refs/kanban/main); with --no-fetch it writes nothing at all, and it
@@ -487,6 +488,23 @@ def make_short_link_title(stem: str, title: str, date_str: Optional[str]) -> str
     return cleaned if len(cleaned) <= 42 else cleaned[:40] + "…"
 
 
+ADR_TAGS_LINE = re.compile(r"^- 标签[：:]\s*(.+)$", re.MULTILINE)
+
+
+def adr_search_keywords(path: Path) -> Dict[str, object]:
+    """The 标签 line of an ADR's header (docs/templates/adr.md) as the page's search keywords."""
+    try:
+        head = path.read_text(encoding="utf-8").split("\n## ", 1)[0]
+    except OSError:
+        return {}
+    found = ADR_TAGS_LINE.search(head)
+    if not found:
+        return {}
+    tags = [tag.strip() for tag in re.split(r"[、,，]", found.group(1)) if tag.strip()]
+    # Quoted one by one: a tag may hold a colon or a bracket, which a bare YAML flow list would misread.
+    return {"search_keywords": [yaml_str(tag) for tag in tags]} if tags else {}
+
+
 def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[str, object]], Dict[str, int]]:
     specs: List[DocSpec] = []
     skipped_counts: Dict[str, int] = {}
@@ -752,10 +770,23 @@ def collect_doc_specs(opts: SyncOptions) -> Tuple[List[DocSpec], Dict[str, Dict[
                 continue
 
             if parts[0] == "adr" and len(parts) == 2:
+                if path.name == "README.md":
+                    # The index scripts/adr-index.py keeps is the landing page of the ADR section.
+                    specs.append(
+                        DocSpec(
+                            rel,
+                            "decisions/adr/_index.md",
+                            10,
+                            link_title="ADR 架构决策",
+                            extra_fm={"icon": "fa-solid fa-landmark", "section_index": "list"},
+                        )
+                    )
+                    continue
                 m_adr = re.match(r"^(\d+)", path.stem)
                 num = int(m_adr.group(1)) if m_adr else 999
                 slug = f"adr-{num:04d}" if m_adr else ascii_slug(path.stem, rel)
-                specs.append(DocSpec(rel, f"decisions/adr/{slug}.md", num * 10, date=date_str))
+                specs.append(DocSpec(rel, f"decisions/adr/{slug}.md", num * 10, date=date_str,
+                                     extra_fm=adr_search_keywords(path)))
             elif parts[0] == "changes" and len(parts) == 2:
                 month = date_str[:7] if date_str else "undated"
                 slug = (
@@ -2336,6 +2367,10 @@ def publish(opts: SyncOptions, args: argparse.Namespace) -> int:
         if lint_pages(opts):
             print("[oink] Check failed: hand-written pages have errors (see [devlog] lines above).", file=sys.stderr)
             failed = True
+        if adr_index_problems():
+            print("[oink] Check failed: the ADR index (docs/adr/README.md) does not match the ADR headers, or a header "
+                  "is wrong (see the ERROR lines above) — run `python3 scripts/adr-index.py`.", file=sys.stderr)
+            failed = True
         return 1 if failed else 0
 
     if args.serve:
@@ -2359,6 +2394,17 @@ def fetch_remote_main() -> bool:
     except Exception as exc:
         print(f"[oink] WARN: 没有拉到远端主干（{type(exc).__name__}: {exc}），按本机已有的提交比较", file=sys.stderr)
     return False
+
+
+def adr_index_problems() -> int:
+    """Run scripts/adr-index.py --check: a bad ADR header, or an index that was not regenerated. Nothing is written."""
+    if not (SCRIPTS_DIR / "adr-index.py").is_file():
+        return 0
+    try:
+        return int(load_sibling("adr_index", "adr-index.py").main(["--check"]))
+    except Exception as exc:        # a check that could not run has not passed
+        print(f"[oink] ERROR: ADR 索引没有检查成（{type(exc).__name__}: {exc}）", file=sys.stderr)
+        return 1
 
 
 def lint_pages(opts: SyncOptions) -> int:
