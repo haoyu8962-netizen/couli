@@ -62,6 +62,18 @@ unit_tests() {
   return $rc
 }
 
+# scripts/acceptance/ 里是交给长时间会话的任务的完成标准，先由负责人审过。每份测试自己判断这条分支是不是在做
+# 它那个任务，不是就跳过；云端环境里设 CHECK_GOAL=<任务名> 则强制要求做完。
+acceptance_tests() {
+  local t rc=0
+  for t in scripts/acceptance/test-*.py; do
+    [ -f "$t" ] || continue
+    python3 "$t" >"$log.accept" 2>&1 || { echo "== $t"; tail -n 60 "$log.accept"; rc=1; }
+  done
+  rm -f "$log.accept"
+  return $rc
+}
+
 step "只留本机的文件没有被跟踪" never_published
 step "密钥扫描（gitleaks）" secrets
 step "规划文件开头与附录的字数" python3 scripts/check-doc-size.py
@@ -69,6 +81,7 @@ step "品牌生成物与令牌一致" python3 scripts/sync-brand.py --check
 step "看板能解析规划表格" python3 scripts/kanban.py --check --local --fetch 0
 step "文档站页面的引用与状态" python3 scripts/check-devlog.py
 step "脚本的单元测试" unit_tests
+step "在办任务的验收测试" acceptance_tests
 
 if [ "$fail" -ne 0 ]; then
   echo "check.sh：有检查没通过"
