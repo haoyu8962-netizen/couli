@@ -84,6 +84,18 @@ python3 scripts/check-doc-size.py --tighten
 
 上限不为放进变更说明而调高。手改登记文件调高只用于三种情况，并在 PR 说明里写理由：开头里「这份文件是什么、怎么用」确实要写长；给文件改了名（把原来那一项的键改成新路径）；修订附录里的错字或链接后变长。
 
+## 架构决策记录
+
+重要技术决定各写成一篇 ADR，放在 `docs/adr/`；[索引](docs/adr/README.md) 可以按编号、维度、时间线、状态、标签和取代关系查。索引里两个标记之间的部分由脚本从每篇 ADR 的头部（状态、日期、维度、标签、摘要、取代、被取代）和「演进」表生成，不手改：
+
+```sh
+python3 scripts/adr-index.py
+python3 scripts/adr-index.py --check
+python3 scripts/adr-index.py --json
+```
+
+第一条重新生成索引；`--check` 不写文件，头部缺字段、状态或维度不在登记范围、取代关系没有两边都写、索引没有重新生成时返回非零，`python3 scripts/sync-oink-docs.py --check` 也会调用它；`--json` 把各篇的元数据打印出来，供脚本或代理检索。新写一篇照 [docs/templates/adr.md](docs/templates/adr.md)。业务规则的取值不进 ADR，仍只在 `规划/08_业务规则/` 维护。
+
 ## 运行记录的备份
 
 `couli-runs`（交接、公告、任务书、评审结果）不在 git 里，误删或清空就找不回来。下面这条先备份一次，再装上每晚 04:30 的自动备份：
@@ -97,6 +109,7 @@ python3 scripts/backup-runs.py --install
 ## 项目文档
 
 - [规划总览与已确认决定](规划/00_总览与决策.md)
+- [架构决策记录（ADR）索引](docs/adr/README.md)
 - [循序推进的开发顺序](规划/05_里程碑与任务拆分.md#01-按依赖推进与分段验收)
 - [2026-10-04 项目阶段核查（版本快照）](docs/research/20261004-项目阶段核查与执行建议.md)
 - [开发计划与 Claude Code 接入步骤](规划/05_里程碑与任务拆分.md#310-本批规划的开发接入)

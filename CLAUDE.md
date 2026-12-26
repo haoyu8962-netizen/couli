@@ -40,6 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 谁实现、谁评审、合并规则、测试标准、记忆与上下文、何时问负责人 | `规划/11` |
 | 关键链路的时序图、状态图、判定路由（Mermaid）与画图时发现的不一致 | `规划/12` |
 | 技术栈与数据库规则（已锁定，改动须新 ADR） | `docs/adr/0001-技术栈基线.md`（模板在 `docs/templates/`） |
+| 重要技术决定的背景、后果与后来的变化（按编号、维度、时间线、状态查） | `docs/adr/README.md`（索引由 `scripts/adr-index.py` 从各篇头部生成；新写一篇照 `docs/templates/adr.md`，写完运行该脚本与它的 `--check`） |
 
 ## 修改文档的硬约定
 
