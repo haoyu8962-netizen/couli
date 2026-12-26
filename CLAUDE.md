@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 仓库是**公开**的（GitHub `haoyu8962-netizen/couli`；2026-11-13 起由 `zora4523-bot/couli` 迁来，原账号被 GitHub 停用，此前记录里的 `zora4523-bot` 仓库名与 PR 号是历史编号）。不要放未公开方案、商标申请材料、合同、密钥或真实个人信息。
 - `.gitignore` 排除了花卷云原始资料（`01_开发文档与前端能力 (1).md`、`02_服务端接口明细 (1).md`、`后台功能明细.zip`），它们只留在本地，不要提交。
 - 应用安装包研究资料（`docs/guides/apk-practice/`、`site/static/apk-practice/`、`site/content/devlog/apk-practice.md`）不进公开仓库：负责人 2026-12-10 定先不公开、只留本机，已写进 `.gitignore`；保存这些提交的本机分支 `local/apk-practice-20261203` 不得推送。以后要公开，须先单独脱敏并经负责人确认。
-- `.git/config` 设置了 `core.hooksPath=.githooks`；已恢复的 `.githooks/pre-commit` 会用 gitleaks 检查暂存区，提交时不得绕过。
+- `.git/config` 设置了 `core.hooksPath=.githooks`；已恢复的 `.githooks/pre-commit` 会用 gitleaks 检查暂存区，提交时不得绕过。云端会话和 CI 不经过这个钩子，由 `scripts/check.sh` 做同样的扫描。
 - 提交信息沿用 `docs: ...` 风格（约定式前缀 + 英文摘要）。
 - 与负责人沟通（回复、总结、提问）一律用中文。
 - 改变已确认决定或资金口径的变更记录放在 `docs/changes/<YYYYMMDD>-<主题>.md`（00 §8），写明内容、涉及的 BR、受影响的页面与接口、验收与恢复方式，再同步到各规划文档。
@@ -17,6 +17,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 代码仓库是另外的 `rebate-platform/`（pnpm workspace + Turborepo；技术栈见 ADR-0001：PostgreSQL + Kysely + SQL 迁移 + pg-boss）。目标结构包括 `apps/api` NestJS 模块化单体、`apps/h5`、`apps/admin`、`packages/domain`、`packages/money`、`contracts/`，外加三个原生仓库；结构见 `规划/02_系统架构.md` 和 `规划/03_前端架构.md` §2–§3。目标目录和契约声明不等于已实现；当前进度须核对代码远端主干、实际工作树、台账、在途状态与 CI，不能据旧说明判断工程不存在，也不能只读一个落后的本地 main。
 
 代码仓库 `rebate-platform` 中：字段、枚举、错误码、表结构的形状以 `contracts/` 与 `db/schema.sql` 为准（04 管规划形状与指针，08 仍管取值）；编排会话从 `rebate-platform` 启动，本仓库的会话只维护规划文档；记忆文件只记偏好和指针，不记会变的状态（规划/11 §2.2、§5）。按 `规划/05` §0.1 的依赖顺序推进，具体任务由工程台账判定。
+
+## 检查
+
+```sh
+bash scripts/check.sh
+```
+
+这是「通过」的唯一定义：密钥扫描、只留本机的文件有没有被跟踪、规划文件的字数、品牌生成物、看板解析、文档站页面、脚本的单元测试、`scripts/acceptance/` 里在办任务的验收测试。CI 的 `check` 作业和云端会话的 Stop 钩子（`.claude/hooks/on-stop.sh`）跑的都是它。它不证明页面能用：改了看板、品牌展示页或文档站，按 `.claude/skills/verify/SKILL.md` 打开看。
+
+某项检查不对或环境里跑不了，不要改检查或绕过去，说清卡在哪。`.claude/settings.json` 的拒绝规则挡住了改这些检查文件、丢弃未提交改动、强制推送和合并的命令，因为这些在公开仓库里收不回；被挡住时把要做的事告诉负责人。评审标准在根目录 `REVIEW.md`。
 
 ## 文档体系（先读 `规划/00_总览与决策.md`）
 
