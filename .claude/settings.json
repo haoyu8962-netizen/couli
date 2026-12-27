@@ -1,0 +1,74 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/*.keystore)",
+      "Read(**/*.jks)",
+      "Read(**/*.mobileprovision)",
+      "Read(/隐私政策.md)",
+      "Read(/_vendor-sdk/**)",
+      "Read(/docs/guides/apk-practice/**)",
+      "Read(/site/static/apk-practice/**)",
+      "Read(/site/content/devlog/apk-practice.md)",
+
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git worktree remove*)",
+      "Bash(git branch -D *)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push *--all*)",
+      "Bash(git push * :*)",
+      "Bash(git push * main)",
+      "Bash(git push *:main*)",
+      "Bash(git push *local/apk-practice*)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git config *core.hooksPath*)",
+      "Bash(git -c core.hooksPath*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo edit*)",
+      "Bash(gh api *DELETE*)",
+      "Bash(rm *隐私政策*)",
+      "Bash(rm *_vendor-sdk*)",
+      "Bash(rm *apk-practice*)",
+      "Bash(rm *后台功能明细*)",
+      "Bash(rm *开发文档与前端能力*)",
+      "Bash(rm *服务端接口明细*)",
+
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.github/**)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/scripts/planning_baseline.py)",
+      "Edit(/scripts/acceptance/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"]
+          }
+        ]
+      }
+    ]
+  }
+}

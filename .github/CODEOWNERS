@@ -1,0 +1,30 @@
+# 改到这里列出的文件，PR 页面会标出来并请负责人看。只有一位负责人，所以分支保护不要求代码所有者批准；
+# 这份清单的用处是让「这次动了要害文件」一眼可见。后面的规则覆盖前面的。
+
+# 决定「什么算通过」的文件：改了它们，检查就可能形同虚设
+/.claude/settings.json                      @haoyu8962-netizen
+/.claude/hooks/                             @haoyu8962-netizen
+/.github/                                   @haoyu8962-netizen
+/.githooks/                                 @haoyu8962-netizen
+/.gitleaks.toml                             @haoyu8962-netizen
+/.gitignore                                 @haoyu8962-netizen
+/scripts/check.sh                           @haoyu8962-netizen
+/scripts/check-doc-size.py                  @haoyu8962-netizen
+/scripts/doc-limits.json                    @haoyu8962-netizen
+/scripts/planning_baseline.py               @haoyu8962-netizen
+/scripts/test-id-stability.py               @haoyu8962-netizen
+/scripts/acceptance/                        @haoyu8962-netizen
+/REVIEW.md                                  @haoyu8962-netizen
+/CLAUDE.md                                  @haoyu8962-netizen
+
+# 改了会影响其他仓库或已确认决定的内容
+/规划/00_总览与决策.md                        @haoyu8962-netizen
+/规划/08_业务规则/                            @haoyu8962-netizen
+/规划/11_开发协作与自主推进.md                  @haoyu8962-netizen
+/docs/adr/                                  @haoyu8962-netizen
+/docs/changes/                              @haoyu8962-netizen
+
+# 对外可见，或按固定版本传到三端、H5 与后台
+/site/data/owner.json                       @haoyu8962-netizen
+/design/tokens/design-tokens.json           @haoyu8962-netizen
+/brand.config.json                          @haoyu8962-netizen
