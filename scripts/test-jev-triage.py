@@ -2,11 +2,13 @@
 """Offline end-to-end tests for the board -> Jev request -> triage report boundary."""
 
 import contextlib
+import http.server
 import importlib.util
 import io
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -73,6 +75,7 @@ class TriageTests(unittest.TestCase):
 
     def test_negative_limit_and_valid_limits(self):
         self.assertEqual(self.invoke("--limit", "-1"), 2)
+        self.assertEqual(self.invoke("--workers", "0"), 2)
         self.assertFalse(self.seen)
         for n in (0, 1, 20):
             self.assertEqual(self.invoke("--limit", str(n)), 0)
@@ -171,6 +174,75 @@ class TriageTests(unittest.TestCase):
         self.assertNotIn("same_as", independent)
         self.assertEqual(duplicate["same_as"], "BR-CALC-19")
         self.assertEqual(jev.select({"open_items": [independent, duplicate]}), [independent])
+
+
+class RequestTests(unittest.TestCase):
+    """ask() against a server on this machine: what it repeats, whom it trusts and where the key may go."""
+    KEY = "not-a-real-one"
+
+    def serve(self, *replies):
+        """Answers with (status, headers, body) in turn, the last one for ever; returns the address and what arrived."""
+        arrived, left = [], list(replies)
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                arrived.append(self.headers.get("Authorization"))
+                status, headers, body = left.pop(0) if len(left) > 1 else left[0]
+                data = body.encode("utf-8")
+                self.send_response(status)
+                for name, value in {**headers, "Content-Length": str(len(data))}.items():
+                    self.send_header(name, value)
+                self.end_headers()
+                self.wfile.write(data)
+
+            do_GET = do_POST
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_port}/", arrived
+
+    def ask(self, address):
+        with mock.patch.object(jev, "ENDPOINT", address):
+            return jev.ask(self.KEY, "jev-1.0.0", {}, sleep=lambda seconds: None)
+
+    def reply(self, model="jev-1.0.0"):
+        answers = {key: {"type": "noul", "noul": 0} for key in jev.QUESTIONS}
+        return 200, {}, json.dumps({"model": model, "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}})
+
+    def test_overload_is_repeated_and_a_refusal_is_not(self):
+        address, arrived = self.serve((429, {"Retry-After": "0"}, ""), (503, {}, ""), self.reply())
+        self.assertEqual(3, self.ask(address)["attempts"])
+        for status in (400, 401, 422):
+            with self.subTest(status=status):
+                address, arrived = self.serve((status, {}, "no"))
+                with self.assertRaises(jev.CallError):
+                    self.ask(address)
+                self.assertEqual(1, len(arrived))
+
+    def test_an_answer_from_another_version_is_a_failure(self):
+        address, _ = self.serve(self.reply("jev-9.9.9"))
+        with self.assertRaises(jev.CallError) as caught:
+            self.ask(address)
+        self.assertIn("jev-9.9.9", str(caught.exception.record()))
+
+    def test_the_key_goes_to_no_other_host_and_into_no_error_text(self):
+        elsewhere, received = self.serve(self.reply())
+        for status in (301, 302, 307, 308):
+            with self.subTest(status=status):
+                address, _ = self.serve((status, {"Location": elsewhere}, ""))
+                with self.assertRaises(jev.CallError):
+                    self.ask(address)
+        self.assertEqual([], received)
+        address, _ = self.serve((400, {}, f"bad key {self.KEY}"))
+        with self.assertRaises(jev.CallError) as caught:
+            self.ask(address)
+        self.assertNotIn(self.KEY, str(caught.exception.record()))
 
 
 if __name__ == "__main__":

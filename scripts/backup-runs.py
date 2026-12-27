@@ -49,7 +49,7 @@ clonefile = ctypes.CDLL(None, use_errno=True).clonefile
 def default_source():
     common = subprocess.run(
         ["git", "-C", str(Path(__file__).resolve().parent), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True, text=True)
+        capture_output=True, text=True, env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")})
     return Path(common.stdout.strip()).parent.parent / "couli-runs" if common.returncode == 0 else None
 
 
@@ -184,6 +184,7 @@ def main():
         backup(source.resolve(), target)
     except BaseException:
         if args.notify:
+            # lint: no-result the backup has already failed and is re-raised below; the notice is a courtesy
             subprocess.run(["osascript", "-e", f'display notification "看 {target}/backup.log" with title "couli-runs 备份失败"'])
         raise
     if args.install:

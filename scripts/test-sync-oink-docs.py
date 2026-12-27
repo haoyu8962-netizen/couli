@@ -206,6 +206,13 @@ class SyncOinkDocsTests(unittest.TestCase):
         self.assertEqual(actual, text.replace("../design/", "/synced-assets/design/").replace("guide.md?", "/guide/?"))
         self.assertEqual(assets, {"design/brand/brand-overview.png"})
 
+    def test_folder_links_keep_their_fragment_and_paths_outside_the_repository_stay(self):
+        pages = {"docs/adr/README.md": "/adr/"}
+        for text, expected in (("[甲](adr?x=1#b)", "[甲](/adr/?x=1#b)"), ("[乙](%2Fetc/hosts)", "[乙](%2Fetc/hosts)"),
+                               ("[丙](../../a.md)", "[丙](../../a.md)")):
+            with self.subTest(text=text):
+                self.assertEqual(expected, mod.rewrite_links_in_line(text, "docs/intro.md", pages))
+
     def test_an_image_in_an_archived_folder_still_triggers_refresh(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mod, "REPO_ROOT", Path(tmp)):
             image = Path(tmp) / "docs" / "_archive" / "art.svg"
