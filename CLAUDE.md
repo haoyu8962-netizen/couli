@@ -74,6 +74,10 @@ bash scripts/check.sh
 
 颜色与尺寸的数值只在 `design/tokens/design-tokens.json` 改。`design/tokens/variables.css` 和 `design/brand/brand-config.js` 是 `scripts/sync-brand.py` 的生成物，不手改；改完令牌运行该脚本和它的 `--check`。其他仓库怎么接入见 `docs/brand-integration.md`。
 
+## site/（文档站）
+
+`site/content/` 下的 `plan/`、`decisions/`、`design/` 和 `devlog/` 的 `lanes.md`、`now.md` 是脚本从仓库原路径生成的副本，不入库。要改内容就改原文件，再运行 `python3 scripts/sync-oink-docs.py`（开发线与「现在要你做的事」两页是 `scripts/sync-dev-lanes.py`）。站内镜像反映的是本机工作树，不一定等于远端主干。文档站自己的读取顺序和写法在 `site/content/AGENTS.md` 与 `site/content/devlog/workflow.md`。
+
 ## 反馈循环与文档约束
 
 - **负责人只看一页**（文档站「现在要你做的事」，脚本生成）。要等负责人做的事只写进 `site/data/owner.json` 的 `todo`，写法见 `规划/11` §5.1；这个文件是公开的。不让负责人去翻台账、公告或交接记录。
