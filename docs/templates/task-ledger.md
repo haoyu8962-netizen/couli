@@ -27,6 +27,8 @@
 | `tester` | 是 | `codex` / `claude` / `claude-independent` / `none` | 规则 / 验收测试作者。App UI 写 `claude`，实现交 GPT / Codex，新 Claude 会话评审。其余有测试作者的默认 `codex`（实现前先写、先红）；改由不带实现上下文的独立 Claude 子代理写规则测试时，写 `claude-independent`（规划/11 §0 硬规则 3）；不需要规则测试的任务（文档、台账等）保持 `none`；三端的快照与模拟器冒烟随同线写；资金与归属不得是写实现的那个会话（`impl: claude` 配 `claude-independent` 可以，配 `claude` 不行）。2026-10-05 前入账的任务按真实作者记 |
 | `accept` | 是 | 命令或测试 ID 列表 | 完成判定 |
 | `status` | 是 | `todo` / `done` / `void` | `void` = 作废，不派工、不算完成 |
+| `protected_paths` | 改保护路径时必填 | 块列表，每行一条：精确路径，或至少两级目录的 `<目录>/<目录>/**`；第一类冻结文件只认精确路径 | 写了才放行（规划/11 §4.4）；改已有冻结用例写在 `modify_existing`。同时仍要列进 `paths` / `test_paths` |
+| `owner_approval` | 只在改 `.gitleaks.toml` 时 | 主干 `ops/approvals.yaml` 里的批准编号 | 那条批准须带 `files: ['.gitleaks.toml']` |
 | `red_exempt` | 否（只在先红整份入列时用） | 条目列表，每条 `file`（测试文件路径）、`test`（用例全名）、`reason`（≥ 10 字）；不支持按文件或通配放行 | 先红检查（代码仓库 `tools/guard/red-check`）把「测试体未变、只因读到 `test_paths` 内改动的夹具 / 数据文件」的用例整份入列时，在此逐条声明可以不红；声明的用例测试体必须与主干一致，新增 / 改动 / 其他原因入列的用例照旧必须先红，全部声明视为失败。证据文件须带 `spec_test_review.red_exempt_confirmed: true`（规则测试评审逐条确认）。该段不计入任务文件行数上限，另限 ≤ 300 条、与 `modify_existing` 合计（CT-06r / CT-06t，2026-10-19；编排裁定 D10-344 由 20 提到 50，D10-624 提到 300；豁免仍须规则测试评审方在证据里确认） |
 | `pr` | 否 | PR 号 | 合并时填 |
 

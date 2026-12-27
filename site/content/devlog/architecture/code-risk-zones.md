@@ -18,7 +18,7 @@ search_keywords: [风险分区, 红黄绿区, risk-map, protected-paths, REVIEW,
 | 维度 | 事实来源（代码仓远端 `origin/main`） | 机器强制检查 |
 | --- | --- | --- |
 | 风险分级规则 | `rebate-platform/ops/risk-map.yaml`（`RV0 / RV1 / RV2`） | `tools/guard/risk-map-coverage.ts`（强制全模块覆盖，未匹配默认 `RV2`）与 `tools/guard/agents-table.ts` |
-| 受保护路径（三类） | `rebate-platform/tools/guard/protected-paths.json` + `.github/workflows/protected-paths.yml` | PR 触发检查，要求仓库所有者显式加 `owner-approved-<12位SHA>` 标签 |
+| 受保护路径（三类） | `rebate-platform/tools/guard/protected-paths.json` + `.github/workflows/protected-paths.yml` | PR 触发检查，只放行本任务台账写明的路径（2026-12-26 起不用标签） |
 | 评审高风险区与免查物 | `rebate-platform/REVIEW.md` §1、§3 | `codex-run.sh review` / `claude-run.sh review` 从可信根拼入提示词 |
 {.wide}
 
@@ -35,7 +35,7 @@ flowchart LR
   M --> Y["黄区 RV1：评审方 codex"]
   M --> R["红区 RV2（未列路径默认）：评审方 claude+codex"]
   P --> X["tools/guard/protected-paths.json 三类"]
-  X --> O["须仓库所有者加 owner-approved 标签"]
+  X --> O["须在本任务台账写明路径"]
   B["业务风险：资金、订单归属、用户授权、合规红线"] --> L3["不论 RV 级，一律按 L3 验收"]
   T["各 L 级的验证门槛"] --> W["只见 devlog/workflow.md 的风险分级一节"]
 ```
@@ -45,7 +45,7 @@ flowchart LR
 | **绿区（`RV0`）** | `docs/**`、`ops/tasks/**`（代码仓 risk-map 仅这两条为 RV0） | 可按保守工程实践直接修改与落地。规划仓库 `couli` 的 `site/content/devlog/**` 不受代码仓 risk-map 管辖，按根 CLAUDE.md 的 L1 处理；文案与配置微调按它所在路径的 RV 级定 | risk-map 评审方：`codex` |
 | **黄区（`RV1`）** | `contracts/**`、`packages/{contracts-ts,evals,bridge-sdk,ui-tokens}/**`、`apps/api/src/modules/{health,identity,risk,catalog,parsing,notification,feedback,agent}/**`、`apps/admin/**`（提现与调账页除外）、`apps/h5/**` | 禁止修改已合并契约破坏客户端兼容。identity 的实名与授权改动按 L3（例：B1-13o 台账要求合并后在 staging 做一次真实调用闭环）；`agent/guard/**`、`agent/tools/registry/**` 属 REVIEW.md §1 的评审高风险区，出站过滤按负责人 2026-12-04 的要求照资金单严格评审（L3），派评审须显式写 `--review-type money`（见 [12-05 出站过滤修法核查](/devlog/audits/20261205-output-guard-line-tail-redteam/)） | risk-map 评审方：`codex` |
 | **红区 · 业务核心（`RV2`，未列路径默认落此区）** | `apps/api/src/modules/{union,commission,ledger,settlement,payment,payout,orders,linking,growth,admin,content,analytics,platform}/**`、`packages/{money,domain,db,testing}/**`、`db/**`、`test/**`、`apps/admin/src/**/{withdrawals,adjustments}`；未列路径一律 `RV2`。`apps/api/src/modules/platform/**` 整体为 `RV2`（REVIEW.md §1 另把 crypto / config / masking / logging 列为高风险区） | **失败关闭默认区**：资金口径、订单归属、授权与合规红线严禁擅自更改；涉及四类红线决策必须先请负责人拍板 | risk-map 评审方：`claude+codex`；规则测试资产（`test/**`、`packages/testing/**`、`db/invariants/**`）由 codex 写、评审方 `claude` |
-| **红区 · 门禁与基线资产（Protected Class 1 / 2 / 3）** | 代表项，全量见 `tools/guard/protected-paths.json`（class1 9 项、class2 18 项、class3 20 项，主干 `557dd05`）：<br>• **Class 1（只增不删改）**：`test/{spec,acceptance,properties,replay}/**`、`packages/testing/**`、`db/migrations/**`、`db/invariants/**`、`specs/commission-examples.csv`、`test-manifest.json`<br>• **Class 2（验证配置）**：`**/vitest*.config.*`、`**/eslint.config.*`、`.dependency-cruiser.cjs`、`tsconfig*.json`、`turbo.json`、`pnpm-lock.yaml`、`.squawk.toml`、`**/package.json#scripts`<br>• **Class 3（护栏本体）**：`tools/**`、`.github/**`、`.githooks/**`、`**/AGENTS.md`、`**/CLAUDE.md`、`.claude/**`、`.codex/**`、`.mcp.json`、`ops/{risk-map,approvals}.yaml`、`ops/branch-protection.json`、`.gitleaks.toml`、`SPEC_REF`、`packages/db/scripts/{snapshot,gen-pgboss-migration}.ts`、`**/scripts/*check*` | 禁止私自放宽检查、改写历史迁移或绕过钩子；严禁通过通用护栏模板脚本批量覆盖 | 须仓库所有者显式加 `owner-approved-<12位SHA>` 标签放行 |
+| **红区 · 门禁与基线资产（Protected Class 1 / 2 / 3）** | 代表项，全量见 `tools/guard/protected-paths.json`（class1 9 项、class2 18 项、class3 20 项，主干 `557dd05`）：<br>• **Class 1（只增不删改）**：`test/{spec,acceptance,properties,replay}/**`、`packages/testing/**`、`db/migrations/**`、`db/invariants/**`、`specs/commission-examples.csv`、`test-manifest.json`<br>• **Class 2（验证配置）**：`**/vitest*.config.*`、`**/eslint.config.*`、`.dependency-cruiser.cjs`、`tsconfig*.json`、`turbo.json`、`pnpm-lock.yaml`、`.squawk.toml`、`**/package.json#scripts`<br>• **Class 3（护栏本体）**：`tools/**`、`.github/**`、`.githooks/**`、`**/AGENTS.md`、`**/CLAUDE.md`、`.claude/**`、`.codex/**`、`.mcp.json`、`ops/{risk-map,approvals}.yaml`、`ops/branch-protection.json`、`.gitleaks.toml`、`SPEC_REF`、`packages/db/scripts/{snapshot,gen-pgboss-migration}.ts`、`**/scripts/*check*` | 禁止私自放宽检查、改写历史迁移或绕过钩子；严禁通过通用护栏模板脚本批量覆盖 | 本任务台账 `protected_paths` / `modify_existing` 写明才放行 |
 | **免逐行审（自动生成物）** | `**/*.gen.ts`、`db/schema.sql`、`pnpm-lock.yaml`、`**/dist/**`、`ops/evidence/**` | **禁止手改**，仅通过对应 codegen / `db:snapshot` 命令重新生成 | 由 CI 漂移检查（`contracts:check`、`db:check`）自动守门 |
 {.wide}
 
@@ -61,6 +61,6 @@ flowchart LR
 
 | 核查项 | 已真实核验（代码仓实查） | 仅静态核对 / 待补齐 |
 | --- | --- | --- |
-| `ops/risk-map.yaml`（全文 246 行）、`tools/guard/protected-paths.json`（三类清单唯一出处；`.github/workflows/protected-paths.yml` 内嵌其逐字副本并校验 `owner-approved` 标签）、`REVIEW.md` §1 §3 | 已按 `git show origin/main:<路径>` 逐行核对（2026-12-10，主干 `557dd05`） | 未跑 `tools/guard/risk-of-paths.ts` 对具体路径做机器判定 |
+| `ops/risk-map.yaml`（全文 246 行）、`tools/guard/protected-paths.json`（三类清单唯一出处；`.github/workflows/protected-paths.yml` 内嵌其逐字副本，2026-12-26 起按台账放行）、`REVIEW.md` §1 §3 | 已按 `git show origin/main:<路径>` 逐行核对（2026-12-10，主干 `557dd05`） | 未跑 `tools/guard/risk-of-paths.ts` 对具体路径做机器判定 |
 | 三端原生仓（Android / iOS / Harmony）门禁现状 | 已核实三仓均有 34–36 行 `AGENTS.md` + 一行 `@AGENTS.md` 的 `CLAUDE.md` + 各自 `tools/ci/` 静态检查 | 未逐仓拉起 Gradle / Xcode / hvigor 本地实跑；2026-12-10 未复核 |
 {.wide}
