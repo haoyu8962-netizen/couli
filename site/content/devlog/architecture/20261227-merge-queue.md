@@ -4,7 +4,7 @@ linkTitle: "12-27 合并排队"
 description: "代码仓库主干每合进一张改动，其他在途任务都要重接、重出证据、再等约 45 分钟检查。原因在我们自己的检查脚本，不在 GitHub。这页给三个改法和各自的代价，建议选 A。"
 date: 2026-12-27
 lastmod: 2026-12-27
-doc_status: 待定
+doc_status: 现行
 weight: 1
 search_keywords: [合并排队, 重接, 变基, spec_commit, 门禁, guard-git, 合并队列]
 ---
