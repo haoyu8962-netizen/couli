@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 代码仓库是另外的 `rebate-platform/`（pnpm workspace + Turborepo；技术栈见 ADR-0001：PostgreSQL + Kysely + SQL 迁移 + pg-boss）。目标结构包括 `apps/api` NestJS 模块化单体、`apps/h5`、`apps/admin`、`packages/domain`、`packages/money`、`contracts/`，外加三个原生仓库；结构见 `规划/02_系统架构.md` 和 `规划/03_前端架构.md` §2–§3。目标目录和契约声明不等于已实现；当前进度须核对代码远端主干、实际工作树、台账、在途状态与 CI，不能据旧说明判断工程不存在，也不能只读一个落后的本地 main。
 
-代码仓库 `rebate-platform` 中：字段、枚举、错误码、表结构的形状以 `contracts/` 与 `db/schema.sql` 为准（04 管规划形状与指针，08 仍管取值）；编排会话从 `rebate-platform` 启动，本仓库的会话只维护规划文档；记忆文件只记偏好和指针，不记会变的状态（规划/11 §2.2、§5）。按 `规划/05` §0.1 的依赖顺序推进，具体任务由工程台账判定。
+代码仓库 `rebate-platform` 中：字段、枚举、错误码、表结构的形状以 `contracts/` 与 `db/schema.sql` 为准（04 管规划形状与指针，08 仍管取值）；编排会话从 `rebate-platform` 启动，本仓库的会话只维护规划文档；记忆文件只记偏好和指针，不记会变的状态（规划/11 §2.2、§5）。按 `规划/05` §0.1 的依赖顺序推进，具体任务由工程台账判定。2026-12-02 起的开发冻结已于 2026-12-26 解除（`docs/changes/20261226-解除开发冻结.md`）：开发不等首单，上线与资金的条件没有放宽。
 
 ## 检查
 
