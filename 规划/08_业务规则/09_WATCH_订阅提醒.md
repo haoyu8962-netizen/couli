@@ -33,7 +33,7 @@
 | BR-WATCH-19 | **MVP 预埋范围**<br>MVP 只预埋三项，均不对用户展示提醒功能：(1) price_snapshot 价格变更历史——商品详情、查返利/链接识别、转链、搜索的联盟返回在响应后异步写入（BR-WATCH-05 的游程规则，source_kind 按来源区分），写入失败只计数不重试，不得影响接口 P95；price_snapshot 不得含 user_id、device_id、relation_id、subUnionId 等用户标识；只写不带用户级参数（relation_id、按用户分配的推广位/subUnionId、custom_parameters、cPin/xid_buyer、地区、个性化设备标识）的联盟返回，除非 09 CAP-\*-13 已证实价格与该参数无关；拼多多只写搜索/详情通用计划的 goods_sign 结果，并记录 goods_sign_plan。(2) scene 枚举只新增 watch_alert 一个值（13 §13.2「scene 新增（P1）」行；外部入口的 share_ext、wechat_bot、mcp 由该行另行规定，不在本条）；digest、new_arrival、promo_reminder、replenish 不进 scene 枚举，提醒类型的细分以 links.sub_scene 记录（取值 = watch.type，如 price_drop；该列在 P1 随 WT-01 新增，MVP 不建），不扩 scene。(3) 站内信与推送带分类（服务/订阅/营销），通知设置支持按分类关闭。MVP 不建 watch、tracked_item、tracked_query、watch_event、price_observation 表，不注册 create_watch 工具；这些结构在 P1 开工 WT-01 定稿后再迁移。本条是 MVP 范围变更，负责人 2026-09-30 已确认。 | 已确认 | price_snapshot 表与写入钩子（W2）；规划/04 §2.2 scene；notification.category、/v1/me/notification-settings；规划/05 B1 任务清单；MVP 周验收门 W2 |
 | BR-WATCH-20 | **任务表模型为候选方案**<br>「统一 watch 表承载七类订阅任务（target_kind = item/query/event/category）」只是候选技术方案，不得作为业务规则引用。P1 开工时（WT-01）由实现方写 ADR 在两种方案中选定：A 统一 watch 表 + type 专属 condition JSON（按 type 做 CHECK/JSON Schema 校验）；B 按类型分表。无论选哪种，都必须满足 BR-WATCH-02～18 的字段语义（status 五态、unavailable_reason、condition_version、armed/episode_seq、baseline_\*、last/min_notified_\*、dedupe_key、notification.delivered_price_fen、push_digest 等），且 S3 只实现 price_drop 所需字段。 | 默认假设 | WT-01 契约定稿；WT-02 迁移；ADR 目录 |
 | BR-WATCH-21 | **有券/到货等提醒（S4）**<br>coupon（有券提醒）、back_in_stock（到货提醒）、淘礼金提醒在 S4 立项前只维护目标、依赖与未知项，不得开发。立项前必须先完成对应平台能力验证并补齐与 BR-WATCH-03～16 同等粒度的规则。硬约束：任何提醒不得创建、预占或发放淘礼金；淘礼金只能在用户点击领取时，按 D7 淘礼金预算与 tlj.enabled 开关实时扣减，预算不足时提醒落地页显示「本期礼金已发完」。 | 待验证 | 规划/00 §4 范围表；规划/09 能力验证表；规划/05 S4；淘礼金预算（D7） |
-| BR-WATCH-22 | **大促/精选/复购/上新路线**<br>promo_calendar（P1-b）、digest（P1-c）、replenish（P1-c）、new_arrival（P1-d）只保留目标、依赖、未知项与已知硬约束；硬约束为：Agent 不得无用户确认创建任何主动推荐任务；digest 与 replenish 须用户逐个确认创建，F-PRIV-04「个性化推荐」开关关闭时不生成新任务并立即停止已有任务；digest 每用户最多 3 个、最短间隔 1 天；replenish 只用本 App 历史订单；new_arrival 首次运行只建基线不发提醒；通知分类：digest（精选）、new_arrival（上新）、replenish（复购）按「营销」类，promo_calendar（大促）按「订阅」类（PRD v2.1 §10.19 通知策略）；营销类推送的每日上限、免打扰是否对大促提醒放开，在各类型立项时定（见细则未知项）。 | 默认假设 | 规划/00 §4 范围表；规划/05 后续路线；隐私政策与 F-PRIV-04 个性化推荐开关 |
+| BR-WATCH-22 | **大促/精选/复购/上新路线**<br>营销活动（联盟活动采集、营销日历、开始提醒）按细则「营销活动」开发（负责人 2026-12-27）；promo_calendar 的系统日历与推送部分（P1-b）、digest（P1-c）、replenish（P1-c）、new_arrival（P1-d）只保留目标、依赖、未知项与已知硬约束；硬约束为：Agent 不得无用户确认创建任何主动推荐任务；digest 与 replenish 须用户逐个确认创建，F-PRIV-04「个性化推荐」开关关闭时不生成新任务并立即停止已有任务；digest 每用户最多 3 个、最短间隔 1 天；replenish 只用本 App 历史订单；new_arrival 首次运行只建基线不发提醒；通知分类：digest（精选）、new_arrival（上新）、replenish（复购）按「营销」类，promo_calendar（大促）按「订阅」类（PRD v2.1 §10.19 通知策略）；营销类推送的每日上限、免打扰是否对大促提醒放开，在各类型立项时定（见细则未知项）。 | 默认假设 | 规划/00 §4 范围表；规划/05 后续路线；隐私政策与 F-PRIV-04 个性化推荐开关 |
 | BR-WATCH-23 | **数据来源、隐私与合规**<br>提醒使用的价格、券、库存只能来自联盟接口，不得做页面采集；轮询、判定、价格计算不得使用模型。用户的提醒列表属于个人偏好数据：必须写入隐私政策，用户可在「我的提醒」查看全部并删除。用户主动删除（cancelled）：立即对用户不可见并停止一切处理，watch.cancelled_retention_days（7）天内物理删除或去标识（只保留不含 user_id 的聚合统计）；自然到期（expired）：expires_at 起 watch.expired_retention_days（90）天后删除（覆盖 30 天续期宽限）；watch_status_log、watch_event、订阅类站内信与 watch 同期删除。账号注销：提交注销即全部 watch 置 paused、停止查询与推送（BR-WATCH-10）；冷静期结束随 F-ACC-10 删除 watch、watch_status_log、watch_event 与关联站内信。后台按用户查看提醒必须脱敏（手机号、昵称）。营销类推送（精选、上新）需用户单独开启，iOS 须明示同意。保留期与删除方式以法务确认为准。 | 待决策 | 隐私政策文本（规划/06 F 节）；规划/01 F-ACC-10、F-PRIV-08；后台提醒查询页 WT-12；retention.purge；配置 watch.cancelled_retention_days、watch.expired_retention_days |
 | BR-WATCH-24 | **监控指标与误报率**<br>误报率按以下口径计算：以 notification 为单位去重，每条 notification 只取首次点击时落地页的实时报价（click_quote，且与提醒口径同 api_kind）；分母 = 7 天滚动窗口（按点击时间）内首次点击且实时报价 fetch_status=ok 并返回价格的 notification 数，off_shelf / not_found 不进分母，单独统计「点击时已下架率」；分子 = 其中实时 final_price_fen > 该 notification.delivered_price_fen（整数分严格大于）的数量；按平台分别计算，样本 &lt; watch.alert.min_samples（50）时不告警。误报率 > 2% 或提醒配额桶使用率 > 90% 必须告警。放量门槛：单平台 7 天内有效样本 ≥ 50 且误报率 &lt; 2% 才可扩大放量，样本不足时维持当前灰度比例。另须上报：有效提醒数与人均数、各层查询量、抓取失败率、确认通过率、事件数与抑制率（按 suppress_reason 分）、各通道送达率与打开率、scene=watch_alert 的点击→下单转化（订单状态口径见细则）、关闭推送率。 | 默认假设 | 规划/02 §13 可观测；后台提醒监控页 WT-12；告警规则 WT-13；P1 放量门槛（BR-WATCH-27） |
 | BR-WATCH-25 | **降价提醒验收用例**<br>S3 验收用例只在 规划/10 §4 维护（AC-S3-nn；旧编号 WA-nn（= 13 §13.2 AC-WATCH-nn，Epic E21 WATCH）与 AC-S3-nn 的对应见 10 §5.4 与 §4.2「对应」列）；出门条件见 10 §1 S3（三家各跑一次，按平台独立判定）。本主题不再维护用例表；本文其他规则「验收用例」一栏写 AC-S3-nn 只作指向。 | 默认假设 | 规划/10 §1 S3、§4、§5.4；规划/05 S3 阶段验收 |
@@ -528,7 +528,7 @@ S4 若启用「观察到的最低价」标签，须先经法务确认与本禁�
 #### BR-WATCH-22 细则 · 大促/精选/复购/上新路线
 
 - 状态：默认假设
-- 默认值：只列目标、依赖与未知项，不开发；硬约束五条：① Agent 不得无用户确认创建任何主动推荐任务；② digest、replenish 须用户逐个确认创建，F-PRIV-04「个性化推荐」开关关闭时不生成新任务并立即停止已有任务；③ digest 每用户最多 3 个、最短间隔 1 天；④ replenish 只用本 App 历史订单；⑤ new_arrival 首次运行只建基线不发提醒。通知分类：精选、上新、复购为营销类，大促为订阅类
+- 默认值：除下面「营销活动」外只列目标、依赖与未知项，不开发；硬约束五条：① Agent 不得无用户确认创建任何主动推荐任务；② digest、replenish 须用户逐个确认创建，F-PRIV-04「个性化推荐」开关关闭时不生成新任务并立即停止已有任务；③ digest 每用户最多 3 个、最短间隔 1 天；④ replenish 只用本 App 历史订单；⑤ new_arrival 首次运行只建基线不发提醒。通知分类：精选、上新、复购为营销类，大促为订阅类
 - 决策人：负责人
 - 依赖平台能力：无
 - 取代：无
@@ -542,6 +542,13 @@ S4 若启用「观察到的最低价」标签，须先经法务确认与本禁�
 | new_arrival | 品牌/关键词出现新商品时提醒 | 联盟「最新」排序检索、query_seen_item、规则过滤 + 批量小模型相关性 | 相关性抽检 ≥90% 的抽样方法；配额成本；所用模型是否在已备案/登记的生成式 AI 服务范围内（法务，06 F 节） |
 
 PRD v2.1 初值（仅参考，立项时定）：digest 90 天可续，new_arrival 90 天，replenish 持续可关，promo_calendar 到事件结束；营销类推送（精选、上新、复购）每人每日 2 条，按 +08:00 自然日计。MVP 已有的营销类只受 F-MSG-04「22:00–08:00 不发」约束，本主题不为 MVP 营销推送增设条数上限。
+营销活动（负责人 2026-12-27 要求开发，`docs/changes/20261227-营销活动采集日历转链提醒.md`；具体数值是代理补的工程默认）：
+- 来源：京东、拼多多用各自官方的活动列表接口，淘宝用大淘客的官方活动列表（平台能力见 09 README「活动会场」）。唯品会、美团没有查到可列活动的官方接口，由后台录入，只在日历里展示，不能进入会场。采集按平台开关，默认关；开着时每个平台约 6 小时采一次，失败约 30 分钟后重试。
+- 存储：各平台的活动存成同一种记录（标题、简介、规则、封面、起止时间）。后台改过的文字与显隐不被下次采集覆盖，时间与封面跟随平台。文字命中禁售词的自动不显示。活动没再出现在平台列表里时不推断为下架。
+- 日历：按北京日期，活动属于它起止时间触到的每一天（结束时刻恰为零点的不算当天）。能否进入会场由服务端按当前时间与开关判定；进入规则只在 BR-ATTR-29 ③。
+- 开始提醒：只由用户本人点击设置，不自动创建，也不因此申请任何系统权限。开始前约 10 分钟发一条站内信（模板 CAMPAIGN_STARTING，订阅类，只发站内信）；活动改时间按新时间；被隐藏、已结束或账号注销中的不发。每人最多 100 条待提醒。注销时删除（BR-ID-28）。
+- 未做：推送、写系统日历、活动分享、客户端页面。
+
 创建入口（PRD v2.1 §10.19，仅参考）：promo_calendar 为大促日历页与 Agent；digest 为 Agent 与精选设置页；replenish 为订单详情与系统建议卡（需个性化授权）；new_arrival 为 Agent。
 
 #### BR-WATCH-23 细则 · 数据来源、隐私与合规
