@@ -339,11 +339,13 @@ def worktree_sources(root: Path) -> Dict[str, str]:
 
 
 def git(root: Path, *args: str) -> bytes:
+    # lint: git-env the pre-commit hook hands over its own index (GIT_INDEX_FILE), which is what must be read
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=True).stdout
 
 
 def git_text(root: Path, spec: str) -> Optional[str]:
     """A file from the index (':path') or from a commit ('HEAD:path'); None when it is not there."""
+    # lint: git-env the same index as above
     done = subprocess.run(["git", "-C", str(root), "show", spec], capture_output=True)
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
 

@@ -422,6 +422,8 @@ def main(argv=None):
     try:
         if args.limit is not None and args.limit < 0:
             raise Problem("--limit 必须是非负整数")
+        if args.workers < 1:
+            raise Problem("--workers 至少是 1")
         try:
             board = json.loads(Path(args.board).read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:

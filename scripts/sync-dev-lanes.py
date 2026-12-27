@@ -498,7 +498,8 @@ def site_urls(sync_options: object = None) -> Dict[str, str]:
             except (OSError, UnicodeError):
                 continue
         return urls
-    except Exception:
+    except Exception as error:          # the overview still appears, with plain names where links would be
+        print(f"[lanes] WARN: 文档站地址没有读到，总览里的出处不带链接：{error}", file=sys.stderr)
         return {}
 
 

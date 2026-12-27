@@ -2278,6 +2278,8 @@ def main() -> int:
              "dev-lane overview is regenerated about once a minute and each rebuild would reload the page being read.",
     )
     args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error(f"--port must be between 0 and 65535, not {args.port}")
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(line_buffering=True)     # keep [oink] lines in order with Hugo's when logged to a file
 

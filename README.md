@@ -84,6 +84,22 @@ python3 scripts/check-doc-size.py --tighten
 
 上限不为放进变更说明而调高。手改登记文件调高只用于三种情况，并在 PR 说明里写理由：开头里「这份文件是什么、怎么用」确实要写长；给文件改了名（把原来那一项的键改成新路径）；修订附录里的错字或链接后变长。
 
+## 文档、脚本与页面的一致性检查
+
+以前出过的错各写成一条检查，由 `scripts/check.sh` 带着跑（CI 同样），也可以单独运行：
+
+```sh
+python3 scripts/check-refs.py
+python3 scripts/check-code.py
+python3 scripts/test-pages.py
+```
+
+- `check-refs.py`：编号、章节、锚点、文件路径指向不存在的东西，汇总与条数对不上，变更记录没登记，表格多格、裸尖括号等网页会吞掉的写法。每条规则对应的错写在脚本开头。`docs/changes/` 等历史记录可以提到已经搬走的东西。
+- `check-code.py`：`scripts/` 里的 Python 不许再犯的几种写法。确有理由的，在那一行上面写 `# lint: 规则名 原因`；理由失效后这条注释本身会报错。
+- `test-pages.py`：用无界面的 Chrome 打开看板和品牌预览实际操作，页面脚本报错也算失败。检查内容在 [scripts/page-checks/](scripts/page-checks/)。本机没有 Chrome 就跳过，CI 上没有则判失败。
+
+新修一个错，先问哪条规则能拦住它，再考虑单独的测试；加规则时同时在对应的 `test-check-*.py` 里埋一处错。
+
 ## 架构决策记录
 
 重要技术决定各写成一篇 ADR，放在 `docs/adr/`；[索引](docs/adr/README.md) 可以按编号、维度、时间线、状态、标签和取代关系查。索引里两个标记之间的部分由脚本从每篇 ADR 的头部（状态、日期、维度、标签、摘要、取代、被取代）和「演进」表生成，不手改：
