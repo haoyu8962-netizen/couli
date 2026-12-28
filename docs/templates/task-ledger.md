@@ -14,7 +14,7 @@
 | `id` | 是 | 05 的任务编号，可带后缀 | 文件名与它一致 |
 | `repo` | 是 | `rebate-platform` / `ios` / `android` / `harmony` | 任务落在哪个仓库 |
 | `title` | 是 | 一行 | 与 05 对应行含义一致 |
-| `type` | 是 | `impl` / `contract` / `migration` / `deps` / `test-change` / `guard-change` / `sync` | `contract`、`migration`、`deps` 各自全局串行；`migration` 分两段做：实现者只写 SQL，编排者在沙箱外执行并生成类型（规划/11 §2.3） |
+| `type` | 是 | `impl` / `contract` / `migration` / `deps` / `test-change` / `guard-change` / `sync` | `contract`、`migration`、`deps` 各自全局串行；`migration` 分两段做：实现者只写 SQL，负责该任务的主会话在沙箱外执行并生成类型（规划/11 §2.3） |
 | `refs` | 是 | BR / AC 编号列表 | 任务书按它抽规则原文 |
 | `refs_hash` | 是 | 编号 → 条目正文哈希 | 在办任务按当前版本核对。完成或作废后保留当时的指纹，后续同步不重写历史。 |
 | `contract_sections` | 否 | 04 的节号列表，如 `['2', '7']`、`['6.1', '8.4']` | 只用于 `type: contract`：任务书逐字带这些节，BR 只列编号与标题（规划/11 §5.3） |
