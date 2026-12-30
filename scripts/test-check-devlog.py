@@ -999,7 +999,7 @@ class RunTests(unittest.TestCase):
             for name in ("guide.md", ".temp.md", "context/current.md", "plan/unselected.md"):
                 p = root / name
                 p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_text("---\ntitle: Page\ndescription: Intro\n---\n[guide](GUIDE.md)\n")
+                p.write_text("---\ntitle: Page\ndescription: Intro\n---\n[guide](GUIDE.md)\n", encoding="utf-8")
             pages = lint.load_pages(root)
         self.assertEqual({p.rel for p in pages}, {"guide.md", "context/current.md"})
         self.assertEqual(checks(self.run_pages(*pages), "link"), [])
@@ -1026,10 +1026,10 @@ class RunTests(unittest.TestCase):
             source = root / "docs/guide.md"
             for p in (mirror, overview, source):
                 p.parent.mkdir(parents=True, exist_ok=True)
-            source.write_text("## Present\n")
-            mirror.write_text('---\nsource_path: "docs/guide.md"\nsource_sha256: "' + sync.source_digest(source.read_text())
-                              + '"\n---\n## Present\n')
-            overview.write_text("## 本轮 {#today}\n")
+            source.write_text("## Present\n", encoding="utf-8")
+            mirror.write_text('---\nsource_path: "docs/guide.md"\nsource_sha256: "' + sync.source_digest(source.read_text(encoding="utf-8"))
+                              + '"\n---\n## Present\n', encoding="utf-8")
+            overview.write_text("## 本轮 {#today}\n", encoding="utf-8")
             target = "/plan/11-collaboration/"
             reader = page("context/a.md", "---\ntitle: R\n---\n[ok](" + target + "#present) [ok](/devlog/lanes/#today)\n"
                           "[lost](" + target + "#gone)\n[lost](/devlog/lanes/#gone)\n")
@@ -1037,7 +1037,7 @@ class RunTests(unittest.TestCase):
             with mock.patch.object(lint, "CONTENT", content), mock.patch.object(lint, "REPO_ROOT", root):
                 found = checks(self.run_pages(reader, **context), "link")
                 self.assertEqual([(f.level, f.line) for f in found], [("WARN", 5), ("WARN", 6)])
-                source.write_text("## Different\n")
+                source.write_text("## Different\n", encoding="utf-8")
                 overview.unlink()
                 found = checks(self.run_pages(reader, **context), "link")
                 self.assertEqual(len(found), 4)
@@ -1160,7 +1160,7 @@ description: Example {#metadata}
             root = Path(tmp)
             (root / "context").mkdir()
             for name in ("gone", "denied", "io", "still-checked"):
-                (root / "context" / (name + ".md")).write_text("---\ndescription: d\n---\n")
+                (root / "context" / (name + ".md")).write_text("---\ndescription: d\n---\n", encoding="utf-8")
             read = Path.read_bytes
 
             def fault(path):

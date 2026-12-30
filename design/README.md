@@ -48,7 +48,7 @@
 
 - 原第 1 批、第 2 批、消息模板页、客服代办三对话框的画板登记（文件名与 sha256）已从本文件删除，需要时看本文件 2026-12-25 之前的 git 历史；画板本身一直只在本机运行目录，没有入库。
 - 原后台页面规格移到 [specs/_archive/admin/](specs/_archive/admin/)，三份后台线框说明移到 [wireframes/_archive/](wireframes/_archive/)：画板、布局与文案排法作废；接口、权限点、状态、返回码的对照仍可查，与 08、04 不一致时以 08、04 为准。
-- 其他文档里写作 `design/specs/admin-*.md`、`design/specs/admins.md` 的路径，都指归档目录里的同名文件。
+- 其他文档里写作 `design/specs/admin-*.md`、`design/specs/_archive/admin/admins.md` 的路径，都指归档目录里的同名文件。
 - 协议版本、申诉处理、内容管理、商品池这几页还没做，做的时候直接按标准做，不再等画板定稿。
 
 ## App 内高保真第 1 批定稿（2026-10-21）

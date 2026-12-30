@@ -36,13 +36,13 @@ class Publication(unittest.TestCase):
         self.root = Path(tmp.name)
         self.source = self.root / "docs/brand-integration.md"
         self.source.parent.mkdir()
-        self.source.write_text("# Brand\n\nOriginal.\n")
+        self.source.write_text("# Brand\n\nOriginal.\n", encoding="utf-8")
         self.native = self.root / "site/content/context/old.md"
         self.native.parent.mkdir(parents=True)
-        self.native.write_text("# Hand written\n")
+        self.native.write_text("# Hand written\n", encoding="utf-8")
         proposal = self.root / "docs/proposals/archived.md"
         proposal.parent.mkdir()
-        proposal.write_text("# Historical proposal\n")
+        proposal.write_text("# Historical proposal\n", encoding="utf-8")
         scripts = self.root / "scripts"
         scripts.mkdir()
         for name in ("sync-oink-docs.py", "sync-dev-lanes.py", "check-devlog.py", "kanban.py"):
@@ -67,11 +67,11 @@ class Publication(unittest.TestCase):
             self.sync.watch_sources_loop(self.opts, Ticks(*steps))
 
     def metadata(self):
-        return json.loads(self.sync.MIRROR_DATA.read_text())
+        return json.loads(self.sync.MIRROR_DATA.read_text(encoding="utf-8"))
 
     def brand(self):
-        return next(p for p in self.sync.CONTENT_DIR.rglob("*.md") if 'docs/brand-integration.md' in p.read_text()
-                    and "source_sha256:" in p.read_text() and p.name != "_index.md").read_text()
+        return next(p for p in self.sync.CONTENT_DIR.rglob("*.md") if 'docs/brand-integration.md' in p.read_text(encoding="utf-8")
+                    and "source_sha256:" in p.read_text(encoding="utf-8") and p.name != "_index.md").read_text(encoding="utf-8")
 
     def test_native_paths_are_positive_evidence_pinned_to_the_compared_commit(self):
         state = self.sync.mirror_state()
@@ -84,7 +84,7 @@ class Publication(unittest.TestCase):
         self.sync.apply_sync(self.opts)
         old = self.sync.MIRROR_DATA.read_bytes()
         page = self.native.with_name("new.md")
-        page.write_text("# Only local\n")
+        page.write_text("# Only local\n", encoding="utf-8")
         self.assertGreater(self.sync.apply_sync(self.opts, check_only=True)[0], 0)
         self.assertEqual(self.sync.MIRROR_DATA.read_bytes(), old)
         self.watch(lambda: None)
@@ -113,7 +113,7 @@ class Publication(unittest.TestCase):
 
     def test_gap_before_first_watch_tick_does_not_hide_an_edit(self):
         self.sync.apply_sync(self.opts)
-        self.source.write_text("# Brand\n\nSaved just before the watch loop.\n")
+        self.source.write_text("# Brand\n\nSaved just before the watch loop.\n", encoding="utf-8")
         self.watch(lambda: None)
         self.assertIn("Saved just before", self.brand())
         self.assertIn("mirror_drift:", self.brand())
@@ -123,8 +123,8 @@ class Publication(unittest.TestCase):
 
         def edit_once():
             state = compare()
-            if "Original" in self.source.read_text():
-                self.source.write_text("# Brand\n\nUpdated while reading.\n")
+            if "Original" in self.source.read_text(encoding="utf-8"):
+                self.source.write_text("# Brand\n\nUpdated while reading.\n", encoding="utf-8")
             return state
 
         with mock.patch.object(self.sync, "mirror_state", side_effect=edit_once):
@@ -164,7 +164,7 @@ class Publication(unittest.TestCase):
 
         with mock.patch.object(self.sync, "sync_process_lock", after_production), \
                 mock.patch.object(self.sync, "refresh_lanes", return_value=True) as lanes:
-            self.watch(lambda: self.source.write_text("# Edited\n"))
+            self.watch(lambda: self.source.write_text("# Edited\n", encoding="utf-8"))
         self.assertTrue(changed)
         self.assertEqual(self.metadata()["profile"], self.sync.sync_profile(self.opts))
         self.assertFalse(list(self.sync.CONTENT_DIR.rglob("archived.md")))
@@ -173,7 +173,7 @@ class Publication(unittest.TestCase):
     def test_native_content_edit_does_not_rebuild_the_mirror(self):
         self.sync.apply_sync(self.opts)
         with mock.patch.object(self.sync, "apply_sync", wraps=self.sync.apply_sync) as apply:
-            self.watch(lambda: self.native.write_text("# Revised\n"))
+            self.watch(lambda: self.native.write_text("# Revised\n", encoding="utf-8"))
         apply.assert_not_called()
 
     def test_a_competing_profile_during_lock_conversion_stops_preview(self):
@@ -209,7 +209,7 @@ class Publication(unittest.TestCase):
 
         def changing():
             state = compare()
-            self.source.write_text(self.source.read_text() + "More.\n")
+            self.source.write_text(self.source.read_text(encoding="utf-8") + "More.\n", encoding="utf-8")
             return state
 
         with mock.patch.object(self.sync, "mirror_state", side_effect=changing) as called:
@@ -222,7 +222,7 @@ class Publication(unittest.TestCase):
 
     def test_change_of_ref_between_sync_and_watcher_rechecks_native_menu(self):
         added = self.native.with_name("new.md")
-        added.write_text("# New")
+        added.write_text("# New", encoding="utf-8")
         self.sync.apply_sync(self.opts)
         self.assertIn("context/new.md", self.metadata()["native_unmerged"])
         git(self.root, "add", "site/content/context/new.md")

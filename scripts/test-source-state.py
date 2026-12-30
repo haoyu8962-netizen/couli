@@ -86,7 +86,7 @@ class SourceState(unittest.TestCase):
         with mock.patch.object(kb, "ROOT", self.plan):
             for spec, plan, expected in ((self.a, self.a, (0, 0)), (b, self.a, (1, 0)),
                                          (self.a, b, (0, 1)), (b, c, (1, 1)), ("1"*40, b, (None, None))):
-                (self.plan / "SPEC_REF").write_text(spec + "\n")
+                (self.plan / "SPEC_REF").write_text(spec + "\n", encoding="utf-8")
                 self.commit("pin")
                 item = kb.code_metrics(self.repo, "HEAD", plan)["spec_ref"]
                 self.assertEqual((item.get("ahead"), item.get("behind")), expected)
@@ -107,7 +107,7 @@ class SourceState(unittest.TestCase):
             self.assertFalse(self.repo.files(self.a, "docs"))
 
     def test_failed_second_comparison_never_clears_warning(self):
-        self.file.write_text("local\n")
+        self.file.write_text("local\n", encoding="utf-8")
         path = self.file.relative_to(self.plan).as_posix()
         self.assertIn(path, sync.mirror_state().unmerged)
         original = sync.git_names
@@ -128,8 +128,8 @@ class SourceState(unittest.TestCase):
     def test_unverified_mirror_never_enables_native_edit_links(self):
         native = sync.CONTENT_DIR / "devlog/notes/new.md"
         native.parent.mkdir(parents=True)
-        native.write_text("local only\n")
-        self.file.write_text("local revision\n")
+        native.write_text("local only\n", encoding="utf-8")
+        self.file.write_text("local revision\n", encoding="utf-8")
         metadata = self.root / "mirror.json"
         original = sync.git_names
         for fail_at in (2, 3, None):
@@ -145,7 +145,7 @@ class SourceState(unittest.TestCase):
             with self.subTest(fail_at=fail_at), mock.patch.object(sync, "git_names", side_effect=fail), \
                     mock.patch.object(sync, "MIRROR_DATA", metadata):
                 sync.write_mirror_data(sync.mirror_state())
-                published = json.loads(metadata.read_text())
+                published = json.loads(metadata.read_text(encoding="utf-8"))
                 if fail_at is not None:
                     self.assertIsNone(published["remote"])
                 else:
@@ -161,7 +161,7 @@ class SourceState(unittest.TestCase):
             return True
 
         for extra in ([], ["--build"]):
-            self.file.write_text("# Version %s\n" % len(extra))
+            self.file.write_text("# Version %s\n" % len(extra), encoding="utf-8")
             sha = self.commit("change")
             git(self.plan, "update-ref", ORIGIN, sha)
             events.clear()
@@ -185,7 +185,7 @@ class SourceState(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(content, encoding="utf-8")
         self.assertIn(name, lanes.site_urls(options))
-        self.file.write_text("new version\n")
+        self.file.write_text("new version\n", encoding="utf-8")
         self.assertNotIn(name, lanes.site_urls(options))
 
     def test_failed_fetch_cannot_claim_to_have_verified_the_remote(self):
@@ -203,7 +203,7 @@ class SourceState(unittest.TestCase):
     def test_link_check_and_overview_use_the_selected_window_and_outputs(self):
         lint = lanes.load_script("check_devlog", "check-devlog.py")
         other = self.file.with_name("20261108-latest.md")
-        other.write_text("# New\n")
+        other.write_text("# New\n", encoding="utf-8")
         name = self.file.relative_to(self.plan).as_posix()
         selected = next(sp for sp in sync.collect_doc_specs(sync.SyncOptions())[0] if sp.source_rel == name)
         old = sync.target_to_url(selected.target_rel)
@@ -211,7 +211,7 @@ class SourceState(unittest.TestCase):
                                "[pack](/plan/llms-full.txt)\n[proposal](/decisions/proposals/)\n")
         stale = sync.CONTENT_DIR / "decisions/proposals/_index.md"
         stale.parent.mkdir(parents=True)
-        stale.write_text("# An obsolete generated section\n")
+        stale.write_text("# An obsolete generated section\n", encoding="utf-8")
         with mock.patch.object(lint, "CONTENT", sync.CONTENT_DIR), mock.patch.object(lint, "load_pages", return_value=[page]), \
                 mock.patch.object(kb, "ROOT", self.plan), mock.patch.object(kb, "sibling", return_value=self.root / "absent"):
             for opts, count in ((sync.SyncOptions(changes_days=1), 3), (sync.SyncOptions(), 2),
@@ -270,7 +270,7 @@ class SourceState(unittest.TestCase):
                                  "[current](/devlog/lanes/#current) [outdated](/devlog/lanes/#old)\n")
         path = sync.CONTENT_DIR / "devlog/lanes.md"
         path.parent.mkdir(parents=True)
-        path.write_text("## Before {#old}\n")
+        path.write_text("## Before {#old}\n", encoding="utf-8")
         render = mock.Mock(return_value="## Now {#current}\n")
         with mock.patch.object(lint, "CONTENT", sync.CONTENT_DIR), \
                 mock.patch.object(lint, "load_pages", return_value=[reader]), \
@@ -280,6 +280,17 @@ class SourceState(unittest.TestCase):
         render.assert_called_once_with()
         links = [f["message"] for f in docs["findings"] if f["check"] == "link"]
         self.assertEqual(links, ["目标页没有这个锚点：/devlog/lanes/#old"])
+
+    def test_the_overview_gets_the_options_of_the_running_sync(self):
+        """Without them it checks and links pages this build is about to delete (F43)."""
+        options = sync.SyncOptions(changes_days=3)
+        fake = mock.Mock()
+        fake.refresh.return_value = (False, {})
+        fake.count_summary.return_value = ""
+        with mock.patch.object(sync, "load_sibling", return_value=fake):
+            self.assertTrue(sync.refresh_lanes(fetch=False, quiet=True, opts=options, prefetched_board="board"))
+        self.assertIs(options, fake.refresh.call_args.kwargs["sync_options"])
+        self.assertEqual("board", fake.refresh.call_args.kwargs["prefetched_board"])
 
     def test_lint_uses_selected_engineering_repository(self):
         lint = lanes.load_script("check_devlog", "check-devlog.py")
