@@ -53,6 +53,32 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(self.dimensions["decisions"]["buckets"], {"done": 46})
         self.assertEqual(self.dimensions["decisions"]["pct"], 100)
 
+    def test_what_the_triage_script_needs_leaves_the_board_with_the_card(self):
+        """jev-triage.py is tested with cards written by hand; these are the ones the board really sends (F24, F65)."""
+        rows = {"甲-01": "待确认；由负责人决定，不交给 Jev", "甲-02": "随便写的一句", "甲-03": "待确认"}
+        text = "# 待补\n## A. 待确认\n| # | 问题 | 状态 | 截止 |\n| --- | --- | --- | --- |\n" + "\n".join(
+            f"| {ident} | 问题 | {status} | 等法务意见后 |" for ident, status in rows.items())
+        items = kb.Items([], kb.date.today())
+        with mock.patch.object(kb, "tables", return_value=kb.scan_tables(kb.DOC_PENDING, text)):
+            kb.parse_pending(items, [].append)
+        cards = {card["id"]: card for card in items.items}
+        self.assertEqual(set(rows), set(cards))
+        self.assertIn("不交给 Jev", cards["甲-01"].get("manual_reason", ""))
+        self.assertEqual([False, True, False], [cards[ident]["status_unclassified"] for ident in rows])
+        self.assertEqual({"等法务意见后"}, {card["due"] for card in cards.values()})
+
+    def test_a_partly_settled_row_waits_for_whoever_is_left(self):
+        text = "# 待补\n## A. 待确认\n| # | 问题 | 状态 |\n| --- | --- | --- |\n| 甲 | 问题 | 部分已确认，其余待法务确认 |\n| 乙 | 问题 | 待确认 |"
+        items = kb.Items([], kb.date.today())
+        with mock.patch.object(kb, "tables", return_value=kb.scan_tables(kb.DOC_PENDING, text)):
+            kb.parse_pending(items, [].append)
+        self.assertEqual([("甲", "法务"), ("乙", "负责人")], [(card["id"], card["owner"]) for card in items.items])
+
+    def test_every_line_of_work_is_read_in_running_text(self):
+        for line in (name for name in kb.LINES if name != "DSX"):       # DSX keys have their own table and pattern
+            with self.subTest(line=line):
+                self.assertEqual([f"{line}-01", f"{line}-02"], kb.expand_task_ids(f"先做 {line}-01…02"))
+
     def test_missing_empty_and_malformed_default_tables_are_distinguished(self):
         header = "| # | 事项 | 默认 | 为什么 | 截止 |\n| --- | --- | --- | --- | --- |"
         for name, contents in (("缺少", ""), ("表头", header.replace("截止", "期限")), ("空表", header)):

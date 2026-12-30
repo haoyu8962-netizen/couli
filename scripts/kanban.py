@@ -2141,6 +2141,8 @@ def main():
     mode.add_argument("--json", action="store_true", help="把看板数据打印成 JSON")
     mode.add_argument("--export", metavar="文件", help="导出单文件静态快照")
     args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error(f"--port 要在 0 到 65535 之间，收到 {args.port}")
 
     board = Board(args.code_repo or sibling("rebate-platform"), args.runs_dir or sibling("couli-runs"), args.local)
     if args.check or args.json or args.export:

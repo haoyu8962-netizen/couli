@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Exercise each Git fixture in a child process with a disposable caller repository."""
 
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
-from git_test_support import fixture_env, git
+from git_test_support import clone_repo, fixture_env, git
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -40,6 +42,16 @@ class GitIsolationTests(unittest.TestCase):
                 self.assertEqual(git(caller, "ls-files", "--stage"), index)
                 self.assertTrue(git(caller, "write-tree"))
                 self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_setting_in_the_home_folder_does_not_reach_the_fixtures(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            (home / ".gitconfig").write_text("[clone]\n\tdefaultRemoteName = upstream\n[init]\n\tdefaultBranch = odd\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"HOME": str(home)}):
+                git(home, "init", "-q", "plain")
+                self.assertNotEqual("refs/heads/odd", git(home / "plain", "symbolic-ref", "HEAD"))
+                clone_repo(home / "plain", home / "copy")
+                self.assertEqual("origin", git(home / "copy", "remote"))
 
 
 if __name__ == "__main__":

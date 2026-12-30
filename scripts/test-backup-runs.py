@@ -32,7 +32,7 @@ class Backup(unittest.TestCase):
     def write(self, name, text):
         path = self.source / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         return path
 
     def copy(self):
@@ -48,9 +48,9 @@ class Backup(unittest.TestCase):
         self.write("B3-lane/notices.md", "")
         (self.source / "HANDOFF.md").unlink()
         first, second = self.copy()
-        self.assertEqual((first / "B3-lane/notices.md").read_text(), "notices")
-        self.assertEqual((first / "HANDOFF.md").read_text(), "hand-off")
-        self.assertEqual((second / "B3-lane/notices.md").read_text(), "")
+        self.assertEqual((first / "B3-lane/notices.md").read_text(encoding="utf-8"), "notices")
+        self.assertEqual((first / "HANDOFF.md").read_text(encoding="utf-8"), "hand-off")
+        self.assertEqual((second / "B3-lane/notices.md").read_text(encoding="utf-8"), "")
         self.assertFalse((second / "HANDOFF.md").exists())
 
     def test_a_record_rewritten_at_the_same_size_and_time_is_copied_again(self):
@@ -58,16 +58,16 @@ class Backup(unittest.TestCase):
         self.copy()
         os.utime(self.write("OPS-lane/state.json", "[]"), ns=(before.st_atime_ns, before.st_mtime_ns))
         first, second = self.copy()
-        self.assertEqual((first / "OPS-lane/state.json").read_text(), "{}")
-        self.assertEqual((second / "OPS-lane/state.json").read_text(), "[]")
+        self.assertEqual((first / "OPS-lane/state.json").read_text(encoding="utf-8"), "{}")
+        self.assertEqual((second / "OPS-lane/state.json").read_text(encoding="utf-8"), "[]")
 
     def test_a_record_moved_back_out_of_a_copy_does_not_tie_the_other_copies_to_it(self):
         self.copy()
         first, second = self.copy()
         (second / "HANDOFF.md").rename(self.source / "HANDOFF.md")
-        with open(self.source / "HANDOFF.md", "a") as record:
+        with open(self.source / "HANDOFF.md", "a", encoding="utf-8") as record:
             record.write(" and more")
-        self.assertEqual((first / "HANDOFF.md").read_text(), "hand-off")
+        self.assertEqual((first / "HANDOFF.md").read_text(encoding="utf-8"), "hand-off")
 
     def test_only_written_records_are_copied(self):
         big = "x" * (runs.MAX_BYTES + 1)
@@ -115,12 +115,12 @@ class Backup(unittest.TestCase):
     def test_records_are_cloned(self):
         with mock.patch.object(runs.shutil, "copy2", side_effect=AssertionError("copied, not cloned")):
             only, = self.copy()
-        self.assertEqual((only / "HANDOFF.md").read_text(), "hand-off")
+        self.assertEqual((only / "HANDOFF.md").read_text(encoding="utf-8"), "hand-off")
 
     def test_another_disk_gets_ordinary_copies(self):
         with mock.patch.object(runs, "clonefile", lambda *_: -1):
             only, = self.copy()
-        self.assertEqual((only / "HANDOFF.md").read_text(), "hand-off")
+        self.assertEqual((only / "HANDOFF.md").read_text(encoding="utf-8"), "hand-off")
 
     def test_the_oldest_copies_go_first(self):
         for _ in range(runs.KEEP + 2):
