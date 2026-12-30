@@ -6,7 +6,7 @@
 - 标签：字段加密、主密钥、KMS、staging
 - 摘要：staging 的字段加密主密钥先用节点上的本地文件，prod 仍只用 KMS。
 - 取代：ADR-0001 §2「鉴权与密钥」行「云上用 KMS 实现」中 **staging** 的部分；prod 不变
-- 被取代：无
+- 被取代：§2「prod 只能 `kms`」在生产内测期的部分，被 ADR-0029 取代（负责人 2026-12-26）
 - 相关：ADR-0001 §2；ADR-0002（staging 节点）；`规划/02` §12.3、§12.6；`规划/08` BR-ID-33；代码仓库 `apps/api/src/modules/platform/config/keyring.ts`、`keyring-startup.ts`（B1-01k）；部署底座 B1-01zc
 
 ## 1. 背景

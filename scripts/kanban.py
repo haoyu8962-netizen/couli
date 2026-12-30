@@ -16,6 +16,10 @@ Unless --fetch 0 is given, each remote main is fetched into the private ref refs
 ref or working file is touched. --local reads the planning files next to this script
 instead, to preview edits that are not merged yet. The page reloads its data whenever a
 source changes.
+
+--check passes or fails on this repository alone. WARN is a table, section or column here that
+went unread, and makes it exit 1. What it finds in the other repositories and the run directory,
+such as a ledger task that 05 does not have, is printed as NOTE and never changes the exit code.
 """
 
 import argparse
@@ -383,7 +387,10 @@ class Repo:
 
     @property
     def available(self):
-        return (self.path / ".git").exists()
+        try:
+            return (self.path / ".git").exists()
+        except OSError:                             # no permission, or a name the system refuses
+            return False
 
     def commit(self, ref):
         parts = (git_text(self.path, "log", "-1", "--format=%H %ct", ref, "--") or "").split()
@@ -1611,6 +1618,13 @@ def parse_approvals(warn):
 def build(board, version, plan_ref):
     warnings = []
     warn = warnings.append
+    # The warnings that come from outside this repository: shown like the others, but --check does not fail on them.
+    external = []
+
+    def warn_external(text):
+        warnings.append(text)
+        external.append(text)
+
     now = datetime.now(TZ)
     today = now.date()
     moment = lambda stamp: datetime.fromtimestamp(stamp, TZ).strftime("%m-%d %H:%M")
@@ -1626,17 +1640,17 @@ def build(board, version, plan_ref):
         if not board.local:
             warn("规划仓库里找不到 main 的提交，改读脚本旁边的本机文件")
 
-    def read(label, default, parse, *args):
+    def read(label, default, parse, *args, report=warn):
         """Run one parser; a source it cannot cope with costs that part of the board, not all of it."""
         try:
             return parse(*args)
         except Exception as error:
-            warn(f"{label}解析出错（{type(error).__name__}: {error}），这一部分没有显示")
+            report(f"{label}解析出错（{type(error).__name__}: {error}），这一部分没有显示")
             return default
 
-    for name, repo in (("规划仓库", board.plan), ("代码仓库", board.code)):
+    for name, repo, report_fetch in (("规划仓库", board.plan, warn), ("代码仓库", board.code, warn_external)):
         if repo.fetch_error:
-            warn(f"{name}{repo.fetch_error}，数据可能落后")
+            report_fetch(f"{name}{repo.fetch_error}，数据可能落后")
     if plan_ref and plan_ref[0] == "HEAD":
         warn("规划仓库" + (board.plan.ref_warning or "没有远端 main 的引用") + "，读的是本地检出的提交，可能落后或含未合并的内容")
     weeks = read("05 周计划", [], parse_weeks, warn)
@@ -1664,30 +1678,31 @@ def build(board, version, plan_ref):
         entries = code.ledger(sha)
         if name == "HEAD":
             ledger.update(local_only=True, local_count=len(entries) if entries is not None else "未知")
-            warn("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
+            warn_external("代码仓库" + (code.ref_warning or "没有远端 main 的引用") + "，本地检出的台账不能确认主干进度")
         else:
             metrics = code_metrics(code, sha, plan_ref[1] if plan_ref else "HEAD")
             titles = merged_titles(code, sha)
             ledger["history_available"] = titles is not None
             merged = titles or {}
             if titles is None:
-                warn("代码仓库主干合并记录读取失败，无法核对台账中尚未更新的状态")
+                warn_external("代码仓库主干合并记录读取失败，无法核对台账中尚未更新的状态")
                 ledger["retry"] = True
             if entries is None:
-                warn(f"代码仓库 {ledger['ref']} 上的 ops/tasks 台账读取失败，开发状态未知")
+                warn_external(f"代码仓库 {ledger['ref']} 上的 ops/tasks 台账读取失败，开发状态未知")
                 ledger["retry"] = True
             else:
                 ledger.update(available=True, entries=entries)
                 if not entries:
-                    warn(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
-    inflight = read("运行目录", None, read_inflight, board.runs) if board.runs.is_dir() else None
+                    warn_external(f"代码仓库 {ledger['ref']} 上没有读到 ops/tasks 台账")
+    inflight = read("运行目录", None, read_inflight, board.runs, report=warn_external) if board.runs.is_dir() else None
     # Run files are fingerprinted. Cache a malformed file as unknown until it changes.
     # Git reads need an explicit retry because recovery need not move the commit.
     board.inflight = inflight or {}
     board.unfinished = [entry["id"] for entry in ledger["entries"]
                         if entry["status"] not in ("done", "void") and entry["id"] in board.inflight]
     note_activity(board.inflight, board.runs, board.unfinished)
-    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], board.inflight, merged, warn)
+    orphans = read("台账合并", [], join_ledger, tasks, ledger["entries"], board.inflight, merged, warn_external,
+                   report=warn_external)
     clients, commits = [], {}
     for name, repo in board.clients:
         ref = board.client_refs.get(name)
@@ -1695,7 +1710,7 @@ def build(board, version, plan_ref):
         clients.append({"name": name, "repo": repo.path.name, "available": commits[name] is not None,
                         "sha": ref[1][:7] if ref else None, "committed_at": moment(ref[2]) if ref else None,
                         "note": repo.fetch_error or repo.ref_warning})
-    read("客户端提交", None, join_clients, tasks, commits)
+    read("客户端提交", None, join_clients, tasks, commits, report=warn_external)
     for task in tasks:
         task["stages"] = stage_of.get(task["id"], [])
         active = [row for row in task["ledger"] if row["state"] != "void"]
@@ -1875,7 +1890,7 @@ def build(board, version, plan_ref):
 
     return {
         "version": version, "generated_at": now.isoformat(timespec="seconds"), "today": today.isoformat(),
-        "warnings": warnings, "notes": notes,
+        "warnings": warnings, "external": external, "notes": notes,
         "sources": {
             "planning": planning,
             "ledger": {key: value for key, value in ledger.items() if key != "entries"},
@@ -1914,6 +1929,11 @@ def build(board, version, plan_ref):
     }
 
 
+def own_warnings(data):
+    """The warnings about this repository, which are the ones --check fails on."""
+    return [text for text in data["warnings"] if text not in data["external"]]
+
+
 def report(data):
     """Plain-text summary for --check."""
     planning = data["sources"]["planning"]
@@ -1927,9 +1947,9 @@ def report(data):
     for item in data["planning"]["dimensions"]:
         counts = "，".join(f"{item['labels'].get(key) or STATUS_LABEL[key]} {value}" for key, value in item["buckets"].items())
         lines.append(f"  {item['title']}（{item['source']}）：{item['note'] if item.get('unknown') else counts}")
-    for text in data["notes"]:
+    for text in [*data["notes"], *data["external"]]:
         lines.append(f"NOTE: {text}")
-    for text in data["warnings"]:
+    for text in own_warnings(data):
         lines.append(f"WARN: {text}")
     return lines
 
@@ -2025,6 +2045,24 @@ class Board:
             with ThreadPoolExecutor(max_workers=len(repos)) as pool:
                 list(pool.map(Repo.fetch, repos))
         self.client_refs_at = None
+
+
+def check(board, fetch):
+    """Print the --check summary and return the exit code, which only this repository's files decide."""
+    try:
+        if fetch:
+            board.fetch()
+        data = board.get()
+    except Exception as error:
+        # Read again with nothing next to this repository. An error of our own comes back and still fails the check.
+        alone = Board(os.devnull, os.devnull, board.local)
+        alone.plan = board.plan
+        data = alone.get()
+        text = f"读取其他仓库或运行目录时出错（{type(error).__name__}: {error}），以下没有计入它们的内容"
+        data = {**data, "warnings": [*data["warnings"], text], "external": [*data["external"], text]}
+    for line in report(data):
+        print(line.encode("utf-8", "replace").decode("utf-8"))      # a path or an ID from outside may not be printable
+    return 1 if own_warnings(data) else 0
 
 
 def fetch_loop(board, seconds):
@@ -2137,7 +2175,8 @@ def main():
     parser.add_argument("--local", action="store_true",
                         help="规划文档读脚本旁边的本机文件，用来看还没合并的改动（默认读规划仓库的远端 main）")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="解析一遍，报告读不到的表、小节或列，不启动服务")
+    mode.add_argument("--check", action="store_true", help="解析一遍，不启动服务：本仓库有读不到的表、小节或列时报 WARN 并返回非零；"
+                           "其他仓库和运行目录的问题只报 NOTE，不影响退出码")
     mode.add_argument("--json", action="store_true", help="把看板数据打印成 JSON")
     mode.add_argument("--export", metavar="文件", help="导出单文件静态快照")
     args = parser.parse_args()
@@ -2145,20 +2184,19 @@ def main():
         parser.error(f"--port 要在 0 到 65535 之间，收到 {args.port}")
 
     board = Board(args.code_repo or sibling("rebate-platform"), args.runs_dir or sibling("couli-runs"), args.local)
-    if args.check or args.json or args.export:
+    if args.check:
+        return check(board, args.fetch)
+    if args.json or args.export:
         if args.fetch:
             board.fetch()
         data = board.get()
         if args.json:
             json.dump(data, sys.stdout, ensure_ascii=False, indent=1)
             print()
-        elif args.export:
+        else:
             Path(args.export).write_text(export_html(data), encoding="utf-8")
             print(f"OK: 已导出 {args.export}")
-        else:
-            for line in report(data):
-                print(line)
-        return 1 if args.check and data["warnings"] else 0
+        return 0
 
     hosts = {f"127.0.0.1:{args.port}", f"localhost:{args.port}"}
     try:
