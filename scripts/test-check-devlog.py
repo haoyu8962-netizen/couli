@@ -6,8 +6,11 @@ Set COULI_TEST_HUGO=1 to also render the list/quote fixtures using the cached si
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -15,13 +18,22 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from git_test_support import clone_repo, git, isolate_git as setUpModule
+from git_test_support import clone_repo, git, isolate_git
 
 SCRIPTS = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("check_devlog", SCRIPTS / "check-devlog.py")
 lint = importlib.util.module_from_spec(spec)
 sys.modules["check_devlog"] = lint
 spec.loader.exec_module(lint)
+
+
+def setUpModule() -> None:
+    isolate_git()
+    # The real repositories next to this one are never read: no test may depend on what a machine has there.
+    patch = mock.patch.object(lint.load_script("kanban", "kanban.py"), "sibling", lambda name: Path("/nonexistent") / name)
+    patch.start()
+    unittest.addModuleCleanup(patch.stop)
+
 
 GOOD_REPORT = """---
 title: 一份合格的报告
@@ -457,8 +469,8 @@ class RunTests(unittest.TestCase):
         text = GOOD_REPORT + "\n| A4 | 最近一条新 PR 为 #1143，仍在途 | 待 `funds` 线起 PR |\n规划 PR #48 待合并。\n"
         found = checks(self.run_pages(page("devlog/reports/20261202-x.md", text)), "pending-pr")
         self.assertEqual([(item.level, "#1143" in item.message, "代码仓库" in item.message) for item in found[:1]],
-                         [("ERROR", True, True)])
-        self.assertTrue(any("#48" in item.message and "规划仓库" in item.message for item in found))
+                         [("WARN", True, True)])
+        self.assertTrue(any(item.level == "ERROR" and "#48" in item.message and "规划仓库" in item.message for item in found))
         self.assertEqual(len(found), 2)
 
     def test_pending_pr_needs_the_pending_word_next_to_the_number(self) -> None:
@@ -490,12 +502,12 @@ class RunTests(unittest.TestCase):
         # a note that still calls a merged pull request unmerged is an error, not a pass
         frozen = GOOD_REPORT.replace("doc_status: 现行", "doc_status: 快照") + "\n规划 PR #48 待合并。\n"
         stale = frozen.replace("> [!IMPORTANT] 结论先行",
-                               "> [!NOTE] 后续进展（截至 2026-12-10）\n> - 代码仓库 PR #1143（CT-06，26 张），截至 12-10 未合并。\n"
+                               "> [!NOTE] 后续进展（截至 2026-12-10）\n> - 规划仓库 PR #49（CT-06，26 张），截至 12-10 未合并。\n"
                                "> - #1142 已于 12-04 合并。\n\n> [!IMPORTANT] 结论先行")
         found = checks(self.run_pages(page("devlog/reports/20261202-x.md", stale)), "pending-pr")
-        self.assertEqual([(item.level, "#1143" in item.message, "后续进展" in item.message) for item in found],
+        self.assertEqual([(item.level, "#49" in item.message, "后续进展" in item.message) for item in found],
                          [("ERROR", True, True)])
-        self.assertEqual(found[0].line, stale.split("\n").index("> - 代码仓库 PR #1143（CT-06，26 张），截至 12-10 未合并。") + 1)
+        self.assertEqual(found[0].line, stale.split("\n").index("> - 规划仓库 PR #49（CT-06，26 张），截至 12-10 未合并。") + 1)
 
     def test_baseline_commit_must_be_on_a_remote_main(self) -> None:
         states = {"9fdadf1": False, "deadbee1": None, "557dd05": True}
@@ -706,7 +718,7 @@ class RunTests(unittest.TestCase):
                      "#1148 第一版已合并，这个 PR 尚未合并", "#1148 前版已合并，**本次 PR** 仍待评审",
                      "#1148 之前的提交已合并，本次仍未合并", "#1148 前版已合并，现在这张仍未合并",
                      "#1148 前版已合并，目前这条 PR 还没合并", "#1148 前版已合并，本轮 PR 评审中"):
-            self.assertEqual(diagnostics(line), ["ERROR"], line)
+            self.assertEqual(diagnostics(line), ["WARN"], line)
         for line in ("#1148 已合并，另一个补丁未合并", "#1148 已合并，#1149 未合并",
                      "#1148 已合并，这张表还未合并", "#1148 合并了，A6 没合入前不能开工",
                      "#1148 前版已合并，这一张也已合并", "#1148 已合并，本 PR 把余额拆成可用与在途",
@@ -856,7 +868,7 @@ class RunTests(unittest.TestCase):
         text = GOOD_REPORT + "\n代码 PR #1143 未合入主干。\n规划 PR #48 尚未入主干。\n"
         found = checks(self.run_pages(page("devlog/reports/20261202-x.md", text)), "pending-pr")
         self.assertEqual([(item.level, "#1143" in item.message or "#48" in item.message) for item in found],
-                         [("ERROR", True), ("ERROR", True)])
+                         [("WARN", True), ("ERROR", True)])
 
     def test_front_matter_hugo_would_refuse_is_an_error(self) -> None:
         def faults(front: str):
@@ -1535,7 +1547,7 @@ description: Example {#metadata}
         text = GOOD_REPORT + "\n" + "\n".join(lines) + "\n"
         found = checks(self.run_pages(page("devlog/reports/20261202-x.md", text), merged_code=set(range(1140, 1150))), "pending-pr")
         self.assertEqual([(item.level, item.message[:11]) for item in found],
-                         [("ERROR", f"写着 #{number} 还没") for number in (1142, 1143, 1144, 1145)])
+                         [("WARN", f"写着 #{number} 还没") for number in (1142, 1143, 1144, 1145)])
 
     def test_a_report_copied_from_the_template_is_caught(self) -> None:
         import tempfile
@@ -2018,6 +2030,100 @@ description: Example {#metadata}
         lines = lint.report([lint.Finding("ERROR", "link", "a.md", 3, "x"), lint.Finding("WARN", "fields", "a.md", 9, "y")])
         self.assertEqual(lines[-1], "[devlog] FAIL: 1 个错误，1 个提醒")
         self.assertEqual(lint.report([])[-1], "[devlog] OK: 0 个错误，0 个提醒")
+
+
+class NeighbourTests(unittest.TestCase):
+    """The exit code comes from this repository alone; the code and native repositories next to it only add hints."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.kb = lint.load_script("kanban", "kanban.py")
+        self.repo("couli", "docs: planned (#48)")
+        for patch in (mock.patch.object(self.kb, "ROOT", self.root / "couli"),
+                      mock.patch.object(self.kb, "sibling", lambda name: self.root / name),
+                      mock.patch.object(lint, "MIGRATION_BASE", {"plan": None, "code": None}),
+                      mock.patch.dict(os.environ)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        os.environ.pop("COULI_CODE_REPO", None)
+
+    def repo(self, name, title):
+        path = self.root / name
+        path.mkdir()
+        git(path, "init", "-q", "-b", "main")
+        sha = ""
+        while not (re.search("[a-f]", sha) and re.search("[0-9]", sha)):        # what the lint takes for a hash
+            git(path, "commit", "-q", "--allow-empty", "-m", title)
+            sha = git(path, "rev-parse", "HEAD")[:9]
+        git(path, "update-ref", "refs/remotes/origin/main", "HEAD")
+        return sha
+
+    def lint(self, line, check):
+        """Exit code and the findings of one check, for a current page with this line in it."""
+        out = io.StringIO()
+        with mock.patch.object(lint, "load_pages", return_value=[page("devlog/reports/20261202-x.md", GOOD_REPORT + "\n" + line + "\n")]), \
+                mock.patch("sys.argv", ["check-devlog.py"]), contextlib.redirect_stdout(out):
+            code = lint.main()
+        return code, [text for text in out.getvalue().split("\n") if f"[{check}]" in text]
+
+    def test_a_merged_code_pr_written_as_pending_is_a_hint(self):
+        line = "代码仓库 PR #1148 待合并。"
+        self.assertEqual(self.lint(line, "pending-pr"), (0, []))         # nothing next to this repository
+        self.repo("rebate-platform", "feat: done (#1148)")
+        code, found = self.lint(line, "pending-pr")
+        self.assertEqual(code, 0, found)
+        self.assertEqual(len(found), 1)
+        self.assertIn("WARN", found[0])
+        self.assertIn("对照旁边的代码仓库", found[0])
+        os.environ["COULI_CODE_REPO"] = str(self.root / "elsewhere")
+        self.assertEqual(self.lint(line, "pending-pr"), (0, []))
+
+    def test_a_merged_planning_pr_written_as_pending_is_an_error_either_way(self):
+        line = "规划 PR #48 待合并。"
+        alone = self.lint(line, "pending-pr")
+        self.assertEqual((alone[0], len(alone[1])), (1, 1))
+        self.assertIn("ERROR", alone[1][0])
+        self.repo("rebate-platform", "feat: other (#1148)")
+        self.assertEqual(self.lint(line, "pending-pr"), alone)
+
+    def test_a_baseline_commit_known_only_next_door_does_not_change_the_exit_code(self):
+        seen = {}
+        for name in ("rebate-platform", "rebate-ios"):
+            sha = self.repo(name, f"feat: {name}")
+            (self.root / name).rename(self.root / "away")
+            line = f"代码基线：主干 `{sha}`。"
+            seen[name] = self.lint(line, "commit")
+            self.assertEqual(seen[name][0], 0)
+            self.assertIn("WARN", seen[name][1][0])
+            self.assertIn("旁边", seen[name][1][0])
+            (self.root / "away").rename(self.root / name)
+            self.assertEqual(self.lint(line, "commit"), (0, []))
+
+    def test_a_neighbour_that_cannot_be_read_costs_none_of_our_own_checks(self):
+        stale, kept = "规划 PR #48 待合并。", "[甲](/private/x.html)"
+        (self.root / "couli/.gitignore").write_text("site/static/private/\n", encoding="utf-8")
+        baseline = self.repo("rebate-platform", "feat: done (#1148)")
+        ref, run = self.kb.Repo.ref, self.kb.git
+
+        def broken_ref(repo):
+            if repo.path.name != "couli":
+                raise RuntimeError("ref")
+            return ref(repo)
+
+        def broken_git(path, *args, **kwargs):
+            if Path(path).name != "couli" and args[0] in ("cat-file", "merge-base"):
+                raise RuntimeError("git")
+            return run(path, *args, **kwargs)
+
+        for patch in (mock.patch.object(self.kb.Repo, "ref", broken_ref), mock.patch.object(self.kb, "git", broken_git)):
+            with patch, mock.patch.object(lint, "COMMIT_CACHE", {}):
+                self.assertEqual(self.lint(stale, "pending-pr")[0], 1)
+                code, found = self.lint(kept, "local-only")
+                self.assertEqual((code, len(found)), (1, 1), found)
+                code, found = self.lint(f"代码基线：主干 `{baseline}`。", "lint")
+                self.assertEqual((code, found), (0, []))
 
 
 class FrontMatterReadingTests(unittest.TestCase):

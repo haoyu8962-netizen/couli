@@ -598,12 +598,12 @@
 | 短名 | 文件 |
 | --- | --- |
 | 00–07 | `规划/00_总览与决策.md` … `规划/07_功能对照清单.md` |
-| PRD v2.1 | `返利 App PRD（三端原生 + H5 + Agent）.md` |
-| 评审 | `PRD评审_v2_2026-09-29.md` |
-| L-BE / 后端规划 | `PRD修订_后端功能规划_2026-09-29.md` |
-| L-DUAL / 双品牌修订 | `PRD修订_双品牌与Agent找货_2026-09-29.md` |
-| 任务拆解 | `开发任务拆解_v1_2026-09-29.md` |
+| PRD v2.1 | `_archive/返利 App PRD（三端原生 + H5 + Agent）.md` |
+| 评审 | `_archive/PRD评审_v2_2026-09-29.md` |
+| L-BE / 后端规划 | `_archive/PRD修订_后端功能规划_2026-09-29.md` |
+| L-DUAL / 双品牌修订 | `_archive/PRD修订_双品牌与Agent找货_2026-09-29.md` |
+| 任务拆解 | `_archive/开发任务拆解_v1_2026-09-29.md` |
 | L-HJ-API | `02_服务端接口明细 (1).md`（花卷云） |
 | L-HJ-ADMIN | `后台功能明细.zip`（花卷云后台，各子文件名见引用处） |
-| L-HJ-NOTE / 花卷云底稿 | `参考_花卷云功能查漏底稿_2026-09-29.md` |
+| L-HJ-NOTE / 花卷云底稿 | `_archive/参考_花卷云功能查漏底稿_2026-09-29.md` |
 | JEV-PROP | `docs/proposals/20261001-TypeSafe-Jev接入规划.md`（转述 TypeSafe 官方文档；原文待 V-40 核对后存私有存储 `evidence/sources/typesafe/`） |
