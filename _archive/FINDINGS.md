@@ -6,7 +6,7 @@
 
 **2026-12-13 修复与验收**　[PR #55](https://github.com/haoyu8962-netizen/couli/pull/55) 分支已修复 93 项，对应 Issue 均已回填并关闭。Claude Opus 5.5（xhigh）第一轮通过 78 项，第二轮通过 12 项。[F03](#f03)、[F28](#f28)、[F51](#f51) 经两轮评审后按负责人裁定验收。
 
-下文保留审查基线的现象、复现步骤和优先级。源码链接固定到当时的提交，每条均附 Issue、修复提交和验收评论。跨模块回归与验证边界见[工具验收记录](site/content/devlog/acceptance/tooling-regressions.md)。
+下文保留审查基线的现象、复现步骤和优先级。源码链接固定到当时的提交，每条均附 Issue、修复提交和验收评论。跨模块回归与验证边界见[工具验收记录](../site/content/devlog/acceptance/tooling-regressions.md)。
 
 **审查时优先处理的三处问题**
 
