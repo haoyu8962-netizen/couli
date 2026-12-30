@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Planning source contracts and acceptance evidence, with no engineering checkout required."""
 
+import contextlib
 import csv
 import io
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
 
+from git_test_support import git
 import kanban as kb
 
 
@@ -180,6 +183,111 @@ class PlanTests(unittest.TestCase):
         with mock.patch.object(kb, "tables", return_value=kb.scan_tables(kb.DOC_OVERVIEW, text)):
             stone, = kb.parse_milestones([], kb.date(2026, 12, 16), self.fail)
         self.assertEqual((stone["date"], stone["when_state"]), ("2027-01-20", "next"))
+
+
+class CheckExitTests(unittest.TestCase):
+    """--check passes or fails on this repository alone; what lies next to it is only reported."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.code, self.runs = self.root / "code", self.root / "runs"
+
+    def ledger(self, files, ref="refs/remotes/origin/main"):
+        self.code.mkdir()
+        git(self.code, "init", "-q", "-b", "main")
+        for name, text in files.items():
+            path = self.code / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        git(self.code, "add", ".")
+        git(self.code, "commit", "--allow-empty", "-qm", "test: synthetic ledger")
+        if ref:
+            git(self.code, "update-ref", ref, "HEAD")
+
+    def check(self):
+        out = io.StringIO()
+        env = {"COULI_CODE_REPO": str(self.code), "COULI_RUNS_DIR": str(self.runs)}
+        with mock.patch.dict(os.environ, env), mock.patch.object(kb, "DOCS", kb.Docs()), \
+                mock.patch("sys.argv", ["kanban.py", "--check", "--local", "--fetch", "0"]), contextlib.redirect_stdout(out):
+            code = kb.main()
+        return code, out.getvalue()
+
+    def assert_only_noted(self, *phrases):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("WARN:", out)
+        noted = [line for line in out.splitlines() if line.startswith("NOTE:")]
+        for phrase in phrases:
+            self.assertTrue(any(phrase in line for line in noted), (phrase, noted))
+
+    def test_ledger_that_disagrees_with_the_plan_is_noted_not_failed(self):
+        self.ledger({"ops/tasks/B1-99a.yaml": "id: B1-99a\nstatus: todo\ndeps: []\n",      # no such task in 05
+                     "ops/tasks/B1-21a.yaml": "id: B1-21a\nstatus: todo\ndeps: []\n",      # its parent is void
+                     "ops/tasks/B1-02a.yaml": "id: B1-02a\nstatus: todo\ndeps: 1\n"})
+        self.assert_only_noted("对不上 05 的编号：B1-99a", "B1-21 已作废", "依赖格式不正确")
+        board = kb.Board(self.code, self.runs, True).get()
+        self.assertIn("B1-99a", str(board["warnings"]), "the page shows it where it always did")
+
+    def test_missing_or_unreadable_neighbours_do_not_fail_the_check(self):
+        self.assert_only_noted("没有读到工程台账")                       # neither directory exists
+        self.code.mkdir()
+        self.assert_only_noted("没有读到工程台账")                       # not a git repository
+        (self.code / ".git").write_text("broken", encoding="utf-8")
+        self.assert_only_noted("没有读到工程台账")
+        self.code = self.root / ("x" * 300)                           # even looking at it raises OSError
+        self.runs = self.root / ("y" * 300)
+        self.assert_only_noted("没有读到工程台账")
+
+    def test_unconfirmed_empty_or_damaged_ledger_does_not_fail_the_check(self):
+        self.ledger({"ops/tasks/B1-02a.yaml": "}{\n\x00: [\n"}, ref=None)
+        self.assert_only_noted("本地检出的台账不能确认主干进度")
+        git(self.code, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assert_only_noted()
+        git(self.code, "rm", "-rq", "ops")
+        git(self.code, "commit", "-qm", "test: empty")
+        git(self.code, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assert_only_noted("没有读到 ops/tasks 台账")
+
+    def test_malformed_run_state_does_not_fail_the_check(self):
+        (self.runs / "state").mkdir(parents=True)
+        (self.runs / "state/B1-02a.json").write_text("{", encoding="utf-8")
+        self.assert_only_noted("运行目录解析出错")
+
+    def test_an_exception_from_outside_does_not_fail_the_check(self):
+        # A field over csv's limit makes the reader raise while the metrics are collected.
+        self.ledger({"ops/tasks/B1-02a.yaml": "id: B1-02a\nstatus: todo\ndeps: []\n",
+                     "evidence/acceptance/records.csv": "结果,备注\npass," + "x" * (csv.field_size_limit() + 1) + "\n"})
+        self.assert_only_noted("field larger than field limit")
+        git(self.code, "rm", "-rq", "evidence")
+        git(self.code, "commit", "-qm", "test: readable again")
+        git(self.code, "update-ref", "refs/remotes/origin/main", "HEAD")
+        for name in ("join_ledger", "note_activity", "inflight_files"):
+            with self.subTest(name=name), mock.patch.object(kb, name, side_effect=self.outside(name)):
+                self.assert_only_noted("读取其他仓库或运行目录时出错")
+
+    def outside(self, name):
+        """Raises when handed something from the neighbours, and works as usual without them."""
+        original = getattr(kb, name)
+
+        def run(*args):
+            if self.runs in args or name == "join_ledger" and args[1]:
+                raise RuntimeError(name)
+            return original(*args)
+        return run
+
+    def test_a_broken_table_here_still_fails_whatever_the_ledger_says(self):
+        self.ledger({"ops/tasks/B1-99a.yaml": "id: B1-99a\nstatus: todo\ndeps: []\n"})
+        broken = kb.scan_tables(kb.DOC_DESIGN, kb.DOC_DESIGN.read_text(encoding="utf-8").replace("| 状态 |", "| 情况 |"))
+        original = kb.tables
+        with mock.patch.object(kb, "tables", side_effect=lambda path: broken if path == kb.DOC_DESIGN else original(path)):
+            for join in (kb.join_ledger, self.outside("join_ledger")):
+                with mock.patch.object(kb, "join_ledger", join):
+                    code, out = self.check()
+                self.assertEqual(code, 1, out)
+                self.assertEqual([line for line in out.splitlines() if line.startswith("WARN:")],
+                                 ["WARN: design/README.md 的素材清单表没有读到（表头应为「# | 事项 | … | 状态」）"])
 
 
 if __name__ == "__main__":
