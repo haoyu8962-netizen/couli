@@ -14,7 +14,7 @@ description: 真的把这个仓库的东西跑起来看一眼——看板、品�
 ## 看板（改了 scripts/kanban.py、scripts/kanban/，或规划表格的表头、章节标题、状态写法）
 
 ```sh
-python3 scripts/kanban.py --check --local --fetch 0   # 先看有没有 WARN：某张表、某节或某列读不到了
+python3 scripts/kanban.py --check --local --fetch 0   # 先看有没有 WARN：本仓库的某张表、某节或某列读不到了；NOTE 只是提示
 python3 scripts/kanban.py --local --fetch 0 --port 8766
 ```
 
