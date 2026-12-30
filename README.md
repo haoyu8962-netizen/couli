@@ -136,4 +136,4 @@ python3 scripts/backup-runs.py --install
 - [业务规则索引](规划/08_业务规则/README.md)
 - [开发协作规则](规划/11_开发协作与自主推进.md)
 
-有效业务规则以 `规划/` 为准；根目录早期 PRD 与评审文件保留作历史参考。
+有效业务规则以 `规划/` 为准；早期 PRD 与评审文件在 [_archive/](_archive/README.md)，只作历史参考。

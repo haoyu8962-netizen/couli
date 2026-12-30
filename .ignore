@@ -1,0 +1,5 @@
+# ripgrep（以及基于它的代理搜索工具）默认跳过归档：里面是旧口径，不作开发依据。
+# 要搜归档：把目录写成参数（rg <词> _archive/），或用 rg -u 搜全部（连同 .gitignore 忽略的文件）。
+_archive/
+site/content/devlog/reports/
+site/content/devlog/audits/
