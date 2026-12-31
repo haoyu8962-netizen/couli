@@ -28,7 +28,7 @@
 | 安装 | `<pnpm install --frozen-lockfile>` |
 | 本地栈 | `<pnpm dev:stack>` |
 | 快速验证（不连库、不监听端口、不联网；经 `verify-container.sh` 在隔离容器里跑） | `<pnpm verify:fast>` |
-| 完整验证（以 PR 的必过检查为准；编排者也可在沙箱外的容器里跑，要 Docker 与数据库） | `<pnpm verify>` |
+| 完整验证（以 PR 的必过检查为准；负责该任务的主会话也可在沙箱外的容器里跑，要 Docker 与数据库） | `<pnpm verify>` |
 | 生成物 | `<pnpm codegen>` |
 | 看板 | `<pnpm ops:status>` |
 | 任务书 | `<pnpm ops:brief <任务编号>>` |
@@ -42,7 +42,7 @@
 - 普通功能在同一会话完成实现和测试，一次独立评审。普通样式和文案相关测试加真实界面自检。两者都无需空骨架、强制先失败或手填资金证据。
 - 资金、订单归属、身份权限、隐私合规、破坏性迁移和生产放行保留独立测试、先失败后通过、独立评审和实际环境验收。
 - 实际行为与改动路径一起判定。混合改动、未知范围和受保护内容遵守相应严格要求。入口见规划/11 §3.5。
-- Codex 生成的可执行内容（测试、App UI 实现、换家实现、配置、插件、脚本）只在隔离容器或 CI 里执行，不在联网的宿主上执行；宿主只执行可信工具与可信依赖。Codex 与实现子代理在本机只对改动文件跑 prettier 与 eslint；类型检查、lint 与测试由编排者经 `tools/ops/verify-container.sh` 在测试机跑（规划/11 §2.3、§4.1 验证入口）。
+- Codex 生成的可执行内容（测试、App UI 实现、换家实现、配置、插件、脚本）只在隔离容器或 CI 里执行，不在联网的宿主上执行；宿主只执行可信工具与可信依赖。Codex 与实现子代理在本机只对改动文件跑 prettier 与 eslint；类型检查、lint 与测试由负责该任务的主会话经 `tools/ops/verify-container.sh` 在测试机跑（规划/11 §2.3、§4.1 验证入口）。
 - 严格档独立派工时任务书分测试、实现、评审三个阶段：测试阶段只写 `test_paths` 与骨架，实现阶段只改 `paths`、不动规则测试。
 - 资金与归属：实现方与规则测试作者不是同一个会话，优先不是同一家模型（规划/11 §0 硬规则 3）；Opus 用不了时停，不改由 Codex 实现。
 - RV2：实现方之外的一家评审（Opus 实现由 Codex 新只读会话审，Codex 实现由 Claude 新子代理审；2026-10-09 起不再两家），无未关闭的 S0 / S1 才合并；规则测试过审仍由另一家做。
@@ -63,7 +63,7 @@
 
 - 只能新增、不能改删：`test/{spec,acceptance,properties,replay}/**`、`packages/testing/**`、`db/invariants/**`、录制文件、算例表。
 - 不能碰：`vitest*.config.*`、`eslint.config.*`、`package.json` 的 scripts、`turbo.json`、`.npmrc`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`tools/**`、`.github/**`、`AGENTS.md`、`CLAUDE.md`、`.claude/**`、`.codex/**`、`ops/**`。
-- 确实要改：在输出里说明原因，由编排者另开任务。
+- 确实要改：在输出里说明原因，由负责该任务的主会话另开任务。
 
 ## 6. 安全禁区
 
@@ -77,7 +77,7 @@
 - 测试标题带 AC 编号（多断言点写 `[AC-xxx#n]`）；每个测试有断言；无 `.skip` / `.only` / `retry`。
 - 单元测试不连库、不 `listen`、不引用 testcontainers；集成测试的数据库入口读 `TEST_PG_ADMIN_URL`。资金包规则测试写顶层 `it`，不套 `describe`（规划/11 §4.3）。
 - 输出按任务书给的 JSON 结构返回：做了什么、改了哪些文件、跑了哪些命令及退出码、需要的依赖、没做完的原因。
-- 任务成败由编排者在沙箱外重跑验证命令判定。
+- 任务成败由负责该任务的主会话在沙箱外重跑验证命令判定。
 
 ## 8. 评审口径
 

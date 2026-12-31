@@ -4,7 +4,8 @@
 Covers site/content/devlog/, site/content/context/ and root Markdown pages in site/content/ (the mirrored
 sections plan/, decisions/, design/ are generated and checked by sync-oink-docs.py --check).
 
-Checks (ERROR fails the run, WARN does not):
+Checks (ERROR fails the run, WARN does not). The code and native repositories next to this one are read when
+they are there, but what only they can tell is a WARN: the exit code comes from this repository alone.
   front-matter  a block Hugo can build (closed, "key: value" lines, values that need quotes quoted); two site
                 conventions on top: a date is an ISO date (2026-12-10, or with a time down to the second) and a
                 top-level key is plain or quoted text. A draft or weight Hugo would misread is a WARN. Title and
@@ -14,8 +15,9 @@ Checks (ERROR fails the run, WARN does not):
   required      architecture/, audits/, reports/ pages carry the mandatory blocks, each with content
                 (devlog/workflow.md §四): conclusion callout, comparison table, Mermaid diagram,
                 the "what if this is wrong" section and the evidence table
-  pending-pr    a pull request written as pending that is already merged on remote main
-  commit        a baseline commit that is on neither repository's remote main
+  pending-pr    a pull request written as pending that is already merged on remote main; a WARN when it is
+                one of the code repository's
+  commit        a baseline commit that is on no remote main, here or in the code and native repositories (a WARN)
   draft-age     draft: true for more than DRAFT_DAYS days
   idle          a dated page still marked 现行 that nobody touched for IDLE_DAYS days
   link          a link to a page, built output or anchor that does not exist (a page's address follows its
@@ -1153,10 +1155,7 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
     try:
         kb = load_script("kanban", "kanban.py")
         plan = kb.Repo(kb.ROOT)
-        code = kb.Repo(code_repo or os.environ.get("COULI_CODE_REPO") or kb.sibling("rebate-platform"))
         facts.merged_plan = merged_numbers(kb, plan, MIGRATION_BASE["plan"])
-        facts.merged_code = merged_numbers(kb, code, MIGRATION_BASE["code"])
-        natives = [kb.Repo(kb.sibling(name)) for name in NATIVE_REPOS]
 
         def ignored(paths: List[str]) -> Set[str]:
             out = kb.git(kb.ROOT, "check-ignore", "-z", "--stdin",          # a tracked file is never reported
@@ -1164,20 +1163,36 @@ def gather_facts(code_repo: Optional[str] = None, sync_options=None) -> Facts:
             return {path for path in (out or b"").decode("utf-8", "replace").split("\0") if path}
 
         facts.ignored = ignored
-        mains = [(repo, found[1]) for repo in (plan, code, *natives) for found in [repo.ref() if repo.available else None]
-                 if found and found[0] != "HEAD"]
+        mains = [(plan, found[1]) for found in [plan.ref() if plan.available else None] if found and found[0] != "HEAD"]
+        # The repositories next to this one come last and one at a time: whatever is wrong with them, what this
+        # repository says about itself has been read by now.
+        for name in ("rebate-platform", *NATIVE_REPOS):
+            try:
+                code = name == "rebate-platform"
+                repo = kb.Repo(code and (code_repo or os.environ.get("COULI_CODE_REPO")) or kb.sibling(name))
+                if code:
+                    facts.merged_code = merged_numbers(kb, repo, MIGRATION_BASE["code"])
+                found = repo.ref() if repo.available else None
+                if found and found[0] != "HEAD":
+                    mains.append((repo, found[1]))
+            except Exception as error:
+                facts.gaps.append(f"读取旁边的 {name} 出错（{type(error).__name__}），没有拿它核对 PR 合并状态和基线提交")
         heads = tuple(main for _, main in mains)
 
         def on_main(sha: str) -> Optional[bool]:
             if (sha, heads) not in COMMIT_CACHE:            # the answer only changes when a main moves
                 exists = found = False
                 for repo, main in mains:
-                    if kb.git(repo.path, "cat-file", "-e", f"{sha}^{{commit}}") is None:
-                        continue
-                    exists = True
-                    if kb.git(repo.path, "merge-base", "--is-ancestor", sha, main) is not None:
-                        found = True
-                        break
+                    try:
+                        if kb.git(repo.path, "cat-file", "-e", f"{sha}^{{commit}}") is None:
+                            continue
+                        exists = True
+                        if kb.git(repo.path, "merge-base", "--is-ancestor", sha, main) is not None:
+                            found = True
+                            break
+                    except Exception:
+                        if repo is plan:
+                            raise
                 COMMIT_CACHE[(sha, heads)] = True if found else False if exists else None
             return COMMIT_CACHE[(sha, heads)]
 
@@ -1769,11 +1784,13 @@ def check_pending_prs(page: Page, facts: Facts) -> List[Finding]:
             label, merged = pr_repo(masked if html else prose, pr, facts)
             if status == "pending" and merged is not None and pr in merged and pr not in seen:
                 seen.add(pr)
+                own = label == "规划仓库"         # what another repository shows must not decide the exit code
                 found.append(Finding(
-                    "ERROR" if in_note or not frozen else "WARN", "pending-pr", page.rel, number,
+                    "ERROR" if own and (in_note or not frozen) else "WARN", "pending-pr", page.rel, number,
                     f"写着 #{pr} 还没合并，但它已合并进{label}远端主干"
                     + ("：这一条在「后续进展」里，改成现状并更新「截至」日期" if in_note
-                       else "：在文首补一段「后续进展」" if frozen else "：把这一处改成现状")))
+                       else "：在文首补一段「后续进展」" if frozen else "：把这一处改成现状")
+                    + ("" if own else "（对照旁边的代码仓库得出，只作提示）")))
     return found
 
 
@@ -1790,9 +1807,10 @@ def check_commits(page: Page, facts: Facts) -> List[Finding]:
             state = facts.commit_on_main(sha)
             if state is False:
                 found.append(Finding("WARN", "commit", page.rel, number,
-                                     f"基线提交 {sha} 不在任何远端主干上，读者核对不到；换成远端主干上的提交"))
+                                     f"基线提交 {sha} 不在任何远端主干上，读者核对不到；换成远端主干上的提交"
+                                     "（对照规划仓库和旁边读得到的代码、原生仓库得出，只作提示）"))
             elif state is None:
-                found.append(Finding("WARN", "commit", page.rel, number, f"规划、代码和原生仓库里都找不到提交 {sha}"))
+                found.append(Finding("WARN", "commit", page.rel, number, f"规划仓库和旁边读得到的代码、原生仓库里都找不到提交 {sha}（只作提示）"))
     return found
 
 
@@ -2575,7 +2593,7 @@ def report(found: List[Finding]) -> List[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--json", action="store_true", help="把结果打印成 JSON")
-    parser.add_argument("--code-repo", metavar="目录", help="代码仓库 rebate-platform 的路径（默认取同级目录，或 COULI_CODE_REPO）")
+    parser.add_argument("--code-repo", metavar="目录", help="代码仓库 rebate-platform 的路径（默认取同级目录，或 COULI_CODE_REPO）；对照它得出的只作提醒，不影响退出码")
     args = parser.parse_args()
     found = run(facts=gather_facts(args.code_repo))
     if args.json:
