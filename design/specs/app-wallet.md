@@ -89,7 +89,7 @@
 
 ## 7. 待定与不一致
 
-- 已解决（`wallet.risk_paused.sub`、`wallet.estimate.progress_label`）：风控提示条第二行「浏览、购物照常。点这里查看说明或申诉」、WalletStates ④ 月份处「结算进度」标签为画板措辞，无字典键。
+- 已解决（`wallet.risk_paused.sub`、`wallet.estimate.progress_label`）：风控提示条第二行「浏览、购物照常。查看说明」、WalletStates ④ 月份处「结算进度」标签为画板措辞，无字典键。
 - 待上游（08 BR-TEXT-23 / 契约线）：提现冻结记录（withdraw_holds）引起的暂停用什么原因文案未写；risk_paused_reason 只是原因键，客户端据什么区分「可点进 RiskNotice」与「不可点」未定义。
 - 已解决（契约线）：`wallet.help.*` 已在 08 表 C，`contracts/texts.default.json` 也已收录。
 - 待上游（契约线）：「还差哪一步」要钱包进页就调 getWithdrawRules，并由它带下各项限制值（最低额、步长、单笔上限、当天和当月剩余次数）；现在只在点【提现】时调、返回里也没有这些值（D-11、X-6，负责人 2026-12-04 定；规划/04 §6.4 已标注，待平台仓承接）。契约补齐前这一行不能按设计显示。

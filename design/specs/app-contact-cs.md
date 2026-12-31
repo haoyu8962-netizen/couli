@@ -20,13 +20,13 @@
 
 ## 2. 组件
 
-半屏：标题 + 说明 + 安全提示句 + 按钮（打不开时【重试】【复制客服链接】【去帮助中心】；未装微信时【复制客服链接】【去帮助中心】）；复制成功轻提示后留在半屏。企业微信、微信的官方图标未入库，只写文字。
+半屏：标题 + 说明 + 安全提示句 + 按钮（打不开时【重试】【复制客服链接】【去帮助中心】；未装微信时【复制客服链接】【去帮助中心】）；什么时候不显示【复制客服链接】【去帮助中心】按 BR-TEXT-14 表 C `cs.copy_link` / `cs.go_help` 一行。复制成功轻提示后留在半屏。企业微信、微信的官方图标未入库，只写文字。
 
 ## 3. 文案键
 
 | 位置 | 字典键 |
 | --- | --- |
-| 未装微信说明 | BR-TEXT-14 表 C `cs.wechat_unavailable` |
+| 未装微信说明 | BR-TEXT-14 表 C `cs.wechat_unavailable`（没有客服链接时 `.no_link`） |
 | 按钮与复制成功 | 表 C `cs.copy_link`、`cs.go_help`、`cs.copy_link.done` |
 | 打不开时标题与说明、安全提示句 | `cs.open_failed.*`、`cs.no_code_notice` |
 
@@ -49,5 +49,5 @@
 ## 7. 待定与不一致
 
 - 表 C `cs.copy_link` / `cs.go_help` 的用途写「只在未安装微信的提示里出现」，打不开时的半屏也用，08 已于 2026-10-21 扩大用途（已解决）。
-- 基本模式下的「联系客服」（微信 SDK 未初始化）处理未定，见 [app-help.md](app-help.md) §7。
+- 基本模式不显示「联系客服」（微信 SDK 未初始化），见 [app-help.md](app-help.md) §2。
 - 契约 `texts.default.json` 已收录 `cs.copy_link.done`；企业微信、微信官方图标待负责人提供（`design/icons/platform/README.md`）。

@@ -41,7 +41,7 @@
 | --- | --- |
 | 榜单说明 / 销量 | `rank.notice`、`rank.sales.tb`、`rank.sales.neutral` |
 | 出错 | BR-TEXT-14 表 B `50304.rank_unavailable` |
-| 空态（2026-12-08 补登，定稿 `RankListEmpty-v2` 原文） | `rank.empty.title`、`rank.empty.desc`、`rank.empty.all_categories` |
+| 空态（2026-12-08 补登，字以 08 为准） | `rank.empty.title`、`rank.empty.desc`、`rank.empty.all_categories` |
 | 断网、翻页 | `net.unavailable` / `.desc`、`state.retry`；`state.load_failed.title`、`list.no_more` |
 | 点购买复核后取消的轻提示（2026-12-08 补登，第 1 批购买流程原文，随 BR-PRICE-13、14） | `buy.cancelled.price_updated`（返利同时为 0 也是这一句，2026-12-09）；购买按钮 `btn.buy.*` |
 | 点购买时买不了（2026-12-09） | 表 A 30141、30121、30148（30148 说「这件商品暂无返利」，排法同下架，D-36 选 A，负责人 2026-12-17 定），`btn.search_similar` |

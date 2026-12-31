@@ -26,7 +26,7 @@
 
 | 位置 | 字典键 |
 | --- | --- |
-| 须知正文 | BR-TEXT-12 细则「JumpTip」段（正文至少一句；有效天数与丢单两句按 `jump_tip.<platform>.claims_enabled`） |
+| 须知正文 | BR-TEXT-12 细则「JumpTip」段（正文至少一句；有效天数和几句丢单提醒写不写，按 `jump_tip.<platform>.claims_enabled`） |
 
 ## 4. 接口
 
@@ -39,7 +39,7 @@
 
 ## 5. 权限点与开关
 
-`jump_tip.<platform>.claims_enabled`（默认 off；未验证平台不展示有效天数）。
+`jump_tip.<platform>.claims_enabled`（默认 off；未验证平台不展示有效天数，也不写丢单提醒）。
 
 ## 6. 稿上没画、实现要做的
 

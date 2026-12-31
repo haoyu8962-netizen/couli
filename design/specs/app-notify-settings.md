@@ -11,9 +11,9 @@
 
 | 状态 | 画板文件（sha256 前 12 位） | 什么时候出现 | 数据来源 |
 | --- | --- | --- | --- |
-| 系统通知已关闭 | NotifySettings.dc.html（de0f3525c84d） | 系统权限被拒或关闭 | 本地：系统通知权限；getNotificationSettings · service_push |
+| 系统通知已关闭 | NotifySettings.dc.html（de0f3525c84d） | 系统权限被拒或关闭（「系统设置里也开不了的」除外，见第 6 节） | 本地：系统通知权限；getNotificationSettings · service_push |
 | 系统通知已开启 | NotifySettingsOn.dc.html（87f1cd86aac4） | 系统权限已允许 | 同上；没有权限提示条 |
-| iOS 从未申请过 | NotifySettingsNotAsked.dc.html（75f9d2d832f9） | iOS 权限状态为「未决定」 | 本地；只给中性提示，不给按钮、不在本页申请（首次申请只在待跟单卡，BR-ID-13 细则） |
+| iOS 从未申请过 | NotifySettingsNotAsked.dc.html（75f9d2d832f9） | iOS 权限状态为「未决定」，服务类推送开着 | 本地；getNotificationSettings · service_push；只给中性提示，不给按钮、不在本页申请（首次申请只在待跟单卡，BR-ID-13 细则） |
 | 深色 | NotifySettingsDark.dc.html（3007df59a80e） | 系统深色 | 同已关闭 |
 | 保存失败 | 不适用（无画板） | update 失败 | 开关回到原值并轻提示 50001 |
 
@@ -47,7 +47,7 @@
 
 开关读屏状态；从系统设置返回后的刷新；鸿蒙、Android 权限状态映射到三种画法。
 
-权限状态到画法的映射（2026-10-27 编排裁定 D10-374 G-S14）：「系统通知已开启」只用于已允许；`NotifySettingsNotAsked` 只用于 iOS「未决定」；Android（含 13+ 未申请过）与鸿蒙的其余状态（拒绝、未申请、不可用）一律画「系统通知已关闭」（提示条 +【去设置】，只打开系统里本 App 的通知设置，不在本页申请权限，BR-ID-13 细则）。
+权限状态到画法的映射（2026-10-27 编排裁定 D10-374 G-S14）：「系统通知已开启」只用于已允许；`NotifySettingsNotAsked` 只用于 iOS「未决定」；Android（含 13+ 未申请过）与鸿蒙的其余状态（拒绝、未申请、不可用）一律画「系统通知已关闭」（提示条 +【去设置】，只打开系统里本 App 的通知设置，不在本页申请权限，BR-ID-13 细则）。两种例外（同一细则，2026-12-29）：「系统设置里也开不了的」不出提示条；服务类推送关着时不出 `perm.push.not_asked_hint`。
 
 ## 7. 待定与不一致
 

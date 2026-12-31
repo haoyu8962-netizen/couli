@@ -2,7 +2,7 @@
 
 - 核对版本：规划提交 32a9765；代码主干 f1cd662c（rebate-platform 远端 main，2026-10-21 核对；派发前再核对一次，对不上的写进第 7 节）
 - 定稿：负责人 2026-10-21「全部定稿吧 先开发 后面在微调」（[变更记录](../../docs/changes/20261021-App内高保真第3批定稿.md)）；画板在 `couli-runs/design-hifi/project/<文件名>`（1 倍 PNG 在 `review-me/v1/png/`），不入公开仓库，完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 3 批定稿」；逐张改动与依据见 `review-me/v1/README.md` §3
-- 路由：`BindPhone`（auth login，入口 in_app，`agent_guide_account: phone`）；本规格只管从功能进入（邀请、Agent 查订单与查收益、补填邀请码、剪贴板邀请码绑定，BR-ID-02 身份矩阵）；登录后新号的整页引导按登录 v2 定稿 `LoginBindPhoneGuide-v2`；验证码页版式同登录 v2 `LoginBindPhoneCode`；去哪：成功后按 BR-ID-10 恢复原动作，补填与剪贴板邀请码入口回 `InviteBackfill`；返回则回来源页、不执行原动作
+- 路由：`BindPhone`（auth login，入口 in_app，`agent_guide_account: phone`）；本规格只管从功能进入（邀请、Agent 查订单与查收益、补填邀请码、剪贴板邀请码绑定、注销页【去绑定手机号】，BR-ID-02 身份矩阵）；登录后新号的整页引导按登录 v2 定稿 `LoginBindPhoneGuide-v2`；验证码页版式同登录 v2 `LoginBindPhoneCode`；去哪：成功后按 BR-ID-10 恢复原动作，补填与剪贴板邀请码入口回 `InviteBackfill`，从注销页来的只回注销页、由用户重新申请（注销不自动重放，BR-ID-10 细则）；返回则回来源页、不执行原动作
 - 需求：01 §4.2 `BindPhone` 行；F-ACC-11、F-ACC-12；规则只引编号：BR-ID-05、BR-ID-06、BR-ID-10、BR-INV-03 细则、BR-TEXT-14 表 C `invite.bind_phone_guide.*`；验收：AC-ACC-11、AC-ACC-12（同号规则）、AC-S1-59、AC-S1-68、AC-S1-158、AC-S1-185；任务：APP-05、HM-05
 - 可参考的已合并页面：登录 v2 的绑手机与验证码组件（原生仓库派发前核对）
 - 是否资金或归属页面：是（并号会合并账号）
@@ -53,5 +53,5 @@
 ## 7. 待定与不一致
 
 - 首次绑定遇到 44001 的正文：`phone_change.risk_blocked.desc` 的「当前手机号不变」不适用，已有专用键 `bind_phone.risk_blocked.desc`（2026-10-21）。
-- 登录 v2 稿上 `.merge_hint` 的改写句漏了找回申请与目标账号条件（BR-ID-06），本页用 08 原文；登录稿同步待上游。
+- 登录 v2 稿上 `.merge_hint` 的改写句漏了找回申请与目标账号条件（BR-ID-06），本页用 08 原文；登录稿的画板 2026-12-29 已改成 08 原文。
 - 契约 `texts.default.json` 已收录 `invite.bind_phone_guide.benefit` / `.merge_hint`、`login.code.*`。
