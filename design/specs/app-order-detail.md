@@ -23,7 +23,7 @@
 | 已扣回 | OrderDetailClawedBack-v2.dc.html（f27d498ed496） | CLAWED_BACK | getOrder |
 | 分享单（好友买的其他商品） | OrderDetailShare-v2.dc.html（c8fcfaa75103） | is_other_product=true（无标题、图片、product_key） | getOrder |
 | 比价：本单无返利、比价订单（原「风险区间」） | OrderDetailPriceCompareNoRebate-v2.dc.html（d3e09a07335a）、OrderDetailPriceCompareRisk-v2.dc.html（3e4c4c385bc8；画板上的返利区间与「按较低金额计算」2026-11-05 作废，见第 7 节） | is_price_compare=true（NO_REBATE 与其他任一状态） | getOrder |
-| 订单申诉：处理中、已通过、维持、次数用完后维持 | OrderDetailAppealPending-v2.dc.html（ccfd7bee0586）、OrderDetailAppealRevoked-v2.dc.html（79b3f2980c0c）、OrderDetailAppealUpheld-v2.dc.html（325fe7da8258）、OrderDetailAppealUpheldFinal.dc.html（dd8f522e2da2） | appeal_pending=true；结果与能否再申诉见第 7 节 | getOrder；结果为站内信 APPEAL_RESULT |
+| 订单申诉：处理中、已通过、维持、次数用完后维持 | OrderDetailAppealPending-v2.dc.html（ccfd7bee0586）、OrderDetailAppealRevoked-v2.dc.html（79b3f2980c0c）、OrderDetailAppealUpheld-v2.dc.html（325fe7da8258）、OrderDetailAppealUpheldFinal.dc.html（dd8f522e2da2） | appeal_pending=true；结果与能否再申诉见第 7 节 | getOrder、listAppeals；结案另有站内信 APPEAL_RESULT |
 | 状态更新中（未知编码） | OrderDetailUnknown.dc.html（05d77f4f0a5d） | display_status 不在本端枚举 | getOrder；只留查看与【刷新】 |
 | 原因码与差额行一览（证据稿） | OrderDetailReasonStates.dc.html（682cbc32cc22） | 各失效 / 扣回原因、差额行、结算前部分退款；其中 ④「下单时链接已过期」、⑤「订单归其他推广者」两格**不出现在订单详情**：按 08 这两种订单不进用户的订单列表，只用于找回被驳回与 AI 查订单的解释（BR-ATTR-21；负责人 2026-12-04 定 D-19 选 A，不改 08） | getOrder |
 | 深色 | OrderDetailDark.dc.html（e9aaec6092d2） | 系统深色（00 D35） | 同 WAITING |
@@ -46,7 +46,7 @@
 | --- | --- | --- | --- |
 | 状态区 | 标题 + 说明 + `AmountGrid`（返利或推广收益 / 实付或已付定金）+「比价订单」标识（2026-11-05）。改进稿：顶部卡片分成三块——状态 → 金额 → 说明（总则 §3「一块讲一件事」）；返利在左、实付在右，返利的数字大一号；「比价订单」标识与订单列表同样子（描边、中性色） | display_status、est_rebate_fen、actual_fen、clawback_fen、pay_amount_fen、expected_credit_period、is_price_compare | 未知编码不显示金额，也不出金额隐藏的眼睛；is_price_compare=true 时显示标识并附「查看说明」（同页已有原因为 PRICE_COMPARE 的差额行或比价无返利 hint 时，入口跟在那一行行尾，标识旁不再出；全页只出一个，BR-TEXT-03）；改进稿：「查看说明」先出摘要半屏，再由【查看完整说明】进帮助文章，返回回到这笔订单（BR-TEXT-03 细则「比价说明入口」，摘要键 2026-11-26 起；定稿画板是直接跳文章）；`help_links.price_compare` 未配置时「查看说明」不出，标识和差额行照常 |
 | 「入账核对中」的联系客服（改进稿） | REVIEWING、CREDITING 的说明「如有疑问请联系客服」后面接文字入口【联系客服】 | display_status | 点了打开企业微信客服，与失效原因 action=CONTACT_CS 的【联系客服】同一去处；入口写法只按 BR-TEXT-02 映射表与 BR-TEXT-03（负责人 2026-12-04 定 D-18 选 A） |
-| 原因区「为什么没返利？」 | 原因标题与说明 + 按钮 | reason、reason_action | 按钮只来自 reason_action（重新授权、去申诉、联系客服；【去找回】2026-12-18 起不出，见文首）；未知状态一律不显示写动作；改进稿：原因区的按钮跟着说明走，底部不放（已结算的【去提现】除外，见「底部」行）；申诉进度用一块灰底框起来，和失效原因分开 |
+| 原因区「为什么没返利？」 | 原因标题与说明 + 按钮 | reason、reason_action | 按钮只来自 reason_action（重新授权、去申诉、联系客服；【去找回】2026-12-18 起不出，见文首）；【去申诉】和它的说明句，在 `appeal_pending`=true，或这笔订单最近一次申诉 `can_resubmit`=false 时不出（BR-TEXT-05）；未知状态一律不显示写动作；改进稿：原因区的按钮跟着说明走，底部不放（已结算的【去提现】除外，见「底部」行）；申诉进度用一块灰底框起来，和失效原因分开 |
 | 差额行 | 单行 | 见第 7 节 | 比价单附「查看说明」（`help_links.price_compare`） |
 | 商品区 | `PlatformBadge`（标题标签形态：实底文字标签，底色 `color.platform.tag.*`、字 `color.text.inverse`，文案表 C `platform.tag.*`；03 §10.2）+ 商品图、标题、件数、订单号；改进稿：「查看商品」做成卡底一整行（原来挤在平台名右边） | title、image_url、quantity、order_no / masked_order_no、product_key | 【查看商品】只在 product_key 非空：好友买的其他商品没有，**自购单拿不到商品标识（product_key 为空）时也不显示**（入口见 BR-TEXT-02 细则「详情页的「查看商品」」；这一句是 2026-12-04 收口时定的规格补充，改进稿 X-15 ①，原型有这个分支、不补样张，转开发验收，第 6 节）；自购单号可复制；【复制】【联系客服】【查看说明】【查看申诉进度】等文字按钮字号不变、命中区扩到 44×44，相邻命中区不重叠 |
 | 时间线 | 时间线 | timeline[]（未发生节点 at 为空） | 结算后不显示预计月份；改进稿：五种点——走过的、现在停在的（橙）、已结算（绿）、失效或扣回（红）、没发生的（空心、置灰，BR-TEXT-02）；「联盟结算」节点照定稿不写时间（接口不下发） |
@@ -76,6 +76,7 @@
 | operationId | 什么时候调 | 本页会遇到的错误码 |
 | --- | --- | --- |
 | getOrder | 进页、【刷新】、从申诉页返回；改进稿：加载失败或断网后点【重试】、金额区出错后点【重试】 | 30701 |
+| listAppeals | reason=BLACKLIST 时，进页、【刷新】、从申诉页返回 | 无业务码 |
 
 待上游（契约线）：已扣回、部分扣回订单时间线上的入账金额与扣回金额，getOrder 要单独给出这两项（负责人 2026-12-04 定 D-16）；现在契约里还没有，字段名由契约线定。现有的 `actual_fen`、`clawback_fen` 能不能直接对应这两项，由契约线核对，本规格不认定（见 规划/04 §6.4 `GET /v1/orders/{order_id}` 行的标注）。
 
