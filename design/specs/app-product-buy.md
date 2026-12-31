@@ -6,7 +6,7 @@
 - 画板存放：`couli-runs/design-hifi/project/<文件名>.dc.html`（PNG 在 `review-shop/v1/png/`），不入公开仓库；完整 sha256 见 [design/README.md](../README.md)「App 内高保真第 1 批定稿」
 - 改进稿（2026-12-06 回写，`docs/changes/20261206-App界面二次改进稿回写.md`）：App 界面二次改进稿 `buy-flow`（负责人 2026-12-04 拍板 D 编号各项，私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`，不入公开仓库）把定稿「去购买」35 张里的 30 张浅色状态放到 v3 详情上重出，并串成一条能从头点到尾的流程：除「正在确认授权结果」外每一步都能关，取消、关闭后都回到原来这件商品。定稿各层的文案不改；4 张深色稿这一轮不重出（版式同浅色，只换颜色取值），商品卡能力降级 1 张归商品卡组件。§1 状态表「画板文件」一栏写成「改进稿 `buy-flow` · `<状态 id>`」的都指这张画板
 - 页面：不是独立路由，状态画在 `ProductDetail` 上，首页、搜索、热销榜、AI、识别卡上的购买共用；授权半屏与下单须知另见 [app-auth-sheet.md](app-auth-sheet.md)、[app-jump-tip.md](app-jump-tip.md)；登录成功后直接继续购买、不插页（00 D36 ②）
-- 需求：01 F-LINK-01、F-LINK-03～07、F-PROD-07；规则只引编号：BR-PRICE-08、BR-PRICE-13、BR-PRICE-14、BR-PRICE-21（进店）、BR-ATTR-10、BR-ATTR-17、BR-ATTR-21、BR-ATTR-27、BR-ID-17～19、BR-ID-24；验收：AC-LINK-xx（同号规则）；任务：05 APP-06 / HM-05
+- 需求：01 F-LINK-01、F-LINK-03～07、F-PROD-07；规则只引编号：BR-PRICE-08、BR-PRICE-13、BR-PRICE-14、BR-PRICE-21（进店）、BR-ATTR-10、BR-ATTR-17、BR-ATTR-21、BR-ATTR-27、BR-ID-13 细则、BR-ID-17～19、BR-ID-24；验收：AC-LINK-xx（同号规则）；任务：05 APP-06 / HM-05
 - 可参考的已合并页面：无（派发前按代码主干核对）
 - 是否资金或归属页面：是（open 决定 link 与归属；价格、返利以复核为准）
 
@@ -29,9 +29,9 @@
 | 买不了：商品已下架 / 京东不支持返利 | 改进稿 `buy-flow` · `offshelf`、`offshelf-similar`、`jd-unsupported`（2026-12-09 起；定稿 ProductOffShelf-v3（c752573c3a8b）与深色 ProductOffShelfDark（8ceedbd9049e）的灰色下架详情作废） | open 复核为下架；京东这个链接我方转不了链 | 30141、30121；不外跳、不弹窗：详情整页只留标题和表 A 那一句，【搜相似商品】在原购买按钮的位置；列表卡收起、顶部轻提示带【搜相似商品】；AI 对话不改历史卡、在末尾追加提示（见 §2「买不了」行；BR-PRICE-14，D-35 c）；【搜相似商品】进搜索结果（平台同原商品、搜索词取标题、去掉原商品），返回回到这一屏 |
 | 买不了：这件商品暂无返利（联盟答不在推广，2026-12-09） | 改进稿 `buy-flow` · `notpromoted`（2026-12-09 补，画的是从外部链接进入的详情；排法同上一行） | 外部链接来的卡（剪贴板识别半屏的卡、AI 页用户粘贴的查返利卡）和从粘贴、搜索框链接、深链进入的详情点购买时，京东、拼多多服务端转链联盟答不在推广；淘宝点购买由百川在手机上转链、服务端不调联盟，只可能来自复核价格时的详情查询（百川遇到非淘客商品怎么表现待 09 CAP-TB-11 真机录样）（BR-PRICE-14、BR-PROD-05 ④） | 30148「商品不可推广」（码值代理按 C-03 定，契约线最后确认）；不外跳、不弹窗，排法同 30141 和 30121，提示句用 `error.30148`「这件商品暂无返利」（与 `no_rebate.notice` 同一句），只带【搜相似商品】，不给【仍去购买（无返利）】（BR-PRICE-08 细则「搜相似商品」第 5 种；负责人 2026-12-09：转链失败要提示没有返利）。自家商品流（首页、搜索结果、热销榜、收藏夹、AI 检索出来的卡）收到 30148 同已下架排法、轻提示「这件商品暂无返利」，并把这件商品标给运营复核（D-36 选 A，负责人 2026-12-17 定）。以 no_rebate 身份发起的 open（用户点了【仍去购买（无返利）】）遇到不推广，按 BR-PRICE-08 跳不带推广参数的商品页，不回 30148 |
 | 外跳降级 | ProductJumpNotInstalled-v2（b7eea1508e00）、ProductJumpBrowser-v2（b91e4b0fde5a）、ProductJumpHarmonyH5-v2（1ce1b25d4030）、ProductJumpSdkFailed-v2（ddcffb6ef296）、ProductJumpUnsupported-v2（b814a5de2cce）；改进稿 `buy-flow` · `noapp`、`noapp-nocode`、`browser`、`h5`、`sdk-failed`、`unsupported` | 未装淘宝 / 京东、鸿蒙降级网页、SDK 打不开、本设备不支持 | `contracts/apps.json` 降级链（F-LINK-06）；本地；降级路径取消后再买仍走同一条路（BR-ATTR-27） |
-| 没装淘宝 · 复制淘口令 | 改进稿 `buy-flow` · `noapp`、`noapp-nocode` | 没装淘宝；拿得到淘口令时主按钮换成【复制淘口令】，拿不到时只留安装提示、没有按钮 | BR-ATTR-27 淘宝行；点了直接复制，不出下单须知、不计入已读（BR-ATTR-21 细则，负责人 2026-12-04 定，D-20） |
+| 没装淘宝 · 复制淘口令 | 改进稿 `buy-flow` · `noapp`、`noapp-nocode` | 没装淘宝；拿得到淘口令时主按钮换成【复制淘口令】，拿不到时只留安装提示、没有按钮。点购买以前拿不拿得到，接口还没有给（口令只在点购买以后 openLink 的 `jump` 里），待契约线补；补上以前只出安装提示 | BR-ATTR-27 淘宝行；点了直接复制，不出下单须知、不计入已读（BR-ATTR-21 细则，负责人 2026-12-04 定，D-20） |
 | 进店遇到未安装与降级 | 改进稿 `buy-flow` · `noapp-shop`、`browser-shop`；`h5`、`unsupported` 里店铺块不出【进店】 | 没装淘宝 / 京东时点店铺块【进店】；鸿蒙走网页、本设备不支持 | 进店和购买读同一份安装情况与外跳路径，写法只引 BR-ATTR-27 细则「进店在未安装与降级时」、BR-PRICE-21 细则「进店」（负责人 2026-12-04 定，X-11）；进店不出下单须知、不显示返利金额 |
-| 待跟单卡 ×3 | ProductPendingTrack-v2（0a2124cc412e）、ProductPendingTrackDecided-v2（a0c44284f7cb）、ProductPendingTrackClaim（69b3b4be5b0e）；改进稿 `buy-flow` · `pending`、`notify-ask`、`pending-decided`、`pending-decided-no`、`pending-claim` | 外跳回来；通知权限未定 / 已定；满条件出「未跟单？去找回」 | listPendingTracks（`show_claim_entry`，BR-ATTR-21 ②③）；dismissPendingTrack；【开启通知】拉起系统询问，选允许或不允许后这一行都不再出现（01 F-MSG-07） |
+| 待跟单卡 ×3 | ProductPendingTrack-v2（0a2124cc412e）、ProductPendingTrackDecided-v2（a0c44284f7cb）、ProductPendingTrackClaim（69b3b4be5b0e）；改进稿 `buy-flow` · `pending`、`notify-ask`、`pending-decided`、`pending-decided-no`、`pending-claim` | 外跳回来；【开启通知】一行什么时候出只按 BR-ID-13 细则「通知权限的申请时机」；满足条件时提供「订单帮助」（2026-12-18 前是「未跟单？去找回」，00 D14） | listPendingTracks（`show_claim_entry`，BR-ATTR-21 ②③）；dismissPendingTrack；【开启通知】拉起系统询问，选允许或不允许后这一行都不再出现（01 F-MSG-07） |
 | 价格变动确认 / 取消 | ProductPriceChanged-v2（f36a5de1ea82）、ProductPriceChangedCancelled-v2（958ad0570495）；深色 ProductPriceChangedDark（3bc9d9a530cb）；改进稿 `buy-flow` · `price`、`price-updated`、`price-continued` | 复核价差达阈值 | openLink · OpenLinkPriceChanged；继续或取消，页面价格与按钮上的预估返都换成新报价，继续后再取消也不退回旧价（BR-PRICE-13） |
 | 本人购买 · 返利为 0 | 改进稿 `buy-flow` · `zero`（2026-12-09 起；定稿 ProductPriceChangedRebateGone-v2（6a8d9d38addf）、ProductPriceChangedRebateGoneCancelled-v2（b1b1c4a58c60）、ProductRebateGone-v2（1a2a60879ac0）、ProductRebateGoneCancelled-v2（c96b46dae322）与改进稿原 `price-nor`、`price-nor-updated`、`rebate-gone`、`rebate-gone-updated` 作废） | open 复核到商品还在、new_rebate_max_fen=0（含按分向下取整算出 0） | openLink · 200，形状不变；照常外跳，不弹确认、不出提示、不写无返利、不收卡，和返利大于 0 时走同一条路（加载层、下单须知、外跳按 03 §4.5、§7.4 与 BR-ATTR-21）（BR-PRICE-13，D-30）。下面几处是代理默认（按 D-30「正常跳转」推出），请负责人过目：原处的预估返不改成 0、这次使用里不记下来；同时价格变动、券失效或淘宝领不到券时照常出那个确认框、框里只比价格不提返利，确认或取消后换成新报价和 `new_link_id`、返利一格保留原显示值（BR-PRICE-13、14，BR-ATTR-27） |
 | 券已失效 | ProductCouponGone.dc.html（0c456b6783a1）；改进稿 `buy-flow` · `gone`、`gone-updated` | availability=coupon_gone（BR-PRICE-14） | openLink · 200 |
@@ -66,6 +66,7 @@
 | --- | --- | --- |
 | openLink | 点购买 | 10001、30101、30102、30103、30111、30121、30141、30143、30144、30148（2026-12-09）、30151、30153、50301、50303、10405 |
 | listPendingTracks / dismissPendingTrack | 外跳回来、关闭卡片 | 20001、10405 |
+| getNotificationSettings | 已登录，判断出不出开启通知的引导时（BR-ID-13 细则「通知权限的申请时机」） | 10001 |
 
 ## 5. 权限点与开关
 

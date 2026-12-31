@@ -51,7 +51,7 @@
 
 生成失败：`share.generate_failed`、`share.retry`；复制 / 保存 / 微信：`share.copy_full`、`share.copy_link_only`、`share.copy_tpwd_only`、`share.copied`、`share.save_images`、`share.saved`、`share.open_wechat`、`share.wechat_unavailable`、`share.system_share`；勾选与覆盖：`share.include*`、`share.copy_text.regen_confirm`；推广收益提示：`share.est_promo`；文案末尾口径句：`price_basis`、`price_basis.general`（BR-PRICE-17）。
 
-2026-12-06 改进稿补（BR-TEXT-14 表 C，键名见 08）：选图区 `share.images.hint`、`.hint_not_ready`、`.deselect_all`、`.none_selected`；选图格子加载失败 `state.load_failed.title` 加 `image.tap_retry`；文案编辑 `share.copy_text.fixed_note`、`share.copy_text.edited`；保存 `share.saving`、`share.saved`、`share.save_images.partial` / `.failed` / `.dedup_all` / `.dedup_one`；系统分享 `share.system_share.copied`（D-06）；分享规则半屏尾句 `share.rule.more`；多图预览 `image_viewer.*`、`image.name.poster` / `.main` / `.other`、`image.load_failed`、`state.loading`、`state.retry`；生成失败 `share.generate_failed`（只用于非授权类错误）、表 A 30101 / 30102 / 30111 / 30153、表 B `30101.auth_unavailable` / `30102.auth_unavailable`、`btn.back_to_product`、授权回来等结果 `auth.confirming`。
+2026-12-06 改进稿补（BR-TEXT-14 表 C，键名见 08）：选图区 `share.images.hint`、`.hint_not_ready`、`.deselect_all`、`.none_selected`；选图格子加载失败 `state.load_failed.title` 加 `image.tap_retry`；文案编辑 `share.copy_text.fixed_note`、`share.copy_text.edited`；保存 `share.saving`、`share.saved`、`share.save_images.partial` / `.failed` / `.dedup_all` / `.dedup_one`；系统分享 `share.system_share.copied`（D-06）；分享规则半屏尾句 `share.rule.more`；多图预览 `image_viewer.*`、`image.name.poster` / `.main` / `.other`、`image.load_failed`、`state.loading`、`state.retry`；生成失败 `share.generate_failed`（只用于非授权类错误）、表 A 30101 / 30102 / 30111 / 30153、表 B `30101.auth_unavailable` / `30102.auth_unavailable`、`btn.back_to_product`（从「分享赚」入口页进来的用 `web_page.back`）、授权回来等结果 `auth.confirming`。
 
 ## 4. 接口
 
@@ -84,6 +84,6 @@
 - 已解决（路由 CT-22c；接口 CT-15t、B1-15w，2026-10-30）。原写：`POST /v1/shares` 与路由 `ProductShare` 尚未进 `openapi.yaml` / `routes.json`。
 - 待上游（规划）：分享文案末尾附价格口径句按 BR-PRICE-17 画；08 BR-TEXT-20 细则「分享页文案」默认模板与例子没有这一行（待回写清单第 5 条）。（2026-12-06 核对：BR-TEXT-20 细则「分享页文案」默认模板已写最后一行固定为价格口径说明，已一致）
 - 2026-11-05 商品详情 v3 定稿（`docs/changes/20261105-商品详情v3定稿.md`）：商品摘要标题前的平台标识改为实底文字标签（03 §10.2 `PlatformBadge` 标题标签形态）；分享页其余写法（券前 · 券、文案、海报、口径句）不变；画板待同步。（2026-12-06 改进稿 `share-edit` 已换实底平台标签，「券前 · 券」照规格保留）
-- 【返回商品】的按钮字：从商品详情进来时回到商品详情；从「分享赚」入口页（[app-share-hub.md](app-share-hub.md)）进来时回的是来路页，那时按钮字用不用 `btn.back_to_product` 还没有定，定之前沿用（BR-TEXT-14 表 C `btn.back_to_product` 行）。
+- 【返回商品】的按钮字：从商品详情进来时回到商品详情；从「分享赚」入口页（[app-share-hub.md](app-share-hub.md)）进来时回的是来路页，写「返回」（BR-TEXT-14 表 C `btn.back_to_product` 行）。
 - 生成失败 · 暂时无法下单点【知道了】之后回到哪里，08 只写「只给【知道了】」；改进稿原型按「回到进来的那一页」处理，实现照此，规则定了以 08 为准。
 - 设计自定（可微调）：文案勾选改横排胶囊（鸿蒙用系统方形勾选框）、「查看分享订单」改文字链接、固定末尾两行用次要色、编辑时底栏换键盘，都是改进稿自行取舍，不是负责人拍板项。
