@@ -28,7 +28,7 @@
 
 | 位置 | 字典键 |
 | --- | --- |
-| 首启标题与摘要 | BR-TEXT-14 表 D `privacy.first_launch.title` / `.summary`（全文由法务提供） |
+| 首启标题与摘要 | BR-TEXT-14 表 D `privacy.first_launch.title` / `.summary`，没有注销入口的安装包用 `.summary_beta`（全文由法务提供） |
 | 二次说明 | 表 D `privacy.second_notice.body` |
 | 按钮 | 表 D `privacy.btn.agree` / `.disagree` / `.still_disagree` / `.exit_app` |
 | 二次说明标题 | `privacy.second_notice.title`（措辞仍待法务） |
@@ -54,4 +54,4 @@
 
 - 首启弹窗标题与摘要是占位措辞，正文由法务提供（06 Q-F14），待上游。
 - 两份清单的正式名称（首启弹窗用《第三方共享清单》，与隐私中心一致）待法务定稿；各处都取 `privacy.list.collect` / `.share`，不各自写名称（08 BR-TEXT-14 表 D，2026-10-21）。
-- 契约 `texts.default.json` 已收录 `privacy.first_launch.*`、`privacy.second_notice.body`。
+- 契约 `texts.default.json` 已收录 `privacy.first_launch.*`、`privacy.second_notice.body`，其中 `.summary_beta` 还没有，待契约补。
