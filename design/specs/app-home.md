@@ -92,7 +92,7 @@
 
 ## 6. 开关与开发验收
 
-- 开关：`clipboard.enabled`（按端）；首页配置 condition.login；popup 每日次数与时段（F-HOME-08）；`search.enabled.<platform>`（【搜相似商品】的 Tab 回退）。
+- 开关：`clipboard.enabled`（按端）；首页配置 condition.login；popup 每日次数与时段（F-HOME-08）。【搜相似商品】的 Tab 回退看 `features.search_status.<platform>`（BR-PROD-10 细则）。
 - 弹窗读屏名默认「首页弹窗」，契约 popup 已有可选的 `alt`（CT-07b，2026-10-22），配了就读它；`section_popup.lottie` 已随 CT-07b 补上；大字号、窄屏、读屏顺序按 03 §10.4 / §10.5。
 - 超市百货下面的联盟物料流不带「推广」，前提是这个频道按销量、热度一类排序、不含佣金权重并进了频道白名单（BR-TEXT-17 细则「联盟物料频道」；09 CAP-TB-10、CAP-JD-10、CAP-PDD-10 都还没完成）；频道不在白名单或用不了时整段隐藏（同「某一块没取到」，分隔线一起不出），运营改用商品池兜底时卡上一律带「推广」。
 

@@ -19,7 +19,7 @@
 | 口径说明半屏 | SearchDisclaimerNote-v2.dc.html（f2d9efb27c22） | 点卡片口径按钮 | 本地 |
 | 加载中 | SearchLoading.dc.html（5f0eb0c49ac7） | 请求在途 | 本地：骨架 |
 | 搜索暂不可用 | SearchError.dc.html（055855a982f9） | 联盟失败且无可用缓存 | 50304（`data.platform`） |
-| 三家搜索都关闭 | SearchDisabled.dc.html（2d976b56e954） | 三家 `search.enabled.<platform>` 都关 | 50304，`data.reason=search_disabled` |
+| 三家搜索都关闭 | SearchDisabled.dc.html（2d976b56e954） | 三家的 `features.search_status` 都不是 on（已接入的平台常开，正常不出现，BR-PROD-10 细则） | getConfig |
 | 深色 | SearchTypingDark.dc.html（9bc5e20d791b）、SearchDark.dc.html（e615f24ac771） | 系统深色（00 D35） | 同浅色 |
 | 输入页 · 未输入、清空历史 | 改进稿 `search-input` · `idle`、`confirm`、`cleared`（私有运行目录 `couli-runs/design-hifi/uiux-rev-20261203/`） | 聚焦未输入；点历史区【清空】先出确认框，确认后「搜索历史」整段不出现 | 本地搜索历史（全 App 一份）；占位 `search.placeholder` |
 | 输入中 · 前缀匹配 | 改进稿 `search-input` · `typing`、`typing-hot`、`typing-none`（同上目录） | 输入框有字 | 本地：本机搜索历史与已下发的热词做前缀匹配，不发请求（01 F-PROD-03，X-1） |
@@ -29,7 +29,7 @@
 | 排序与筛选 | 改进稿 `search-results` · `sort`、`sorted`、`sales`、`coupon`、`price`、`price-error`、`priced`、`filter-long`（同上目录） | 打开排序菜单、只看有券、价格半屏、填错、条件生效、条件很长 | searchProducts（`sort`、`has_coupon`、`price_min_fen` / `price_max_fen`）；填错时不请求 |
 | 单卡说明半屏 | 改进稿 `search-results` · `info`、`info-general`（同上目录） | 点卡上 ⓘ（有券、无券两种） | 本地 |
 | 加载、空、出错 | 改进稿 `search-results` · `loading`、`empty`、`empty-filtered`、`empty-filtered-jd`、`error`、`net`（同上目录） | 请求在途；没有筛选 / 有筛选时无结果；联盟失败；断网 | searchProducts；50304；断网 |
-| 搜索开关 | 改进稿 `search-results` · `pf-off`、`pf-off-similar`、`all-off`（同上目录） | 只关一两家；关着时搜相似商品；三家都关 | getConfig `search.enabled.<platform>`；50304 `search_disabled` |
+| 搜索状态 | 改进稿 `search-results` · `pf-off`、`pf-off-similar`、`all-off`（同上目录） | 只有一两家不是 on；这时搜相似商品；三家都不是 on（已接入的平台常开，只在配置这样下发时出现） | getConfig `features.search_status.<platform>` |
 | 往下翻 | 改进稿 `search-results` · `more-loading`、`more-fail`、`end`（同上目录） | 翻页在途、翻页失败、全部加载完 | searchProducts（翻页） |
 | 在卡上直接购买 | 改进稿 `search-results` · `buy`、`buy-auth`、`buy-price`、`buy-price-updated`、`buy-price-out`、`buy-price-sorted`、`buy-gone`、`buy-gone-updated`、`buy-gone-new`、`buy-gone-new-updated`、`buy-off`、`buy-off-requery`、`similar`、`buy-back`、`buy-back-detail`（同上目录） | 点卡上的购买按钮后的各分支（点购买时下架或京东 30121：卡收起、顶部轻提示带【搜相似商品】，之后再查也不出现；复核到返利为 0 照常外跳、卡不收（预估返不改成 0 是代理默认，见 §2「列表」行）。原 `buy-gone-nor`、`buy-gone-nor-updated`、`buy-nor-ask`、`buy-nor`、`buy-nor-requery` 2026-12-09 删去，D-30） | openLink（见 app-product-buy）；只更新发起购买的那一张卡 |
 | 推荐卡点购买 | 改进稿 `search-results` · `rec-buy-price`、`rec-buy-off`（同上目录；原 `rec-buy-nor` 2026-12-09 删去） | 无结果时点推荐卡的购买 | 同上 |
@@ -75,14 +75,14 @@
 | searchProducts | 搜索、切 Tab、改排序或筛选、翻页、重试、清除筛选条件 | 50304、42901 |
 | parseInput | 输入链接或口令后点【搜索】；三家都关时点粘贴入口（查返利手动粘贴，结果出识别半屏，见 §2「三家都关」） | 30131、30132、10405；识别到无返利或已下架时不出卡（BR-PRICE-08；已下架 2026-12-09 起，D-31）；联盟答不可推广不报 30132、30141，按 BR-PROD-05 ④ 出「这件商品暂无返利」（回 200 + `rebate_basis=no_rebate` 还是回 30148 待契约线定，见 04 §6.3；两种都按 BR-PRICE-08 显示，2026-12-09） |
 | openLink | 点卡上的购买（2026-12-06 改进稿：在列表上直接走购买流程，分支见 app-product-buy；没装平台 App、平台维护中、本设备不支持三种先进详情再显示） | 同该规格 |
-| getConfig | 启动（`search.enabled.<platform>`、`platform_icons`） | — |
+| getConfig | 启动（`features.search_status.<platform>`、`platform_icons`） | — |
 
 ## 5. 开关
 
-`search.enabled.<platform>`（BR-PROD-10 细则「按平台的搜索开关」）。
+没有搜索开关；哪些平台出 Tab 看 `features.search_status.<platform>`（BR-PROD-10 细则「按平台的搜索状态」）。
 
 2026-12-06 改进稿两张画板的能力前提（都没有验证，不写成对用户的承诺；稿上按开关打开的样子画）：
-- 平台切换出现哪几家由 `search.enabled.<platform>` 决定，要等那个平台的搜索能力实测通过才打开（默认关）。
+- 平台切换出现哪几家由 `features.search_status.<platform>` 决定，已接入的平台常开（BR-PROD-10 细则）。
 - 「搜索发现」热词由 getSearchHotWords 下发（服务端 2026-10-30 已实现）；没配热词时只显示、只匹配搜索历史。
 - 从列表或识别直达的详情里的【进店】、拼多多销量与店铺评分：开关与前提同 app-product-detail §2（`shop.entry.enabled.<platform>`、`detail.sales.enabled.<platform>`、`detail.shop_scores.enabled.<platform>`，默认关，BR-PRICE-21 细则「进店」）。
 - 拼多多卡上的「规格以下单页为准」：拼多多搜索、推荐的价格在实测前都按规格不确定下发（09 拼多多 §4.6）。
