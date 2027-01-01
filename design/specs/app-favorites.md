@@ -22,7 +22,7 @@
 | 列表（改进稿） | 改进稿第 3 批 `favorites` · `list` | 有收藏（按收藏时间倒序）；查不到的那件不出卡，计入顶部汇总句（原 `off-del` 失效卡点【删除】2026-12-09 删去，D-32） | listFavorites |
 | 管理与删除（改进稿） | 改进稿第 3 批 `favorites` · `manage`、`manage-some`、`manage-all`、`manage-confirm`、`manage-deleting`、`manage-done`、`manage-fail` | 进入管理；选了几件；全选；点【删除（n）】出系统确认框；删除中；删除之后；删除没拿到结果（超时） | 本地选择；batchDeleteFavorites |
 | 点卡片与购买（改进稿，接第 1 批） | 改进稿第 3 批 `favorites` · `detail`、`detail-unfav`、`info`、`buy`、`buy-price`、`buy-off`、`buy-off-refresh` | 点卡进详情；在详情取消收藏后返回；点 ⓘ；点购买（复核到返利为 0 也照常外跳，D-30）；复核改价后取消；点购买时下架（卡收起、顶部轻提示带【搜相似商品】）与之后刷新（计入顶部汇总句）；原 `buy-nor`、`buy-nor-refresh` 2026-12-09 删去 | 见 [app-product-detail.md](app-product-detail.md)、[app-product-buy.md](app-product-buy.md)；BR-PRICE-08、13、14 |
-| 某个平台暂停转链（改进稿） | 改进稿第 3 批 `favorites` · `convert-off`、`convert-off-detail` | 后台关了这个平台的转链开关（BR-PROD-10；样例是京东 50301 `reason=not_launched`，维护中时是「稍后再试」）；点降级卡进详情 | listFavorites；详情见 [app-product-detail.md](app-product-detail.md) §1「平台返利即将开放」行（X-43） |
+| 某个平台暂停转链（改进稿） | 改进稿第 3 批 `favorites` · `convert-off`、`convert-off-detail` | 这个平台暂时不能转链（BR-PROD-10；样例是京东 50301 `reason=not_launched`，维护中时是「稍后再试」）；点降级卡进详情 | listFavorites；详情见 [app-product-detail.md](app-product-detail.md) §1「平台返利即将开放」行（X-43） |
 | 从收藏夹选（改进稿） | 改进稿第 3 批 `favorites` · `pick`、`pick-share`、`pick-nr`、`pick-empty` | 从 `ShareHub` 点「从收藏夹选」；点【去分享】；只剩看不到的收藏；收藏为空 | listFavorites；看不到的不列（见 §2「从收藏夹选」行） |
 | 空、加载、出错（改进稿） | 改进稿第 3 批 `favorites` · `empty`、`loading`、`failed`、`net`、`more-loading`、`more-fail` | 没有收藏；首次加载；加载失败；没有网络；加载下一页；下一页失败 | listFavorites（游标分页）；本地 |
 
@@ -64,7 +64,7 @@
 
 ## 6. 稿上没画、实现要做的
 
-管理态勾选状态的读屏播报；管理态点【删除（n）】先出系统确认框、确认后再删（负责人 2026-12-04 确认；2026-12-08 起改进稿第 3 批已画出确认框，照画板 `manage-confirm` 验收，改进稿 `gaps.md` V-8）；删除后轻提示与焦点回到列表；加载更多与到底；大字号下卡片两行标题。开关：不做开关隐藏（F-PROD-12）；平台转链开关关闭时卡片按 BR-PROD-10 降级，点进详情也跟着降级（X-43，见 §2「平台转链暂停」行）；「从收藏夹选」只在公开版（TRADE-21）。画板上的商品、价格与券均为样例（`couli-runs/design-hifi/sample-data.md`；改进稿第 3 批统一用改进稿共用样例，G-H8）。
+管理态勾选状态的读屏播报；管理态点【删除（n）】先出系统确认框、确认后再删（负责人 2026-12-04 确认；2026-12-08 起改进稿第 3 批已画出确认框，照画板 `manage-confirm` 验收，改进稿 `gaps.md` V-8）；删除后轻提示与焦点回到列表；加载更多与到底；大字号下卡片两行标题。开关：不做开关隐藏（F-PROD-12）；平台暂时不能转链时卡片按 BR-PROD-10 降级，点进详情也跟着降级（X-43，见 §2「平台转链暂停」行）；「从收藏夹选」只在公开版（TRADE-21）。画板上的商品、价格与券均为样例（`couli-runs/design-hifi/sample-data.md`；改进稿第 3 批统一用改进稿共用样例，G-H8）。
 
 2026-12-08 改进稿第 3 批带出、实现要做的：
 - 点卡进详情、卡上购买、ⓘ、搜相似、去分享都接第 1 批已定稿的页面，返回回到收藏夹原来的位置；从收藏夹进详情，星标是实心的「已收藏」。在详情里取消收藏后返回，那一件已经不在、其余卡不动，收藏夹这边不再重复提示；取消后又收藏回来的，卡留在原位，下次刷新按新的收藏时间排到最前（F-PROD-12 验收：列表与详情的收藏状态一致）。

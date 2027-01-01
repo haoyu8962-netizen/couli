@@ -340,7 +340,7 @@ flowchart TD
 | 显示收益看板 | 配置中心，`config.general` 下的 `earnings.dashboard.enabled`、`earnings.dashboard.referral_visible` | 前者下发为 `features.flags['earnings.dashboard.visible']`，后者只控制邀请栏。都不控制个人资金或新账单筛选。关闭看板仍保留钱包和余额流水 |
 | 更新结算和提现帮助 | 文章接口 `/admin/v1/articles`，`category=help`，`help_section` 可选 `rebate_settlement` 或 `withdraw`，`faq_rank` 控制推荐顺序 | 维护通用图文和常见问题。新画板与文章的关联需客户端接入。文章下线就收起对应链接 |
 | 更换 AI 首页示例 | 配置中心，`config.general` 下的 `agent.examples`，字符串数组 | 可换文字和顺序。清空后隐藏示例区，保留输入框和可用的快捷操作。不能配置查询动作或答案 |
-| 控制分享渠道 | `share.taobao_enabled` 属于 `config.business`，`share.open_in_app.enabled` 属于 `config.general` | 分别控制淘宝分享与从分享页打开 App。多模板、拼图和好友预览需要独立验收。原图模式可用时保留原图 |
+| 控制分享渠道 | `share.open_in_app.enabled` 属于 `config.general` | 控制从分享页打开 App；淘宝分享不设开关（BR-PROD-10 细则）。多模板、拼图和好友预览需要独立验收。原图模式可用时保留原图 |
 | 排首页活动 | 「首页配置」的 `activity_entry` 或 `banner`，素材、落点、投放时段见 [示例](#example) | 仅覆盖首页投放。完整日历需要排期查询和专题路由。日历异常时只保留当前可用活动，不留空入口 |
 {.wide}
 

@@ -131,7 +131,7 @@ flowchart TD
 | --- | --- | --- |
 | [平台参考比例](#platform-rate) | 当前画板按平台编辑样例。正式后台与下发字段待接入 | 每家独立维护百分比、适用范围、依据和有效期。客户端支持后，改比例走审核发布，无需为数值变化发版 |
 | 首页平台和卡组 | 复用平台、商品引用、内容素材和帮助文章。现有 `icon_grid` 和静态横幅不足以完整表达此稿 | 先增加组件、下发契约和后台预览。建议字段为稳定编号、平台、素材、商品或文章引用、目标类型、顺序、生效区间、版本范围和启停。查返利作为登记动作。模板和动作已支持后，运营增删卡片、排序、换图、改排期可免发版。新增原生动作、平台授权或新组件仍需开发 |
-| 分享赚 | `share.taobao_enabled` 属于 `config.business`，`share.open_in_app.enabled` 属于 `config.general`。`share_domains` 管理分享域名。`help_links.share_rules` 指向审核文章 | 打开者身份、链接有效性和收益归属不得由运营手填。上述开关分别控制淘宝分享与回到 App，不能据此推断全部渠道已可用。生成、复制、相册、微信缺失回退、系统分享结果需逐端验收 |
+| 分享赚 | `share.open_in_app.enabled` 属于 `config.general`。`share_domains` 管理分享域名。`help_links.share_rules` 指向审核文章 | 打开者身份、链接有效性和收益归属不得由运营手填。这个开关只控制回到 App，不能据此推断全部渠道已可用；淘宝分享不设开关（BR-PROD-10 细则）。生成、复制、相册、微信缺失回退、系统分享结果需逐端验收 |
 | 邀请内容 | `help_links.invite_rules`、`help_links.invite_reward_rules`、`help_links.faq.invite_code_bind` 是文章引用。见[文章与 WebView](/devlog/architecture/20261212-app-home-operations/#guide-content) | 邀请端与受邀端共用活动版本和规则引用，补填校验与绑定走业务接口。按允许变量编辑模板，审核背景图、禁用词和跳转。当前分享及邀请服务的 `poster_url` 均返回空，成图、背景替换与多模板需要实际接通，不能以画板预览代替 |
 | 邀请奖励 | `growth.invite_reward.enabled` 与同前缀的 `amount_fen`、`daily_budget_fen`、`total_budget_fen`、`min_paid_fen`、`eligibility_days` 由相应权限控制 | 客户端使用服务端派生的 `invite.reward_enabled`、`reward_amount_fen`、`eligibility_days`。资格、预算不足、活动撤回以服务端结果为准。禁止用内容发布修改分佣或启用真实奖励 |
 | 收益看板 | `config.general` 中 `earnings.dashboard.enabled` 派生 `features.flags['earnings.dashboard.visible']`。`earnings.dashboard.referral_visible` 控制邀请栏 | 同步首页、我的、邀请与分享入口。受版本和身份控制。跨页携带来源、平台和付款月需补全 `nav.open` 及接收页校验。邀请栏开关不等于邀请奖励开关 |
